@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="description" content="Carnet d'entraînement : séances, programme, progrès, échéances et nutrition.">
+<title>Carnet d'entraînement</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/cloud.css">
+</head>
+<body>
+<header class="nb" id="nb"><div class="wrap"><span></span><div class="st" id="st" aria-hidden="true">Semaine</div><div class="acts2"><button type="button" class="ib" id="fabT" aria-label="Minuteur de rounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M18.5 6.5l1.2-1.2"/></svg></button><button type="button" class="ib pri" id="fab" aria-label="Ajouter une séance"><svg class="i" style="stroke-width:2.4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fl">Séance</span></button></div></div></header>
+<nav><div class="wrap" role="tablist">
+ <button role="tab" id="t-semaine" data-tab="semaine" aria-selected="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Aujourd'hui</span></button>
+ <button role="tab" id="t-programme" data-tab="programme" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><span>Programme</span></button>
+ <button role="tab" id="t-journal" data-tab="journal" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg><span>Journal</span></button>
+ <button role="tab" id="t-progres" data-tab="progres" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l5.5-5.5 4 3.5L20 7"/><path d="M14.5 7H20v5.5"/></svg><span>Progrès</span></button>
+ <button role="tab" id="t-nutrition" data-tab="nutrition" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.3 1-3.8 3.8-3.8 7.5V14h3.8"/></svg><span>Nutrition</span></button>
+</div></nav>
+<main class="wrap">
+  <p class="warn" id="localWarn" hidden>Mode local : tes données sont gardées sur cet appareil seulement (pas de synchronisation).</p>
+ <h1 class="lt" id="lt">Semaine</h1>
+ <section id="v-semaine">
+  <div class="bar"><button id="prevW" aria-label="Semaine précédente">‹</button><h2 id="wTitle">Semaine</h2><button id="todayW">Aujourd'hui</button><button id="nextW" aria-label="Semaine suivante">›</button></div>
+  <div class="strip" id="strip" role="group" aria-label="Jours de la semaine"></div>
+  <div class="dayp" id="dayP"></div>
+  <div class="qa"><button type="button" class="qa1" id="qaAdd"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Noter une séance</button><button type="button" class="qa2" id="qaTimer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></svg>Minuteur</button></div>
+  <section class="coin" id="coin" aria-label="Résumé de la semaine">
+   <button type="button" class="cn-top" id="hEv" data-tab="echeances"></button>
+   <div class="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
+   <div class="cn-row"><span class="cn-l">Cette semaine</span><div class="pips" id="hPips"></div><b id="hWeek">0</b></div>
+   <div class="cn-row cn-st"><span class="cn-l">Série</span><div class="tally" id="hTally" aria-hidden="true"></div><b id="hStreak">0</b></div>
+   <p class="cn-msg"><span id="hMsg"></span> <span id="hBest"></span></p>
+  </section>
+  <div class="evb" id="evBlock"><div class="dp-h"><h2>Échéances</h2><button type="button" class="dp-add" id="addEv">Ajouter</button></div><div id="evNext"></div><div id="evList"></div></div>
+  <div class="itip" id="instTip" hidden><p><b>Sur iPhone :</b> ouvre cette page dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ». Le carnet s'ouvrira comme une appli. <b>Sur ordinateur :</b> ajoute-la à tes favoris.</p><button type="button" id="instOk">OK</button></div>
+ </section>
+ <section id="v-programme" hidden>
+  <div id="pgHead"></div>
+  <div id="pgToday"></div>
+  <h2 class="nsec">Les séances</h2>
+  <div id="pgBlocks"></div>
+  <div id="pgOther"></div>
+  <h2 class="nsec">Pour que ça marche</h2>
+  <div class="pcard" id="pgTips"></div>
+ </section>
+ <section id="v-journal" hidden>
+  <div class="fchips" id="fChips" role="group" aria-label="Filtrer par type"></div><select id="fType" aria-label="Filtrer par type" hidden></select>
+  <div id="log"></div>
+ </section>
+ <section id="v-progres" hidden>
+  <div class="pcard"><div class="hd"><h3>Régularité</h3></div>
+   <div class="kpis">
+    <div class="kpi"><div class="big" id="kStreak">0</div><div class="lbl">semaines d'affilée</div></div>
+    <div class="kpi"><div class="big" id="kBest">0</div><div class="lbl">meilleure série</div></div>
+    <div class="kpi"><div class="big" id="kMonth">0</div><div class="lbl">séances sur 30 jours</div></div>
+   </div>
+   <div class="sub">Objectif</div>
+   <div class="seg" id="goalSeg"><button data-g="3">3 séances / sem.</button><button data-g="4">4 séances / sem.</button></div>
+   <p class="note" style="margin:8px 0 0">Une semaine est « tenue » quand l'objectif est atteint. La semaine en cours ne casse pas la série tant qu'elle n'est pas finie.</p>
+   <div class="sub">12 dernières semaines</div>
+   <div class="weeks" id="weeks"></div><div class="wl" id="weeksL"></div>
+   <div class="sub">Répartition sur 4 semaines</div>
+   <div id="mix"></div>
+  </div>
+  <div class="bar"><div class="seg" id="perSeg"><button data-p="91">3 mois</button><button data-p="182">6 mois</button><button data-p="365">1 an</button><button data-p="0">Tout</button></div></div>
+  <div class="pcard"><div class="hd"><h3>Poids</h3><button type="button" data-addm="poids">+ Pesée</button></div><div id="pPoids"></div></div>
+  <div class="pcard"><div class="hd"><h3>Chrono test</h3><select id="selTest" aria-label="Choisir le test"></select><button type="button" data-addm="test">+ Test</button></div><div id="pTest"></div></div>
+  <div class="pcard"><div class="hd"><h3>Charges max</h3><select id="selEx" aria-label="Choisir l'exercice"></select><button type="button" data-addm="max">+ Record</button></div><div id="pMax"></div></div>
+  <div hidden><div id="pReg"></div></div>
+  <p class="note">Les charges max reprennent aussi la plus grosse charge notée dans tes séances de muscu, et le chrono reprend tes sorties « Test chrono ».</p>
+  <div class="pcard" id="acct"><div class="hd"><h3>Compte et données</h3></div>
+   <p class="note" id="acctWho" style="margin:6px 0 0"></p>
+   <div class="qd acct-b"><button type="button" id="dExport">Exporter mes données</button><button type="button" id="dImport">Importer un fichier</button><button type="button" id="dPaste">Coller des données</button><button type="button" id="aOut" hidden>Se déconnecter</button></div>
+   <input type="file" id="dFile" accept="application/json,.json" hidden>
+   <div id="dPasteBox" class="paste" hidden><label>Colle ici le texte copié depuis l'ancien carnet<textarea id="dText" rows="5" spellcheck="false" autocapitalize="off"></textarea></label><button type="button" id="dPasteGo">Importer ces données</button></div>
+   <p class="note" style="margin:8px 0 0">L'export crée un fichier avec toutes tes données (sauvegarde ou transfert). L'import ajoute les éléments du fichier (ou du texte collé) sans rien effacer.</p>
+  </div>
+ </section>
+ <section id="v-nutrition" hidden>
+  <div class="pcard" id="nToday"></div>
+  <div id="mCal"></div>
+  <div class="pcard" id="nWeek"></div>
+  <div class="pcard" id="nWeight"></div>
+  <h2 class="nsec" id="mPlan">Repas de la semaine</h2>
+  <div class="wkn"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><b id="mWk"></b><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div>
+  <div class="qd" style="margin-bottom:10px"><button type="button" id="mFill">Remplir les cases vides</button><button type="button" id="mClear">Vider la semaine</button></div>
+  <div id="mDays"></div>
+  <div class="pcard"><div class="hd"><h3>Liste de courses</h3><button type="button" id="mCopy">Copier</button></div><div id="mShop"></div></div>
+  <div class="pcard"><div class="hd"><h3>Foyer</h3><button type="button" id="mAddP">+ Personne</button></div><div id="mProf"></div></div>
+  <div class="pcard"><div class="hd"><h3>Recettes</h3><button type="button" id="mAddR">+ Recette</button></div><div id="mRec"></div></div>
+  <div class="pcard"><div class="hd"><h3>Conseil du moment</h3></div><div id="nTips"></div></div>
+  <h3>Objectif d'eau par jour</h3>
+  <div class="seg" id="wgSeg"><button type="button" data-wg="2">2 L</button><button type="button" data-wg="2.5">2,5 L</button><button type="button" data-wg="3">3 L</button></div>
+  <p class="note" style="margin-top:18px">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p>
+ </section>
+</main>
+<dialog id="tdlg" aria-label="Minuteur de rounds"><div class="tm">
+ <div class="tset" id="tSet">
+  <div class="thd"><h2>Minuteur de rounds</h2><button type="button" id="tClose" aria-label="Fermer le minuteur">✕</button></div>
+  <div class="qd" id="tPre" role="group" aria-label="Préréglages"></div>
+  <div class="f">
+   <label>Rounds<span class="stp"><button type="button" id="tRm" aria-label="Un round de moins">−</button><input type="number" id="tR" inputmode="numeric" min="1" max="60"><button type="button" id="tRp" aria-label="Un round de plus">+</button></span></label>
+   <label>Séance<select id="tType"><option value="savate">Savate technique</option><option value="sparring">Sparring / assauts</option><option value="cardio">Cardio / corde / circuit</option><option value="course">Course (fractionné)</option></select></label>
+   <label>Durée d'un round (mm:ss)<input type="text" id="tW" inputmode="numeric" placeholder="2:00"></label>
+   <label>Repos (mm:ss)<input type="text" id="tP" inputmode="numeric" placeholder="1:00"></label>
+   <label class="full chk"><input type="checkbox" id="tWarn"> Signal 10 secondes avant la fin du round</label>
+  </div>
+  <p class="note" id="tTot"></p>
+  <button type="button" class="bigb" id="tGo">Démarrer</button>
+  <p class="note">10 secondes pour te mettre en garde avant le premier round. Monte le son du téléphone et coupe le mode silencieux pour entendre les bips.</p>
+ </div>
+ <div class="trun" id="tRun" hidden>
+  <div id="tPh">Prépare-toi</div><div id="tClk" aria-live="off">0:10</div><div id="tInfo"></div>
+  <div class="tbar"><i id="tProg"></i></div>
+  <div class="tact"><button type="button" id="tPause">Pause</button><button type="button" id="tSkip">Passer</button><button type="button" id="tStop">Arrêter</button></div>
+ </div>
+ <div class="tend" id="tEnd" hidden>
+  <h2>Bien joué !</h2><p id="tSum"></p>
+  <button type="button" class="bigb" id="tSave">Enregistrer la séance</button><button type="button" id="tAgain">Recommencer</button><button type="button" id="tQuit">Fermer sans enregistrer</button>
+ </div>
+</div></dialog>
+
+<dialog id="mdlg">
+ <form id="mfrm" method="dialog">
+  <div class="sh"><button type="button" id="mCancel">Annuler</button><h2 id="mTitle">Nouvelle mesure</h2><button type="submit">OK</button></div>
+  <div class="f">
+   <label>Mesure<select id="mKind"><option value="poids">Poids</option><option value="test">Chrono test</option><option value="max">Charge max</option></select></label>
+   <label>Date<input type="date" id="mDate" required></label>
+   <label class="full" id="lmLabel">Libellé<input type="text" id="mLabel" list="mList" autocomplete="off"></label>
+   <datalist id="mList"></datalist>
+   <datalist id="exNames"></datalist>
+   <label class="full" id="lmVal">Valeur<input type="text" id="mVal" required></label>
+  </div>
+  <div class="acts"><button type="button" class="del" id="mDel">Supprimer</button></div>
+ </form>
+</dialog>
+
+<dialog id="edlg">
+ <form id="efrm" method="dialog">
+  <div class="sh"><button type="button" id="eCancel">Annuler</button><h2 id="eTitle">Nouvelle échéance</h2><button type="submit">OK</button></div>
+  <div class="f">
+   <label class="full">Nom<input type="text" id="eName" required placeholder="Ex. Championnat régional, 10 km de la ville"></label>
+   <label>Date<input type="date" id="eDate" required></label>
+   <label>Type<select id="eType"><option value="combat">Combat</option><option value="course">Course</option><option value="evenement">Événement</option></select></label>
+   <label id="leCat">Catégorie visée<input type="text" id="eCat" placeholder="Ex. -70 kg"></label>
+   <label id="leLim">Poids limite (kg)<input type="number" id="eLim" inputmode="decimal" step="0.1" min="0" placeholder="70"></label>
+   <label class="full">Note<textarea id="eNote" placeholder="Lieu, horaires de pesée, objectif…"></textarea></label>
+  </div>
+  <div class="acts"><button type="button" class="del" id="eDel">Supprimer</button></div>
+ </form>
+</dialog>
+
+<dialog id="ndlg">
+ <form id="nfrm" method="dialog">
+  <div class="sh"><button type="button" id="nCancel">Annuler</button><h2 id="nTitle">Journée</h2><button type="submit">OK</button></div>
+  <div class="f">
+   <label class="full">Eau bue (litres)<input type="number" id="nWater" inputmode="decimal" min="0" max="10" step="0.25" placeholder="2"></label>
+   <fieldset class="full"><legend>Repas prévus</legend><div class="nchk" id="nHabs"></div></fieldset>
+   <label class="full">Note<textarea id="nNote" placeholder="Ce que tu as mangé, faim, fringales, ressenti…"></textarea></label>
+  </div>
+  <div class="acts"><button type="button" class="del" id="nDel">Effacer la journée</button></div>
+ </form>
+</dialog>
+
+<dialog id="pdlg">
+ <form id="pfrm" method="dialog">
+  <div class="sh"><button type="button" id="pCancel">Annuler</button><h2 id="pTitle">Personne</h2><button type="submit">OK</button></div>
+  <div class="f">
+   <label class="full">Prénom<input type="text" id="pName" required placeholder="Ex. Nico"></label>
+   <label class="full chk"><input type="checkbox" id="pMe"> C'est moi (utiliser mes pesées et mes séances du carnet)</label>
+   <label>Sexe<select id="pSex"><option value="m">Homme</option><option value="f">Femme</option></select></label>
+   <label>Âge<input type="number" id="pAge" inputmode="numeric" min="12" max="99" placeholder="30"></label>
+   <label>Taille (cm)<input type="number" id="pH" inputmode="numeric" min="120" max="230" placeholder="178"></label>
+   <label id="lpW">Poids (kg)<input type="number" id="pW" inputmode="decimal" step="0.1" min="30" max="250" placeholder="72"></label>
+   <label class="full">Activité au quotidien<select id="pAct"><option value="1.35">Plutôt assis (bureau)</option><option value="1.5">Souvent debout, à pied</option><option value="1.65">Métier physique</option></select></label>
+   <label class="full" id="lpS">Séances de sport par semaine<input type="number" id="pS" inputmode="numeric" min="0" max="14" placeholder="2"></label>
+   <label class="full">Objectif<select id="pGoal"><option value="-0.5">Perdre environ 0,5 kg / semaine</option><option value="-0.25">Perdre doucement (0,25 kg / sem.)</option><option value="0">Garder mon poids</option><option value="0.25">Prendre doucement (0,25 kg / sem.)</option></select></label>
+   <p class="full note" id="pInfo"></p>
+  </div>
+  <div class="acts"><button type="button" class="del" id="pDel">Retirer du foyer</button></div>
+ </form>
+</dialog>
+
+<dialog id="sdlg">
+ <form id="sfrm" method="dialog">
+  <div class="sh"><button type="button" id="sCancel">Fermer</button><h2 id="sTitle">Repas</h2><span></span></div>
+  <div id="sCur"></div>
+  <div class="ray">Choisir une recette</div>
+  <div class="rlist" id="sList"></div>
+ </form>
+</dialog>
+
+<dialog id="rdlg">
+ <form id="rfrm" method="dialog">
+  <div class="sh"><button type="button" id="rCancel">Annuler</button><h2 id="rTitle">Recette</h2><button type="submit">OK</button></div>
+  <div class="f">
+   <label class="full">Nom<input type="text" id="rName" required placeholder="Ex. Riz cantonais maison"></label>
+   <label class="full">Pour<select id="rMeal"><option value="repas">Déjeuner ou dîner</option><option value="pdj">Petit-déjeuner</option><option value="col">Collation</option></select></label>
+   <fieldset class="full"><legend>Ingrédients pour 1 portion (cru)</legend>
+    <div id="rIng"></div><button type="button" id="rAddI">+ Ingrédient</button>
+    <p class="note">Choisis un ingrédient de la liste pour que l'appli calcule l'énergie. Un ingrédient inconnu va en « Divers » dans les courses.</p>
+   </fieldset>
+   <label class="full">Énergie d'une portion (kcal, facultatif)<input type="number" id="rKcal" inputmode="numeric" min="0" placeholder="Calculé automatiquement"></label>
+  </div>
+  <datalist id="ingList"></datalist>
+  <div class="acts"><button type="button" class="del" id="rDel">Supprimer la recette</button></div>
+ </form>
+</dialog>
+
+<dialog id="dlg">
+ <form id="frm" method="dialog">
+  <div class="sh"><button type="button" id="fCancel">Annuler</button><h2 id="fTitle">Nouvelle séance</h2><button type="submit" id="fSave">OK</button></div>
+  <div class="f">
+   <div class="full seg" id="stSeg"><button type="button" data-s="done" style="flex:1">Faite</button><button type="button" data-s="planned" style="flex:1">Prévue</button></div>
+   <div class="full tpick" id="tPick" role="group" aria-label="Type de séance"></div>
+   <label hidden>Type<select id="fKind"></select></label>
+   <div class="full" id="redoBox" hidden><button type="button" class="redo" id="redo"></button></div>
+   <label>Date<input type="date" id="fDate" required></label>
+   <label id="lSub" hidden>Format<select id="fSub"><option>Footing</option><option>Fractionné</option><option>Sortie longue</option><option>Test chrono</option></select></label>
+   <label>Durée (min)<input type="number" id="fDur" inputmode="numeric" min="0" step="1" placeholder="60"></label>
+   <div class="full qd" id="qDur" role="group" aria-label="Durée rapide"><button type="button" data-dur="30">30 min</button><button type="button" data-dur="45">45 min</button><button type="button" data-dur="60">1 h</button><button type="button" data-dur="90">1 h 30</button></div>
+   <div class="done-only full"><label>Intensité (effort ressenti)<span class="rng"><input type="range" id="fInt" min="1" max="10" value="6"><output id="oInt">6</output></span></label></div>
+   <label class="done-only full">Forme du jour<select id="fForm"><option value="">—</option><option value="1">1 · Épuisé</option><option value="2">2 · Fatigué</option><option value="3">3 · Correct</option><option value="4">4 · Bien</option><option value="5">5 · Au top</option></select></label>
+   <fieldset class="full" id="xSavate"><legend>Savate</legend><div class="f">
+    <label>Rounds<input type="number" id="fRounds" inputmode="numeric" min="0" placeholder="6"></label>
+    <label>Durée d'un round (min)<input type="number" id="fRoundMin" inputmode="decimal" min="0" step="any" placeholder="2"></label>
+    <label class="full">Thème<input type="text" id="fTheme" placeholder="Ex. chassés, enchaînements poings-pieds"></label>
+    <button type="button" class="full" id="fTimer">⏱ Lancer le minuteur avec ces rounds</button>
+   </div></fieldset>
+   <fieldset class="full" id="xMuscu"><legend>Exercices</legend>
+    <div class="exh"><span>Exercice</span><span>Séries</span><span>Reps</span><span>Kg</span><span></span></div>
+    <div id="exList"></div>
+    <button type="button" id="addEx">+ Exercice</button>
+   </fieldset>
+   <fieldset class="full" id="xCourse"><legend>Course</legend><div class="f">
+    <label>Distance (km)<input type="number" id="fDist" inputmode="decimal" min="0" step="0.01" placeholder="5"></label>
+    <label>Temps (mm:ss)<input type="text" id="fTime" inputmode="numeric" placeholder="27:30"></label>
+    <p class="full note" id="pace"></p>
+   </div></fieldset>
+   <label class="full">Note<textarea id="fNote" placeholder="Ressenti, points à travailler…"></textarea></label>
+  </div>
+  <div class="acts"><button type="button" id="fDup" hidden>Refaire aujourd'hui</button><button type="button" class="del" id="fDel">Supprimer</button></div>
+ </form>
+</dialog>
+
+
+<div class="auth" id="auth" hidden>
+ <form class="auth-box" id="authForm" novalidate>
+  <div class="auth-logo" aria-hidden="true"><img src="icons/icon.svg" alt="" width="72" height="72"></div>
+  <h1>Carnet d'entraînement</h1>
+  <p class="note auth-sub" id="authSub">Connecte-toi pour retrouver tes séances sur l'iPhone et l'ordinateur.</p>
+  <label>Email<input type="email" id="aEmail" autocomplete="username" inputmode="email" autocapitalize="off" required></label>
+  <label>Mot de passe<input type="password" id="aPass" autocomplete="current-password" minlength="6" required></label>
+  <p class="auth-err" id="aErr" role="alert" hidden></p>
+  <button type="submit" class="auth-pri" id="aGo">Se connecter</button>
+  <button type="button" class="auth-sec" id="aMode">Créer un compte</button>
+  <button type="button" class="auth-sec" id="aReset">Mot de passe oublié</button>
+  <button type="button" class="auth-sec" id="aLocal">Continuer sans compte (sur cet appareil)</button>
+ </form>
+</div>
+
+<script type="module" src="js/cloud.js"></script>
+<script defer src="js/app.js"></script>
+</body>
+</html>

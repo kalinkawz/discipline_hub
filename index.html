@@ -19,9 +19,8 @@
 </head>
 <body>
 <header class="nb" id="nb"><div class="wrap">
- <button type="button" class="me" id="meBtn" data-tab="profil" aria-label="Mon profil"><span id="meIni" aria-hidden="true">?</span></button>
  <div class="ttl"><small id="hDate"></small><h1 id="lt">Aujourd'hui</h1></div>
- <div class="acts2"><button type="button" class="ib" id="fabT" aria-label="Minuteur de rounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M18.5 6.5l1.2-1.2"/></svg></button><button type="button" class="ib pri" id="fab" aria-label="Ajouter une séance"><svg class="i" style="stroke-width:2.4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fl">Séance</span></button></div>
+ <button type="button" class="me" id="meBtn" data-tab="profil" aria-label="Mon profil"><span id="meIni" aria-hidden="true"></span></button>
 </div></header>
 <nav><div class="wrap" role="tablist">
  <button role="tab" id="t-semaine" data-tab="semaine" aria-selected="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Aujourd'hui</span></button>
@@ -38,6 +37,7 @@
   <p class="wsub" id="wTitle"></p>
   <div class="strip" id="strip" role="group" aria-label="Jours de la semaine"></div>
   <p class="wmsg" id="hMsg"></p>
+  <button type="button" class="addS" id="addS"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Noter une séance</button>
   <div class="dayp" id="dayP"></div>
   <div class="tiles"><button type="button" class="tile" id="hEv"></button><div class="tile tl-wa" id="hWater"></div></div>
   <div id="hMeals"></div>
@@ -55,6 +55,8 @@
   <div id="log"></div>
  </section>
  <section id="v-progres" hidden>
+  <div id="sumP"></div>
+  <details class="more" id="moreP"><summary>Courbes et détails</summary>
   <div class="pcard"><div class="hd"><h3>Régularité</h3></div>
    <div class="kpis">
     <div class="kpi"><div class="big" id="kStreak">0</div><div class="lbl">semaines d'affilée</div></div>
@@ -75,22 +77,27 @@
   <div hidden><div id="pReg"></div></div>
   <p class="note">Les charges max reprennent aussi la plus grosse charge notée dans tes séances de muscu, et le chrono reprend tes sorties « Test chrono ».</p>
   
+  </details>
  </section>
  <section id="v-nutrition" hidden>
-  <div class="pcard" id="nToday"></div>
-  <div id="mCal"></div>
-  <div class="pcard" id="nWeek"></div>
-  <div class="pcard" id="nWeight"></div>
-  <h2 class="nsec" id="mPlan">Repas de la semaine</h2>
-  <div class="wkn"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><b id="mWk"></b><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div>
-  <div class="qd" style="margin-bottom:10px"><button type="button" id="mFill">Remplir les cases vides</button><button type="button" id="mClear">Vider la semaine</button></div>
-  <div id="mDays"></div>
-  <div class="pcard"><div class="hd"><h3>Liste de courses</h3><button type="button" id="mCopy">Copier</button></div><div id="mShop"></div></div>
-  
-  
-  <div class="pcard"><div class="hd"><h3>Conseil du moment</h3></div><div id="nTips"></div></div>
-  
-  <p class="note" style="margin-top:18px">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p>
+  <div class="seg nseg" id="nSeg" role="group" aria-label="Nutrition"><button type="button" data-nseg="jour">Aujourd'hui</button><button type="button" data-nseg="courses" id="nSegC">Courses</button><button type="button" data-nseg="semaine">Semaine</button></div>
+  <div data-npane="jour">
+   <div class="pcard" id="nToday"></div>
+   <div id="mCal"></div>
+   <div class="pcard"><div class="hd"><h3>Conseil du moment</h3></div><div id="nTips"></div></div>
+  </div>
+  <div data-npane="courses" hidden>
+   <div class="pcard"><div class="hd"><h3>Liste de courses</h3><button type="button" id="mCopy">Copier</button></div><div id="mShop"></div></div>
+  </div>
+  <div data-npane="semaine" hidden>
+   <h2 class="nsec" id="mPlan">Repas de la semaine</h2>
+   <div class="wkn"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><b id="mWk"></b><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div>
+   <div class="qd" style="margin-bottom:10px"><button type="button" id="mFill">Remplir les cases vides</button><button type="button" id="mClear">Vider la semaine</button></div>
+   <div id="mDays"></div>
+   <div class="pcard" id="nWeek"></div>
+   <div class="pcard" id="nWeight"></div>
+   <p class="note" style="margin-top:18px">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p>
+  </div>
  </section>
  <section id="v-profil" hidden>
   <div class="who" id="pfWho"></div>
@@ -106,6 +113,8 @@
   <h2 class="nsec">Repas</h2>
   <div class="pcard"><div class="hd"><h3>Foyer</h3><button type="button" id="mAddP">+ Personne</button></div><div id="mProf"></div></div>
   <div class="pcard"><div class="hd"><h3>Recettes</h3><button type="button" id="mAddR">+ Recette</button></div><div id="mRec"></div></div>
+  <h2 class="nsec">Outils</h2>
+  <button type="button" class="prow tool" id="pfTimer"><span class="av" aria-hidden="true">⏱</span><span><b>Minuteur de rounds</b><small>Rounds, repos et bips pour la savate, la corde ou le fractionné</small></span></button>
   <h2 class="nsec">Compte</h2>
   <div class="pcard" id="acct"><div class="hd"><h3>Compte et données</h3></div>
    <p class="note" id="acctWho" style="margin:6px 0 0"></p>

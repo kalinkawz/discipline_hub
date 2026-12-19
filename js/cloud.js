@@ -113,7 +113,8 @@ function message(e) {
   if (c.includes('weak-password')) return 'Mot de passe trop court (6 caractères minimum).';
   if (c.includes('too-many-requests')) return 'Trop d\'essais. Réessaie dans quelques minutes.';
   if (c.includes('network')) return 'Pas de connexion internet. Réessaie quand tu as du réseau.';
-  if (c.includes('api-key') || c.includes('configuration-not-found')) return 'Configuration Firebase incorrecte : vérifie js/firebase-config.js (voir le guide).';
+  if (c.includes('configuration-not-found')) return 'La connexion n\'est pas encore activée dans Firebase (Authentication › Commencer, voir le guide).';
+  if (c.includes('api-key')) return 'Configuration Firebase incorrecte : vérifie js/firebase-config.js (voir le guide).';
   if (c.includes('operation-not-allowed')) return 'La connexion par email n\'est pas activée dans Firebase (voir le guide).';
   return 'Impossible de se connecter (' + (c || 'erreur inconnue') + ').';
 }

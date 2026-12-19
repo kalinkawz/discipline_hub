@@ -1,7 +1,7 @@
 // Service worker : garde l'appli en cache pour qu'elle s'ouvre même sans réseau.
 // Stratégie « cache d'abord, mise à jour en arrière-plan » : une nouvelle version
 // apparaît au lancement suivant. Changer VERSION force le renouvellement du cache.
-const VERSION = 'carnet-2026-12-19';
+const VERSION = 'carnet-2026-12-19b';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/cloud.css',

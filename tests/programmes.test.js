@@ -19,7 +19,7 @@ const DATA = {
     mob: { n: 'Mobilité', type: 'mobilite', dur: 20, slots: [{ role: 'mobilite', s: 1, r: [15, 20, 20] }] },
   },
   SPORTS: [
-    { id: 'savate', n: 'Savate', club: { type: 'savate', n: 'Club savate', dur: 90 }, ind: ['poids', 'kg-dev', 'pompes-1min'],
+    { id: 'savate', n: 'Savate', club: { type: 'savate', n: 'Club savate', dur: 90 }, match: true, ind: ['poids', 'kg-dev', 'pompes-1min'],
       postes: [{ id: 'combat', n: 'Combat', sessions: ['haut', 'bas', 'mob'] }] },
   ],
   INDICATORS: {

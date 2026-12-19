@@ -90,7 +90,7 @@
     const ci = cycleInfo(program.start, day), phase = program.phase || null;
     const { sp, po } = findPoste(program, data);
     if (!sp || !po) return { ...ci, phase, sessions: [] };
-    const md = sp.club && Number.isInteger(program.matchDay) ? program.matchDay : null;
+    const md = sp.club && sp.match && Number.isInteger(program.matchDay) ? program.matchDay : null;
     const club = sp.club ? [...new Set(program.clubDays || [])].filter(d => d !== md) : [];
     const occ = md == null ? club : [...club, md];
     const n0 = Math.max(1, (program.perWeek || 3) - club.length);

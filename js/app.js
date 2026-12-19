@@ -583,15 +583,35 @@ const R0=[
 ].map(([id,name,meal,g])=>({id,name,meal,ing:Object.entries(g).map(([k,q])=>({k,q})),base:true}));
 const PROT=new Set(['poulet','dinde','boeuf','saumon','cabillaud','jambon','oeuf','fblanc','skyr','ygrec','thon']),VEG=new Set(['brocoli','courgette','poivron','tomate','epinards','carotte','hverts','salade','oignon','champi','sauce','frouges']);
 const FAT=new Set(['huile','coco','miel','cacahuete']);
-const kc=x=>ING[x.k]?ING[x.k].k*num(x.q)/100:0;
-// portion d'une personne : légumes à peu près fixes, protéines selon le gabarit, féculents et matières grasses complètent l'énergie
-function scaleFor(r,target,w){
- const ing=r.ing||[],sz=Math.min(1.25,Math.max(.8,(w||70)/75));
- const fixed=ing.map(x=>VEG.has(x.k)||FAT.has(x.k)||!ING[x.k]?{...x,q:num(x.q)*sz}:PROT.has(x.k)?{...x,q:num(x.q)*Math.min(1.3,Math.max(.7,(w||70)/75))}:null);
- const rest=ing.filter((x,i)=>!fixed[i]),rk=rest.reduce((a,x)=>a+kc(x),0),fk=fixed.filter(Boolean).reduce((a,x)=>a+kc(x),0);
- if(!rk||num(r.kcal)>0&&!ing.some(x=>ING[x.k])){const f=target/recKcal(r);return ing.map(x=>({...x,q:num(x.q)*f}))}
- const f=Math.min(2.5,Math.max(.3,(target-fk)/rk));
- return ing.map((x,i)=>fixed[i]||{...x,q:num(x.q)*f});
+// protéines des ingrédients de base (g pour 100 g, cru)
+const PRO={poulet:23,dinde:24,boeuf:21,saumon:20,cabillaud:18,jambon:20,oeuf:12.5,fblanc:7.5,skyr:10,ygrec:4,lait:3.3,emmental:28,feta:15,mozza:18,
+ riz:7,pates:12.5,quinoa:13,semoule:12,lentilles:24,pchiche:7,hrouge:7,thon:25,avoine:13,sauce:1.5,coco:1.6,huile:0,cacahuete:25,amandes:21,miel:.4,tortilla:8.5,
+ pain:9,brocoli:2.8,courgette:1.2,poivron:.9,tomate:.9,epinards:2.9,carotte:.8,hverts:1.8,salade:1.3,oignon:1.2,champi:3,pdt:2,patate:1.6,avocat:2,banane:1.1,pomme:.3,frouges:1};
+for(const[k,v]of Object.entries(PRO))ING[k].pr=v;
+// ingrédient d'une ligne de recette : base intégrée, ou aliment Ciqual (ses valeurs sont recopiées dans la ligne, k = 'c:code')
+const ingOf=x=>ING[x.k]||(x.c?{n:x.n,k:num(x.kc),pr:num(x.pr),gl:num(x.gl),li:num(x.li),r:x.r||'Divers'}:null);
+const kc=x=>{const i=ingOf(x);return i?i.k*num(x.q)/100:0};
+const pc=x=>{const i=ingOf(x);return i?num(i.pr)*num(x.q)/100:0};
+// rôle dans l'assiette : p protéine, v légume, f matière grasse, s féculent (complète l'énergie), u inconnu
+function cls(x){if(PROT.has(x.k))return'p';if(VEG.has(x.k))return'v';if(FAT.has(x.k))return'f';
+ const i=ingOf(x);if(!i)return'u';if(ING[x.k])return's';
+ if(i.k>0&&i.pr*4/i.k>=.3)return'p';if(i.k<60)return'v';if(i.li*9>=i.k*.6)return'f';return's'}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+// portion d'une personne : légumes et matières grasses selon le gabarit, protéines dosées pour viser la cible du repas,
+// féculents ajustés pour compléter l'énergie
+function scaleFor(r,target,w,protT){
+ const ing=r.ing||[],c=ing.map(cls),sz=clamp((w||70)/75,.8,1.25);
+ const known=ing.some(x=>ingOf(x)),sk=ing.reduce((a,x,i)=>a+(c[i]==='s'?kc(x):0),0);
+ if(!sk||num(r.kcal)>0&&!known){const f=target/recKcal(r);return ing.map(x=>({...x,q:num(x.q)*f}))}
+ const sum=(f,pf,fn)=>ing.reduce((a,x,i)=>a+fn(x)*(c[i]==='s'?f:c[i]==='p'?pf:sz),0);
+ const pp=ing.reduce((a,x,i)=>a+(c[i]==='p'?pc(x):0),0);
+ let pf=clamp((w||70)/75,.7,1.3),f=1;
+ for(let n=0;n<3;n++){
+  f=clamp((target-sum(0,pf,kc))/sk,.3,2.5);
+  if(protT&&pp)pf=clamp((protT-sum(f,0,pc))/pp,.6,1.8);
+ }
+ f=clamp((target-sum(0,pf,kc))/sk,.3,2.5);
+ return ing.map((x,i)=>({...x,q:num(x.q)*(c[i]==='s'?f:c[i]==='p'?pf:sz)}));
 }
 const SLOTS=[{k:'pdj',n:'Petit-déj',m:'pdj'},{k:'midi',n:'Déjeuner',m:'repas'},{k:'soir',n:'Dîner',m:'repas'},{k:'col',n:'Collation',m:'col'}];
 const MEALN={pdj:'Petit-déjeuner',repas:'Déjeuner ou dîner',col:'Collation'};
@@ -601,8 +621,8 @@ const profiles=()=>Object.values(items).filter(x=>x.kind==='profile').sort((a,b)
 const myRecipes=()=>Object.values(items).filter(x=>x.kind==='recipe').sort((a,b)=>a.name.localeCompare(b.name,'fr'));
 const allRecipes=()=>[...R0,...myRecipes()];
 const recipe=id=>id?(items[id]?.kind==='recipe'?items[id]:R0.find(r=>r.id===id)):null;
-const ingOf=x=>ING[x.k]||null;
 const recKcal=r=>num(r.kcal)>0?num(r.kcal):Math.round((r.ing||[]).reduce((s,x)=>s+(ingOf(x)?ingOf(x).k*num(x.q)/100:0),0))||(r.meal==='repas'?600:r.meal==='pdj'?450:250);
+const recProt=r=>(r.ing||[]).some(x=>ingOf(x))?Math.round((r.ing||[]).reduce((a,x)=>a+pc(x),0)):null;
 const planId=w=>'plan-'+ymd(w);
 const planOf=w=>items[planId(w)]||{id:planId(w),kind:'mealplan',week:ymd(w),slots:{},got:{}};
 const pWeight=p=>{if(p.me){const s=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d));if(s.length)return s[s.length-1].v}return num(p.w)};
@@ -619,19 +639,25 @@ function dayKcal(p,d){
 }
 function share(p,d,slot){const tr=p.me&&sessOn(d).length;if(slot==='col')return tr?.1:0;if(slot==='pdj')return .2;return tr?.35:.4}
 const slotKcal=(p,d,slot)=>dayKcal(p,d)*share(p,d,slot);
+// protéines visées : g par kg selon le nombre de séances par semaine, un peu plus en perte de poids (protège les muscles)
+const protKg=p=>{const n=p.me?num(goal):num(p.sess);return(n>=3?1.8:n>=1?1.5:1.2)+(num(p.goal)<0?.2:0)};
+const dayProt=p=>Math.round(pWeight(p)*protKg(p));
+const slotProt=(p,d,slot)=>dayProt(p)*share(p,d,slot);
 const hasCol=d=>profiles().some(p=>p.me)&&sessOn(d).length>0;
 const r5=g=>Math.max(5,Math.round(g/5)*5);
 function qtyTxt(k,g,shop){const i=ING[k];
  if(i?.p){const n=g/i.p,v=shop?Math.ceil(n-.15):Math.max(.5,Math.round(n*2)/2);return`${String(v).replace('.',',')} ${i.pn}${v>1?'s':''}`}
  if(shop&&g>=1000)return(Math.round(g/100)/10).toLocaleString('fr-FR')+(i?.u==='mL'?' L':' kg');
  return r5(g)+' '+(i?.u||'g')}
-function portions(r,d,slot){return profiles().filter(p=>slot!=='col'||p.me).map(p=>{const t=slotKcal(p,d,slot),ing=scaleFor(r,t,pWeight(p));return{p,ing,e:ing.some(x=>ING[x.k])?ing.reduce((a,x)=>a+kc(x),0):t}})}
+function portions(r,d,slot){return profiles().filter(p=>slot!=='col'||p.me).map(p=>{const t=slotKcal(p,d,slot),ing=scaleFor(r,t,pWeight(p),slotProt(p,d,slot)),known=ing.some(x=>ingOf(x));
+ return{p,ing,e:known?ing.reduce((a,x)=>a+kc(x),0):t,pr:known?ing.reduce((a,x)=>a+pc(x),0):null}})}
+const kcTxt=po=>'≈ '+Math.round(po.e/10)*10+' kcal'+(po.pr!=null?' · '+Math.round(po.pr)+' g prot.':'');
 function shopList(w){
- const pl=planOf(w),tot={};
+ const pl=planOf(w),tot={},inf={};
  for(let i=0;i<7;i++){const d=ymd(addD(w,i));
   for(const s of SLOTS){const r=recipe(pl.slots?.[i+'-'+s.k]);if(!r||(s.k==='col'&&!hasCol(d)))continue;
-   for(const po of portions(r,d,s.k))for(const x of po.ing){const key=ING[x.k]?x.k:'x:'+String(x.k).toLowerCase().trim();tot[key]=(tot[key]||0)+num(x.q)}}}
- return Object.entries(tot).filter(([,g])=>g>0).map(([k,g])=>({k,g,n:ING[k]?.n||k.slice(2).replace(/^./,c=>c.toUpperCase()),r:ING[k]?.r||'Divers'}));
+   for(const po of portions(r,d,s.k))for(const x of po.ing){const i=ingOf(x),key=i?x.k:'x:'+String(x.k).toLowerCase().trim();tot[key]=(tot[key]||0)+num(x.q);if(i)inf[key]=i}}}
+ return Object.entries(tot).filter(([,g])=>g>0).map(([k,g])=>({k,g,n:inf[k]?.n||k.slice(2).replace(/^./,c=>c.toUpperCase()),r:inf[k]?.r||'Divers'}));
 }
 function recal(p){
  const ws=pWeights(p).filter(x=>x.d).sort((a,b)=>a.d.localeCompare(b.d)),cur=ymd(monday(new Date()));
@@ -657,8 +683,10 @@ function mealsFor(d){const w=monday(parse(d)),i=Math.round((parse(d)-w)/864e5),p
  return SLOTS.filter(s=>s.k!=='col'||hasCol(d)).map(s=>({k:s.k,n:s.n,key:i+'-'+s.k,w,r:recipe(pl.slots?.[i+'-'+s.k])})).filter(x=>x.r)}
 function todayMeals(k,f){const ms=mealsFor(k),me=profiles().find(p=>p.me);
  if(!ms.length)return`<div class="ray">Repas du jour</div><p class="note">Rien de prévu aujourd'hui.</p><button type="button" class="nplan" data-goplan>Planifier mes repas de la semaine</button>`;
- return'<div class="ray">Repas du jour</div>'+ms.map(m=>{const po=me?portions(m.r,k,m.k).find(x=>x.p.id===me.id):null,v=f?.m?.[m.k]||'';
-  return`<div class="mrow"><button type="button" class="rn" data-slotd="${m.key}">${esc(m.r.name)}<small>${esc(m.n)}${po?' · ≈ '+Math.round(po.e/10)*10+' kcal pour toi':''}</small></button><span class="yn"><button type="button" data-meal="${m.k}" data-mv="ok" aria-pressed="${v==='ok'}">Suivi</button><button type="button" data-meal="${m.k}" data-mv="ecart" aria-pressed="${v==='ecart'}">Écart</button></span></div>`}).join('')}
+ let tot='';if(me&&pWeight(me)){let e=0,pr=0;for(const m of ms){const po=portions(m.r,k,m.k).find(x=>x.p.id===me.id);if(po){e+=po.e;pr+=po.pr||0}}
+  tot=`<p class="note">Prévu pour toi : ≈ ${(Math.round(e/10)*10).toLocaleString('fr-FR')} kcal · ${Math.round(pr)} g de protéines (besoin du jour ≈ ${(Math.round(dayKcal(me,k)/10)*10).toLocaleString('fr-FR')} kcal · ${dayProt(me)} g).</p>`}
+ return'<div class="ray">Repas du jour</div>'+tot+ms.map(m=>{const po=me?portions(m.r,k,m.k).find(x=>x.p.id===me.id):null,v=f?.m?.[m.k]||'';
+  return`<div class="mrow"><button type="button" class="rn" data-slotd="${m.key}">${esc(m.r.name)}<small>${esc(m.n)}${po?' · '+kcTxt(po)+' pour toi':''}</small></button><span class="yn"><button type="button" data-meal="${m.k}" data-mv="ok" aria-pressed="${v==='ok'}">Suivi</button><button type="button" data-meal="${m.k}" data-mv="ecart" aria-pressed="${v==='ecart'}">Écart</button></span></div>`}).join('')}
 function adherence(w){let n=0,ok=0;for(let i=0;i<7;i++){const d=ymd(addD(w,i));if(d>=today())break;for(const m of mealsFor(d)){n++;if(foodOf(d)?.m?.[m.k]==='ok')ok++}}return n?{n,ok,r:ok/n}:null}
 const sgnKg=v=>(v>0?'+':v<0?'−':'±')+(Math.round(Math.abs(v)*100)/100).toLocaleString('fr-FR')+' kg';
 function renderMeals(){
@@ -673,14 +701,14 @@ function renderMeals(){
  // foyer
  $('mProf').innerHTML=ps.length?ps.map((p,i)=>{const w=pWeight(p),e=Math.round(dayKcal(p,k)/10)*10;
   const g=num(p.goal),gt=g<0?'Perdre '+sgnKg(g).slice(1)+'/sem':g>0?'Prendre '+sgnKg(g).slice(1)+'/sem':'Garder son poids';
-  return`<button type="button" class="prow" style="--c:${PCOL[i%PCOL.length]}" data-pe="${esc(p.id)}"><span class="av" aria-hidden="true">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}${p.me?' (moi)':''}</b><small>${w?esc(fmtKg(w)):'Poids manquant'} · ${esc(gt)}${num(p.adj)&&num(p.adj)!==1?` · portions ${num(p.adj)>1?'+':'−'}${Math.round(Math.abs(num(p.adj)-1)*100)} %`:''}</small></span><span class="kc">${w?`≈ ${e.toLocaleString('fr-FR')} kcal<small>aujourd'hui</small>`:''}</span></button>`}).join('')
+  return`<button type="button" class="prow" style="--c:${PCOL[i%PCOL.length]}" data-pe="${esc(p.id)}"><span class="av" aria-hidden="true">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}${p.me?' (moi)':''}</b><small>${w?esc(fmtKg(w)):'Poids manquant'} · ${esc(gt)}${num(p.adj)&&num(p.adj)!==1?` · portions ${num(p.adj)>1?'+':'−'}${Math.round(Math.abs(num(p.adj)-1)*100)} %`:''}</small></span><span class="kc">${w?`≈ ${e.toLocaleString('fr-FR')} kcal<small>${dayProt(p)} g de protéines</small>`:''}</span></button>`}).join('')
   :'<p class="note">Commence par créer ton profil : les portions et les courses sont calculées pour chaque personne du foyer.</p><button type="button" class="prow" data-pe="new-me"><span class="av" aria-hidden="true">+</span><span><b>Créer mon profil</b><small>Taille, âge, objectif. Ton poids vient de tes pesées.</small></span></button>';
  // semaine
  const pl=planOf(mWeek),cw=ymd(mWeek)===ymd(monday(new Date()));
  $('mWk').textContent=cw?'Cette semaine':'Semaine du '+fmtDay(mWeek);
  $('mDays').innerHTML=Array.from({length:7},(_,i)=>{const d=ymd(addD(mWeek,i)),dd=parse(d),col=hasCol(d);
   const sl=SLOTS.filter(s=>s.k!=='col'||col).map(s=>{const r=recipe(pl.slots?.[i+'-'+s.k]);
-   const me=r?portions(r,d,s.k).map(x=>x.p.name+' ≈ '+Math.round(x.e/10)*10+' kcal').join(' · '):'';
+   const me=r?portions(r,d,s.k).map(x=>x.p.name+' '+kcTxt(x)).join(' · '):'';
    return`<button type="button" class="slot${r?'':' empty'}" data-slot="${i}-${s.k}"><span class="sl">${s.n}</span><span class="rn">${r?esc(r.name):'+ Choisir'}${r&&me?`<small><br>${esc(me)}</small>`:''}</span></button>`}).join('');
   return`<div class="mday${d===k?' today':''}"><h4>${esc(dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${col?'<span class="tg">Séance</span>':''}</h4>${sl}</div>`}).join('');
  // courses
@@ -691,7 +719,7 @@ function renderMeals(){
  $('mCopy').hidden=!sh.length;
  // recettes perso
  const mr=myRecipes();
- $('mRec').innerHTML=`<p class="note">${R0.length} recettes de base incluses.${mr.length?' Les tiennes :':' Ajoute les tiennes pour les retrouver dans le planning.'}</p>`+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal la portion de base</small></button>`).join('');
+ $('mRec').innerHTML=`<p class="note">${R0.length} recettes de base incluses.${mr.length?' Les tiennes :':' Ajoute les tiennes pour les retrouver dans le planning.'}</p>`+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
 }
 // profil
 function openP(p){
@@ -723,10 +751,10 @@ function openS(key){
  sedit=key;const[i,s]=key.split('-'),sl=SLOTS.find(x=>x.k===s),d=ymd(addD(mWeek,+i)),pl=planOf(mWeek),r=recipe(pl.slots?.[key]);
  $('sTitle').textContent=`${DN[+i]} · ${sl.n}`;
  if(r){const po=portions(r,d,s);
-  $('sCur').innerHTML=`<div class="pcard"><div class="hd"><h3>${esc(r.name)}</h3></div>${po.length?`<table class="ptab"><tr><th>Ingrédient</th>${po.map(x=>`<th>${esc(x.p.name)}</th>`).join('')}</tr>${(r.ing||[]).map((x,j)=>`<tr><td>${esc(ING[x.k]?.n||x.k)}</td>${po.map(y=>`<td>${esc(qtyTxt(x.k,num(y.ing[j].q)))}</td>`).join('')}</tr>`).join('')}<tr><td><b>Énergie (kcal)</b></td>${po.map(y=>`<td><b>≈ ${Math.round(y.e/10)*10}</b></td>`).join('')}</tr></table>`:'<p class="note">Ajoute une personne au foyer pour voir les portions.</p>'}
+  $('sCur').innerHTML=`<div class="pcard"><div class="hd"><h3>${esc(r.name)}</h3></div>${po.length?`<table class="ptab"><tr><th>Ingrédient</th>${po.map(x=>`<th>${esc(x.p.name)}</th>`).join('')}</tr>${(r.ing||[]).map((x,j)=>`<tr><td>${esc(ingOf(x)?.n||x.k)}</td>${po.map(y=>`<td>${esc(qtyTxt(x.k,num(y.ing[j].q)))}</td>`).join('')}</tr>`).join('')}<tr><td><b>Énergie (kcal)</b></td>${po.map(y=>`<td><b>≈ ${Math.round(y.e/10)*10}</b></td>`).join('')}</tr>${po.some(y=>y.pr!=null)?`<tr><td><b>Protéines (g)</b></td>${po.map(y=>`<td><b>${y.pr!=null?'≈ '+Math.round(y.pr):'?'}</b></td>`).join('')}</tr>`:''}</table>`:'<p class="note">Ajoute une personne au foyer pour voir les portions.</p>'}
    <p class="note">Quantités crues, arrondies. ${s==='col'?'Collation d\'après séance, comptée seulement pour toi.':''}</p></div>`}
  else $('sCur').innerHTML='';
- $('sList').innerHTML=(r?'<button type="button" class="rpick" data-pick="">Laisser vide</button>':'')+allRecipes().filter(x=>x.meal===sl.m).map(x=>`<button type="button" class="rpick" data-pick="${esc(x.id)}" aria-pressed="${x.id===r?.id}">${esc(x.name)}<small>${esc((x.ing||[]).map(y=>ING[y.k]?.n||y.k).join(', '))}</small></button>`).join('');
+ $('sList').innerHTML=(r?'<button type="button" class="rpick" data-pick="">Laisser vide</button>':'')+allRecipes().filter(x=>x.meal===sl.m).map(x=>`<button type="button" class="rpick" data-pick="${esc(x.id)}" aria-pressed="${x.id===r?.id}">${esc(x.name)}<small>${esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join('');
  if(!$('sdlg').open)$('sdlg').showModal();
 }
 $('sCancel').onclick=()=>$('sdlg').close();
@@ -734,16 +762,47 @@ $('sList').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b||!sedit)ret
  if(b.dataset.pick)slots[sedit]=b.dataset.pick;else delete slots[sedit];put({...pl,slots,ts:pl.ts||Date.now()});
  if(b.dataset.pick)openS(sedit);else $('sdlg').close()};
 // recettes perso
-const ingRow=(x={})=>`<div class="ingr"><input type="text" list="ingList" data-in value="${esc(ING[x.k]?.n||x.k||'')}" placeholder="Ingrédient" aria-label="Ingrédient"><input type="number" data-iq inputmode="decimal" min="0" value="${esc(x.q||'')}" placeholder="g" aria-label="Quantité en grammes"><button type="button" data-irm aria-label="Retirer">✕</button></div>`;
-$('ingList').innerHTML=Object.values(ING).map(i=>`<option value="${esc(i.n)}">`).join('');
+// recherche d'aliments : base intégrée + table Ciqual (chargée à la première ouverture de l'éditeur)
+const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+let CQ=null;
+const loadCQ=()=>CQ||(CQ=fetch('data/ciqual.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{for(const a of d.f)a.s=norm(a[1]);return d}).catch(()=>{CQ=null;return null}));
+async function findFoods(q){
+ const w=norm(q).split(/[\s,]+/).filter(Boolean);if(!w.length||norm(q).trim().length<2)return[];
+ const hit=t=>w.every(x=>t.includes(x));
+ const base=Object.entries(ING).filter(([,i])=>hit(norm(i.n))).slice(0,3).map(([k,i])=>({k,n:i.n,kc:i.k,pr:i.pr}));
+ const d=await loadCQ();if(!d)return base;
+ const cq=d.f.filter(a=>hit(a.s)).sort((a,b)=>(a.s.startsWith(w[0])?0:1)-(b.s.startsWith(w[0])?0:1)||a[1].length-b[1].length).slice(0,8-base.length)
+  .map(a=>({k:'c:'+a[0],c:1,n:a[1],kc:a[2],pr:a[3],gl:a[4],li:a[5],r:d.rays[a[6]]||'Divers'}));
+ return[...base,...cq];
+}
+const foodOfLine=x=>ING[x.k]?{k:x.k}:x.c?{k:x.k,c:1,n:x.n,kc:x.kc,pr:x.pr,gl:x.gl,li:x.li,r:x.r}:null;
+const per100=f=>{const i=ingOf(f);return i?`${Math.round(i.k)} kcal · ${String(Math.round(num(i.pr)*10)/10).replace('.',',')} g prot. / 100 g`:''};
+const ingRow=(x={})=>{const f=foodOfLine(x);return`<div class="ingr"${f?` data-f="${esc(JSON.stringify(f))}"`:''}><input type="text" data-in value="${esc(ingOf(x)?.n||x.k||'')}" placeholder="Ingrédient (ex. poulet, lentilles…)" aria-label="Ingrédient" autocomplete="off"><input type="number" data-iq inputmode="decimal" min="0" value="${esc(x.q||'')}" placeholder="g" aria-label="Quantité en grammes"><button type="button" data-irm aria-label="Retirer">✕</button><small class="ii">${f?esc(per100(f)):''}</small><div class="sugg" hidden></div></div>`};
+const rowFood=row=>{try{return row.dataset.f?JSON.parse(row.dataset.f):null}catch{return null}};
+function rTot(){let e=0,pr=0,n=0,u=0;for(const row of $('rIng').querySelectorAll('.ingr')){const q=num(row.querySelector('[data-iq]').value),f=rowFood(row);
+  if(!q||!row.querySelector('[data-in]').value.trim())continue;if(f){e+=kc({...f,q});pr+=pc({...f,q});n++}else u++}
+ $('rTot').textContent=n?`Total d'une portion : ≈ ${Math.round(e/10)*10} kcal · ${Math.round(pr)} g de protéines${u?` (sans ${u} ingrédient${u>1?'s':''} inconnu${u>1?'s':''})`:''}.`:''}
 function openR(r){redit=r?.id||null;$('rTitle').textContent=r?'Ma recette':'Nouvelle recette';$('rName').value=r?.name||'';$('rMeal').value=r?.meal||'repas';
- $('rIng').innerHTML=(r?.ing?.length?r.ing:[{},{},{}]).map(ingRow).join('');$('rKcal').value=r?.kcal||'';$('rDel').hidden=!r;$('rdlg').showModal()}
+ $('rIng').innerHTML=(r?.ing?.length?r.ing:[{},{},{}]).map(ingRow).join('');$('rKcal').value=r?.kcal||'';$('rDel').hidden=!r;rTot();$('rdlg').showModal();loadCQ()}
 $('rAddI').onclick=()=>$('rIng').insertAdjacentHTML('beforeend',ingRow());
-$('rIng').onclick=e=>{const b=e.target.closest('[data-irm]');if(b)b.parentElement.remove()};
+let sgSeq=0;
+async function suggest(row){const inp=row.querySelector('[data-in]'),box=row.querySelector('.sugg'),q=inp.value,seq=++sgSeq;
+ const res=await findFoods(q);if(seq!==sgSeq||inp.value!==q)return;
+ row._res=res;box.hidden=!res.length;
+ box.innerHTML=res.map((f,i)=>`<button type="button" class="sg" data-sg="${i}">${esc(f.n)}<small>${esc(per100(f))}</small></button>`).join('');
+ if(!res.length&&q.trim().length>=2){box.hidden=false;box.innerHTML='<p class="note">Aucun aliment trouvé : il sera gardé tel quel, sans calcul.</p>'}}
+function pickFood(row,f){row.dataset.f=JSON.stringify(foodOfLine({...f,kc:f.kc}));row.querySelector('[data-in]').value=f.n;row.querySelector('.ii').textContent=per100(f);
+ const box=row.querySelector('.sugg');box.hidden=true;box.innerHTML='';const q=row.querySelector('[data-iq]');if(!q.value)q.focus();rTot()}
+$('rIng').addEventListener('input',e=>{const row=e.target.closest('.ingr');if(!row)return;
+ if(e.target.matches('[data-in]')){delete row.dataset.f;row.querySelector('.ii').textContent='';suggest(row)}rTot()});
+$('rIng').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('[data-in]'))return;e.preventDefault();const row=e.target.closest('.ingr');if(row._res?.length&&!row.querySelector('.sugg').hidden)pickFood(row,row._res[0])});
+$('rIng').onclick=e=>{const b=e.target.closest('[data-irm]');if(b){b.parentElement.remove();rTot();return}
+ const s=e.target.closest('[data-sg]');if(s){const row=s.closest('.ingr');pickFood(row,row._res[+s.dataset.sg])}};
 $('rCancel').onclick=()=>$('rdlg').close();
 $('rfrm').addEventListener('submit',e=>{e.preventDefault();const o=redit?items[redit]:null;
  const byN=Object.fromEntries(Object.entries(ING).map(([k,i])=>[i.n.toLowerCase(),k]));
- const ing=[...$('rIng').querySelectorAll('.ingr')].map(row=>{const n=row.querySelector('[data-in]').value.trim(),q=num(row.querySelector('[data-iq]').value);return n&&q?{k:byN[n.toLowerCase()]||n,q}:null}).filter(Boolean);
+ const ing=[...$('rIng').querySelectorAll('.ingr')].map(row=>{const n=row.querySelector('[data-in]').value.trim(),q=num(row.querySelector('[data-iq]').value),f=rowFood(row);
+  if(!n||!q)return null;if(f)return{...f,q};return{k:byN[n.toLowerCase()]||n,q}}).filter(Boolean);
  const r={...(o||{}),id:o?.id||'rec-'+uid(),kind:'recipe',name:$('rName').value.trim(),meal:$('rMeal').value,ing,kcal:num($('rKcal').value)||'',ts:o?.ts||Date.now()};
  if(!r.name)return;$('rdlg').close();put(r);toast(o?'Recette mise à jour':'Recette ajoutée')});
 $('rDel').onclick=()=>{const b=$('rDel');if(b.dataset.sure){const id=redit;$('rdlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};

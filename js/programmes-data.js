@@ -1,0 +1,143 @@
+/* Catalogue des programmes : exercices, séances types, sports et indicateurs de progrès.
+   eq = matériel minimum : 0 rien, 1 petit matériel (haltères, élastiques, barre de traction,
+   corde, kettlebell, sac), 2 salle. Chaque séance a un seul exercice par rôle ; le moteur
+   (js/programmes.js) prend l'exercice le plus adapté au matériel, « Remplacer » propose les
+   autres du même rôle.
+   r = [débutant, régulier, confirmé] (répétitions, secondes, minutes ou rounds selon l'unité).
+   Pour ajouter un sport : ajouter ses séances dans SESSIONS puis un objet dans SPORTS. */
+(function () {
+  const X = (id, n, role, eq, unit, cons) => ({ id, n, role, eq, unit, cons });
+  const EXOS = [
+    // Poussée haut du corps
+    X('dev-couche', 'Développé couché', 'force-haut', 2, 'reps', 'Barre au bas des pectoraux, coudes à 45°, pieds au sol.'),
+    X('dev-militaire', 'Développé militaire', 'force-haut', 2, 'reps', 'Debout, gainé, la barre monte au-dessus de la tête.'),
+    X('dev-halteres', 'Développé haltères au sol ou sur banc', 'force-haut', 1, 'reps', 'Descente lente, coudes à 45°.'),
+    X('dev-epaules-halteres', 'Développé épaules haltères', 'force-haut', 1, 'reps', 'Assis ou debout, sans cambrer.'),
+    X('pompes', 'Pompes', 'force-haut', 0, 'reps', 'Corps gainé, poitrine près du sol. Trop dur : sur les genoux.'),
+    X('pompes-pieds-sureleves', 'Pompes pieds surélevés', 'force-haut', 0, 'reps', 'Pieds sur une chaise, corps bien droit.'),
+    X('pompes-diamant', 'Pompes diamant', 'force-haut', 0, 'reps', 'Mains rapprochées sous la poitrine, coudes le long du corps.'),
+    X('dips-support', 'Dips sur support bas', 'force-haut', 0, 'reps', 'Mains sur un canapé ou une chaise, descends à 90° aux coudes.'),
+    // Tirage
+    X('rowing-barre', 'Rowing barre', 'tirage', 2, 'reps', 'Buste penché, dos plat, la barre vient au nombril.'),
+    X('tirage-poulie', 'Tirage vertical à la poulie', 'tirage', 2, 'reps', 'Tire vers le haut de la poitrine, épaules basses.'),
+    X('tractions', 'Tractions', 'tirage', 1, 'reps', 'Menton au-dessus de la barre. Trop dur : avec élastique ou en négatif.'),
+    X('rowing-haltere', 'Rowing haltère un bras', 'tirage', 1, 'reps', 'Appui sur un banc ou une chaise, coude le long du corps.'),
+    X('tirage-elastique', 'Tirage élastique', 'tirage', 1, 'reps', 'Élastique accroché devant toi, serre les omoplates.'),
+    X('rowing-table', 'Rowing inversé sous une table', 'tirage', 0, 'reps', 'Allongé sous une table solide, tire la poitrine vers le bord.'),
+    X('tirage-serviette', 'Tirage serviette sur une porte', 'tirage', 0, 'reps', 'Serviette coincée dans une porte fermée, penche-toi en arrière et tire.'),
+    // Bas du corps
+    X('squat-barre', 'Squat barre', 'force-bas', 2, 'reps', 'Dos droit, descends au moins à la parallèle.'),
+    X('souleve-terre', 'Soulevé de terre', 'force-bas', 2, 'reps', 'Dos plat, la barre frôle les jambes.'),
+    X('goblet-squat', 'Goblet squat', 'force-bas', 1, 'reps', 'Haltère ou kettlebell contre la poitrine, coudes entre les genoux.'),
+    X('souleve-roumain-halteres', 'Soulevé de terre roumain haltères', 'force-bas', 1, 'reps', 'Jambes presque tendues, bascule le bassin vers l\'arrière.'),
+    X('squat', 'Squats', 'force-bas', 0, 'reps', 'Pieds largeur d\'épaules, talons au sol.'),
+    X('squat-bulgare', 'Squat bulgare', 'force-bas', 0, 'reps', 'Pied arrière sur une chaise ; répétitions par jambe.'),
+    X('fentes', 'Fentes', 'force-bas', 0, 'reps', 'Genou arrière près du sol ; répétitions par jambe.'),
+    X('pont-fessier-1j', 'Pont fessier sur une jambe', 'force-bas', 0, 'reps', 'Pousse dans le talon, serre les fessiers en haut ; par jambe.'),
+    // Explosivité
+    X('box-jump', 'Sauts sur box', 'explo', 2, 'reps', 'Réception souple, redescends en marchant.'),
+    X('swing-kettlebell', 'Swing kettlebell', 'explo', 1, 'reps', 'Le mouvement vient des hanches, pas des bras.'),
+    X('squats-sautes', 'Squats sautés', 'explo', 0, 'reps', 'Saute le plus haut possible, réception amortie.'),
+    X('sauts-longueur', 'Sauts en longueur sans élan', 'explo', 0, 'reps', 'Bras qui lancent, réception stable.'),
+    X('pompes-explosives', 'Pompes explosives', 'explo', 0, 'reps', 'Pousse fort pour décoller les mains. Sur les genoux si besoin.'),
+    X('fentes-sautees', 'Fentes sautées', 'explo', 0, 'reps', 'Change de jambe en l\'air ; total des deux jambes.'),
+    // Gainage
+    X('roue-abdos', 'Roue abdominale', 'gainage', 1, 'reps', 'À genoux, avance sans creuser le dos.'),
+    X('gainage', 'Gainage planche', 'gainage', 0, 's', 'Sur les avant-bras, corps droit, ventre rentré.'),
+    X('gainage-lateral', 'Gainage latéral', 'gainage', 0, 's', 'Sur un avant-bras, bassin haut ; durée par côté.'),
+    X('dead-bug', 'Dead bug', 'gainage', 0, 'reps', 'Dos collé au sol, bras et jambe opposés s\'allongent lentement.'),
+    // Prévention des blessures
+    X('rotation-externe-elastique', 'Rotations externes à l\'élastique', 'prevention', 1, 'reps', 'Coude collé au corps, tourne l\'avant-bras vers l\'extérieur.'),
+    X('ytw', 'Y-T-W au sol', 'prevention', 0, 'reps', 'Allongé sur le ventre, bras en Y, T puis W, pouces vers le haut.'),
+    X('mollets-excentriques', 'Mollets excentriques', 'prevention', 0, 'reps', 'Sur une marche, monte sur deux pieds, redescends lentement sur un.'),
+    X('nordic', 'Nordic ischios', 'prevention', 0, 'reps', 'À genoux, pieds bloqués, descends le buste le plus lentement possible.'),
+    // Cardio
+    X('rameur', 'Rameur', 'cardio', 2, 's', 'Effort soutenu ; les jambes poussent, puis les bras tirent.'),
+    X('corde', 'Corde à sauter', 'cardio', 1, 's', 'Petits sauts sur l\'avant des pieds.'),
+    X('burpees', 'Burpees', 'cardio', 0, 's', 'Poitrine au sol, saut en haut, rythme régulier.'),
+    X('montees-genoux', 'Montées de genoux', 'cardio', 0, 's', 'Genoux à hauteur de hanches, bras actifs.'),
+    X('mountain-climbers', 'Mountain climbers', 'cardio', 0, 's', 'En planche, ramène les genoux vite et en alternance.'),
+    // Savate : rounds
+    X('sac-frappe', 'Rounds au sac', 'rounds', 1, 'rounds', 'Rounds de 2 min, enchaînements poings-pieds, 1 min de repos.'),
+    X('shadow-savate', 'Shadow savate', 'rounds', 0, 'rounds', 'Rounds de 2 min, enchaînements poings-pieds et jeu de jambes, 1 min de repos.'),
+    // Course
+    X('footing', 'Footing en endurance', 'endurance', 0, 'min', 'Allure où tu peux parler.'),
+    X('sortie-longue', 'Sortie longue', 'sortie-longue', 0, 'min', 'Allure facile, régulière.'),
+    X('fractionne-30-30', 'Fractionné 30/30', 'fractionne', 0, 'reps', 'Après 15 min d\'échauffement : 30 s vite, 30 s trottiné.'),
+    X('fractionne-400', 'Fractionné 400 m', 'fractionne', 0, 'reps', 'Après échauffement : 400 m vite, 1 min 30 de récup.'),
+    X('cotes', 'Montées de côte', 'fractionne', 0, 'reps', '30 à 45 s en côte, retour en marchant.'),
+    // Mobilité
+    X('mobilite', 'Mobilité hanches, épaules, chevilles', 'mobilite', 0, 'min', 'Cercles, fentes basses, ouverture des épaules.'),
+    X('etirements', 'Étirements', 'mobilite', 0, 'min', 'Jambes, dos et épaules, 30 s par position.'),
+    X('rouleau', 'Rouleau de massage', 'mobilite', 1, 'min', 'Mollets, cuisses, dos, lentement.'),
+  ];
+
+  const S = (n, type, dur, slots) => ({ n, type, dur, slots: slots.map(([role, s, r]) => ({ role, s, r })) });
+  const SESSIONS = {
+    // Savate combat : prépa autour des entraînements du club
+    'sv-haut': S('Force haut du corps', 'muscu', 40, [['force-haut', 4, [8, 10, 12]], ['tirage', 4, [8, 10, 12]], ['gainage', 3, [30, 40, 50]], ['prevention', 2, [10, 12, 15]]]),
+    'sv-explo': S('Explosivité et gainage', 'muscu', 35, [['explo', 4, [5, 6, 8]], ['force-bas', 3, [8, 10, 12]], ['gainage', 3, [30, 40, 50]], ['prevention', 2, [8, 10, 12]]]),
+    'sv-footing': S('Footing endurance', 'course', 35, [['endurance', 1, [25, 35, 45]]]),
+    'sv-rounds': S('Cardio savate', 'savate', 30, [['rounds', 1, [4, 6, 8]], ['cardio', 3, [30, 40, 45]]]),
+    'sv-bas': S('Force bas du corps', 'muscu', 40, [['force-bas', 4, [8, 10, 12]], ['explo', 3, [5, 6, 8]], ['tirage', 3, [8, 10, 12]], ['gainage', 3, [30, 40, 50]]]),
+    'sv-fract': S('Fractionné', 'course', 30, [['fractionne', 1, [6, 8, 10]]]),
+    // Muscu : force
+    'mf-bas': S('Force : bas du corps', 'muscu', 50, [['force-bas', 5, [5, 5, 5]], ['tirage', 4, [6, 6, 6]], ['gainage', 3, [30, 40, 50]]]),
+    'mf-haut': S('Force : haut du corps', 'muscu', 50, [['force-haut', 5, [5, 5, 5]], ['explo', 3, [4, 5, 5]], ['prevention', 2, [10, 12, 15]]]),
+    'mf-full': S('Force : corps entier', 'muscu', 50, [['force-bas', 3, [6, 6, 6]], ['force-haut', 3, [6, 6, 6]], ['tirage', 3, [6, 6, 6]]]),
+    // Muscu : prise de muscle
+    'mm-haut': S('Muscle : haut du corps', 'muscu', 50, [['force-haut', 4, [10, 10, 12]], ['tirage', 4, [10, 10, 12]], ['prevention', 3, [12, 15, 15]]]),
+    'mm-bas': S('Muscle : bas du corps', 'muscu', 50, [['force-bas', 4, [10, 12, 12]], ['gainage', 3, [30, 40, 50]], ['prevention', 2, [8, 10, 12]]]),
+    'mm-full': S('Muscle : corps entier', 'muscu', 50, [['force-bas', 3, [10, 12, 12]], ['force-haut', 3, [10, 12, 12]], ['tirage', 3, [10, 12, 12]], ['gainage', 3, [30, 40, 50]]]),
+    'circuit': S('Circuit cardio', 'cardio', 25, [['cardio', 4, [30, 40, 45]], ['gainage', 3, [30, 40, 50]]]),
+    // Course
+    'co-ef': S('Footing endurance', 'course', 40, [['endurance', 1, [30, 40, 50]]]),
+    'co-fract': S('Fractionné', 'course', 40, [['fractionne', 1, [6, 8, 10]]]),
+    'co-long': S('Sortie longue', 'course', 60, [['sortie-longue', 1, [45, 55, 65]]]),
+    'co-long-semi': S('Sortie longue', 'course', 80, [['sortie-longue', 1, [60, 75, 90]]]),
+    'co-renfo': S('Renforcement du coureur', 'muscu', 30, [['force-bas', 3, [10, 12, 15]], ['gainage', 3, [30, 40, 50]], ['prevention', 2, [10, 12, 15]]]),
+    // Commun
+    'mob': S('Mobilité', 'mobilite', 20, [['mobilite', 1, [15, 20, 20]]]),
+  };
+
+  const SPORTS = [
+    { id: 'savate', n: 'Savate boxe française', club: { type: 'savate', n: 'Entraînement club', dur: 90 },
+      ind: ['poids', 'rounds-tenus', 'test-5km', 'kg-squat', 'kg-dev-couche', 'tractions-max', 'pompes-1min'],
+      postes: [{ id: 'combat', n: 'Combat', sessions: ['sv-haut', 'sv-explo', 'sv-footing', 'sv-bas', 'sv-rounds', 'sv-fract', 'mob'] }] },
+    { id: 'muscu', n: 'Musculation', club: null,
+      ind: ['kg-squat', 'kg-dev-couche', 'kg-souleve', 'kg-dev-militaire', 'tractions-max', 'pompes-1min', 'squats-1min', 'poids'],
+      postes: [
+        { id: 'force', n: 'Force', sessions: ['mf-bas', 'mf-haut', 'mf-full', 'mob', 'circuit'] },
+        { id: 'muscle', n: 'Prise de muscle', sessions: ['mm-haut', 'mm-bas', 'mm-full', 'circuit', 'mob'] }] },
+    { id: 'course', n: 'Course à pied', club: null,
+      ind: ['test-5km', 'test-10km', 'gainage-max', 'poids'],
+      postes: [
+        { id: '5-10', n: '5 à 10 km', sessions: ['co-ef', 'co-fract', 'co-long', 'co-renfo', 'mob'] },
+        { id: 'semi', n: 'Semi ou marathon', sessions: ['co-ef', 'co-long-semi', 'co-fract', 'co-renfo', 'mob'],
+          ind: ['test-10km', 'test-semi', 'gainage-max', 'poids'] }] },
+  ];
+
+  // m : poids / test (chrono) / max (kg) / perf (répétitions, secondes, rounds…) ; label = nom repris dans les mesures.
+  const INDICATORS = {
+    'poids': { n: 'Poids', m: 'poids', unit: 'kg', better: 'down' },
+    'test-5km': { n: 'Chrono 5 km', m: 'test', label: '5 km', better: 'down' },
+    'test-10km': { n: 'Chrono 10 km', m: 'test', label: '10 km', better: 'down' },
+    'test-semi': { n: 'Chrono semi-marathon', m: 'test', label: 'Semi-marathon', better: 'down' },
+    'kg-squat': { n: 'Squat', m: 'max', label: 'Squat barre', unit: 'kg', better: 'up', eqMin: 2 },
+    'kg-dev-couche': { n: 'Développé couché', m: 'max', label: 'Développé couché', unit: 'kg', better: 'up', eqMin: 2 },
+    'kg-souleve': { n: 'Soulevé de terre', m: 'max', label: 'Soulevé de terre', unit: 'kg', better: 'up', eqMin: 2 },
+    'kg-dev-militaire': { n: 'Développé militaire', m: 'max', label: 'Développé militaire', unit: 'kg', better: 'up', eqMin: 2 },
+    'rounds-tenus': { n: 'Rounds de 2 min tenus à fond', m: 'perf', label: 'Rounds tenus', unit: 'rounds', better: 'up' },
+    'tractions-max': { n: 'Tractions max', m: 'perf', label: 'Tractions max', unit: 'reps', better: 'up', eqMin: 1 },
+    'pompes-1min': { n: 'Pompes en 1 min', m: 'perf', label: 'Pompes en 1 min', unit: 'reps', better: 'up', eqMax: 1 },
+    'squats-1min': { n: 'Squats en 1 min', m: 'perf', label: 'Squats en 1 min', unit: 'reps', better: 'up', eqMax: 1 },
+    'gainage-max': { n: 'Gainage max', m: 'perf', label: 'Gainage max', unit: 's', better: 'up' },
+  };
+
+  const LEVELS = [{ id: 'deb', n: 'Débutant', d: 'Je commence ou je reprends.' }, { id: 'reg', n: 'Régulier', d: 'Je m\'entraîne depuis quelques mois.' }, { id: 'conf', n: 'Confirmé', d: 'Plusieurs années de pratique.' }];
+  const EQUIP = [{ id: 0, n: 'Rien', d: 'Poids du corps uniquement.' }, { id: 1, n: 'Petit matériel', d: 'Haltères, élastiques, barre de traction, corde, sac…' }, { id: 2, n: 'Salle', d: 'Barres, machines, poulies.' }];
+
+  const api = { EXOS, SESSIONS, SPORTS, INDICATORS, LEVELS, EQUIP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else window.carnetProgData = api;
+})();

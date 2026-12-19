@@ -34,6 +34,7 @@
   <div class="strip" id="strip" role="group" aria-label="Jours de la semaine"></div>
   <div class="dayp" id="dayP"></div>
   <div class="qa"><button type="button" class="qa1" id="qaAdd"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Noter une séance</button><button type="button" class="qa2" id="qaTimer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></svg>Minuteur</button></div>
+  <div id="todayProg"></div>
   <section class="coin" id="coin" aria-label="Résumé de la semaine">
    <button type="button" class="cn-top" id="hEv" data-tab="echeances"></button>
    <div class="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -47,11 +48,9 @@
  <section id="v-programme" hidden>
   <div id="pgHead"></div>
   <div id="pgToday"></div>
-  <h2 class="nsec">Les séances</h2>
-  <div id="pgBlocks"></div>
-  <div id="pgOther"></div>
-  <h2 class="nsec">Pour que ça marche</h2>
-  <div class="pcard" id="pgTips"></div>
+  <div id="pgBody"></div>
+  <h2 class="nsec" id="pgTipsH">Pour que ça marche</h2>
+  <div class="pcard pg-tips" id="pgTips"></div>
  </section>
  <section id="v-journal" hidden>
   <div class="fchips" id="fChips" role="group" aria-label="Filtrer par type"></div><select id="fType" aria-label="Filtrer par type" hidden></select>
@@ -281,6 +280,8 @@
 </div>
 
 <script type="module" src="js/cloud.js"></script>
+<script defer src="js/programmes-data.js"></script>
+<script defer src="js/programmes.js"></script>
 <script defer src="js/app.js"></script>
 </body>
 </html>

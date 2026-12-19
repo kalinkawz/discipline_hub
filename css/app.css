@@ -389,3 +389,12 @@ details.tbl summary{cursor:pointer;color:var(--tx);font-weight:500;min-height:36
 #gFood .ray:first-child{margin-top:0}
 #sCur .qd{margin-top:8px}
 #sCur .qd button{background:var(--fill)}
+/* programmes : parcours de choix */
+.pg-tiles{display:grid;gap:8px;margin-bottom:12px}
+.pg-tiles .rpick{min-height:54px;font-weight:600}
+.pg-q{font-size:1rem;margin:0 0 10px}.pg-q~.pg-q,.seg+.pg-q{margin-top:18px}
+.pg-rep{display:inline-block;margin-top:4px;min-height:30px;padding:0 10px;border-radius:999px;font-size:0.7647rem;background:var(--fill);color:var(--blue)}
+.pg-ex li.pg-alt{display:block;box-shadow:none;padding-top:0}
+.pg-dur{display:flex;align-items:center;gap:6px;font-size:0.8824rem;color:var(--mute)}.pg-dur select{width:auto;min-height:36px}
+.pg-ph{margin:8px 0 0;font-size:0.8824rem;font-weight:600;color:var(--blue)}
+#todayProg .pg-tl{margin-top:12px}

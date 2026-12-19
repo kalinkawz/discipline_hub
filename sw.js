@@ -1,7 +1,8 @@
 // Service worker : garde l'appli en cache pour qu'elle s'ouvre même sans réseau.
-// Stratégie « cache d'abord, mise à jour en arrière-plan » : une nouvelle version
-// apparaît au lancement suivant. Changer VERSION force le renouvellement du cache.
-const VERSION = 'carnet-2026-12-19b';
+// Stratégie « réseau d'abord » : avec du réseau, on a toujours la dernière version ;
+// sans réseau (ou s'il met plus de 3 s à répondre), on sert la copie en cache.
+// Changer VERSION renouvelle le cache.
+const VERSION = 'carnet-2026-12-19c';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/cloud.css',
@@ -26,14 +27,18 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   // On ne touche qu'aux fichiers de l'appli (Firebase gère lui-même son réseau).
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(
-    caches.open(VERSION).then(async cache => {
-      const key = e.request.mode === 'navigate' ? 'index.html' : e.request;
-      const cached = await cache.match(key, { ignoreSearch: e.request.mode === 'navigate' });
-      const fresh = fetch(e.request)
-        .then(res => { if (res.ok) cache.put(key, res.clone()); return res; })
-        .catch(() => cached);
-      return cached || fresh;
-    })
-  );
+  const nav = e.request.mode === 'navigate';
+  const key = nav ? 'index.html' : e.request;
+  e.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const net = fetch(e.request, { cache: 'no-cache' }).then(res => {
+      if (res.ok) cache.put(key, res.clone());
+      return res;
+    });
+    const timeout = new Promise(r => setTimeout(r, 3000));
+    const res = await Promise.race([net.catch(() => null), timeout]);
+    if (res) return res;
+    const cached = await cache.match(key, { ignoreSearch: nav });
+    return cached || net;
+  })());
 });

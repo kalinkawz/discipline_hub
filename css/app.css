@@ -486,3 +486,33 @@ main{padding:4px 0 calc(110px + env(safe-area-inset-bottom))}
 .tl-wb{height:100%}
 .tl-wa .wh{font-size:0.7059rem;color:var(--mute);font-weight:750;margin-top:6px}
 .dayp:empty{display:none}
+/* ===== Retouches refonte : en-tête, poids de police, nutrition, suivi ===== */
+body{font-weight:600}
+.note,.empty{font-weight:600}
+label,legend{font-weight:800}
+.nb .wrap{min-height:66px}
+.nb h1{font-size:1.75rem;font-weight:900}
+.nb .ttl small{font-size:0.8235rem;font-weight:750}
+.addS{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0 0 16px;border-radius:16px;background:var(--bluet);color:var(--blue);font-weight:850}
+.nseg{margin:0 0 14px}
+.nwater{position:relative;background:var(--skyt);border-radius:22px;padding:12px 14px;margin:10px 0 6px}
+.nwater small{color:var(--sky);font-weight:850;font-size:0.7647rem}.nwater b{font-size:1.9rem;font-weight:900}.nwater b span{font-size:.5em}
+.nwater .glass i{height:22px;border-radius:6px}
+.nwater .wh{font-size:0.7059rem;color:var(--mute);font-weight:750;margin-top:6px}
+.tl-po{background:var(--greent)}.tl-po small{color:var(--ok)}
+#sumP .tiles{margin-top:0}
+.rec,.lrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px;margin-bottom:8px;color:var(--ink);min-height:62px}
+.rec .rm{flex:none;width:40px;height:40px;border-radius:12px;background:var(--sunt);display:grid;place-items:center;font-size:1.2rem}
+.rec .rt{flex:1;display:flex;flex-direction:column;min-width:0}.rec b,.lrow b{font-weight:850}.rec small,.lrow small{color:var(--mute);font-weight:700;font-size:0.7647rem}
+.rec em{font-style:normal;font-weight:900;color:var(--ok);white-space:nowrap}.rec em small{color:var(--ok)}
+.lrow i{flex:none;width:8px;align-self:stretch;border-radius:4px;background:var(--c)}
+.lrow span{display:flex;flex-direction:column;min-width:0}
+.more{margin-top:22px}
+.more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;border-radius:18px;background:var(--fill);font-weight:850}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"›";font-size:1.4rem;color:var(--mute);transition:transform .2s}.more[open]>summary::after{transform:rotate(90deg)}
+.more[open]>summary{margin-bottom:12px}
+.tool{background:var(--card);border:1px solid var(--line)}.tool .av{background:var(--bluet);color:var(--blue);font-size:1.1rem}
+.card,.seg button,.sh button,label>input,label>select,label>textarea,.acts button,details.tbl summary,.mrow,.evc,.hab,.nnote,.nnote.has,.mrow .rn small,.mrow .yn button,.prow,.slot,.slot .rn,.slot.empty .rn,.shop,.rpick,.rpick small,.ingr .sg,.ingr .sg small,.chk,.qd button,.redo small,.sd,.sess-m,.gchip,.auth-sec,#aLocal,.chip.plan,.card .m,.pg-ex small,.ptab{font-weight:650}
+.prow b,.shop span:not(.ck):not(.q),.slot .rn,.rpick,.mrow .rn{font-weight:800}
+.seg button[aria-pressed=true],.sh button[type=submit]{font-weight:850}

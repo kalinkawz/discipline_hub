@@ -92,6 +92,30 @@ const sessions=()=>Object.values(items).filter(x=>x.kind==='session');
 const done=()=>sessions().filter(x=>x.status==='done');
 
 /* ---------- calculs ---------- */
+// records : une valeur qui bat toutes les précédentes du même exercice ou test
+function records(){
+ const out=[],walk=(o,unit,low)=>{for(const g of Object.values(o)){const p=[...g.p].sort((a,b)=>a.d.localeCompare(b.d));let best=null;
+  for(const x of p){const lw=low??g.better==='low';if(best==null||(lw?x.v<best:x.v>best)){out.push({n:g.n,d:x.d,v:x.v,prev:best,unit:unit??(UNIT[g.unit]||''),low:lw});best=x.v}}}};
+ walk(seriesMax(),' kg',false);walk(seriesPerf(),null,null);walk(seriesTest(),'',true);
+ return out.sort((a,b)=>b.d.localeCompare(a.d));
+}
+const agoTxt=k=>{const n=-daysTo(k);return n<=0?"aujourd'hui":n===1?'hier':n<7?`il y a ${n} jours`:n<14?'il y a 1 semaine':n<60?`il y a ${Math.round(n/7)} semaines`:`le ${dShort(k)}`};
+function renderSum(){
+ const {n,best}=streaks(),ps=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lp=ps[ps.length-1];
+ let pd='Touche pour ajouter une pesée';
+ if(lp){const ref=[...ps].reverse().find(x=>x.d<=ymd(addD(parse(lp.d),-6)));pd=ref?`${lp.v-ref.v>0?'+':lp.v<ref.v?'−':'±'}${fmtNum(Math.abs(lp.v-ref.v))} kg en ${Math.max(1,Math.round((parse(lp.d)-parse(ref.d))/6048e5))} sem.`:`pesée ${agoTxt(lp.d)}`}
+ const fv=(r,v)=>r.unit===''&&r.low?fmtT(v):fmtNum(v)+r.unit;
+ const seen=new Set(),rec=records().filter(r=>{const k=r.n.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
+ const last=done().sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)).slice(0,3);
+ $('sumP').innerHTML=`<div class="tiles"><button type="button" class="tile tl-st" data-tab="journal"><small>Semaines tenues</small><b>${n}</b><span>Record : ${best} · objectif ${goal}/sem.</span></button>
+  <button type="button" class="tile tl-po" data-addm="poids"><small>Poids</small><b>${lp?esc(fmtNum(lp.v))+' <span>kg</span>':'–'}</b><span>${esc(pd)}</span></button></div>
+  <div class="hw"><h2>Records récents</h2></div>
+  ${rec.length?rec.map(r=>`<div class="rec"><span class="rm" aria-hidden="true">🏆</span><span class="rt"><b>${esc(r.n)}</b><small>${esc(agoTxt(r.d))}</small></span><em>${esc(fv(r,r.v))}${r.prev!=null?` <small>(${r.low?'−':'+'}${esc(r.unit===''&&r.low?fmtT(Math.abs(r.v-r.prev)):fmtNum(Math.abs(r.v-r.prev)))})</small>`:''}</em></div>`).join('')
+   :'<p class="empty">Pas encore de record. Note tes charges dans tes séances de muscu ou ajoute un test dans « Courbes et détails » plus bas.</p>'}
+  <div class="hw"><h2>Dernières séances</h2><button type="button" class="lk" data-tab="journal">Tout voir</button></div>
+  ${last.length?last.map(x=>{const t=T[x.type]||TYPES[0];return `<button type="button" class="lrow" style="--c:${t.c}" data-open="${esc(x.id)}"><i aria-hidden="true"></i><span><b>${esc(t.n)}</b><small>${esc([parse(x.date).toLocaleDateString('fr-FR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase()),...detail(x).filter(y=>!/^(intensité|forme)/.test(y))].join(' · '))}</small></span></button>`}).join('')
+   :'<p class="empty">Aucune séance notée pour l\'instant.</p>'}`;
+}
 function weekCounts(){const m={};for(const s of done()){const k=ymd(monday(parse(s.date)));m[k]=(m[k]||0)+1}return m}
 function streaks(){
  const wc=weekCounts(),cur=monday(new Date());
@@ -142,7 +166,7 @@ function renderWeek(){
  const k=selDay,l=(by[k]||[]).sort((a,b)=>(a.status==='done'?1:0)-(b.status==='done'?1:0)),ev=evd[k]||[];
  $('dayP').innerHTML=k===t&&!l.length&&!ev.length?'':`<div class="dp-h"><h2>${esc(k===t?parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):dayLabel(k))}</h2><button type="button" class="dp-add" data-add="${k}">Ajouter</button></div>`+
   ev.map(e=>`<button type="button" class="chip ev" data-ev="${esc(e.id)}">★ ${esc(e.name)}</button>`).join('')+
-  (l.length?l.map(sessCard).join(''):k===t&&!ev.length?'':`<div class="dp-e"><b>${k<t?'Pas de séance notée':'Repos'}</b><span>${k<t?'Tu as oublié de noter une séance ? Touche « Ajouter ».':k===t?'Rien de prévu aujourd\'hui. Note une séance avec le bouton + en haut.':'Rien de prévu ce jour-là.'}</span></div>`);
+  (l.length?l.map(sessCard).join(''):k===t&&!ev.length?'':`<div class="dp-e"><b>${k<t?'Pas de séance notée':'Repos'}</b><span>${k<t?'Tu as oublié de noter une séance ? Touche « Ajouter ».':k===t?'Rien de prévu aujourd\'hui.':'Rien de prévu ce jour-là.'}</span></div>`);
 }
 function detail(s){
  const p=[];
@@ -155,7 +179,7 @@ function detail(s){
 }
 function renderLog(){
  const l=sessions().filter(s=>!filter||s.type===filter).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
- if(!l.length){$('log').innerHTML='<p class="empty">Aucune séance pour l\'instant. Ajoute ta première avec le bouton « + » en haut à droite.</p>';return}
+ if(!l.length){$('log').innerHTML='<p class="empty">Aucune séance pour l\'instant. Note ta première depuis l\'accueil avec « Noter une séance ».</p>';return}
  let m='',h='';
  for(const s of l){
   const d=parse(s.date),mk=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -330,6 +354,7 @@ function pickSel(sel,o,cur){
  return cur;
 }
 function renderProgress(){
+ renderSum();
  for(const b of document.querySelectorAll('#perSeg button'))b.setAttribute('aria-pressed',+b.dataset.p===period);
  const lc='light-dark(#007aff,#0a84ff)',tc='light-dark(#248a3d,#30d158)';
  // poids
@@ -409,7 +434,7 @@ function renderEvents(){
  else{const {n,best}=streaks();he.className='tile tl-st';he.dataset.tab='progres';
   he.innerHTML=`<small>Semaines tenues</small><b>${n}</b><span>Record : ${best}</span>`;
   he.setAttribute('aria-label',`Série : ${n} semaines d'affilée. Voir les progrès`)}
- if(!ev.length){$('evNext').innerHTML='';$('evList').innerHTML='<p class="empty">Aucune échéance pour l\'instant. Quand un combat, une course ou un événement se profile, ajoute-le avec le bouton « + » en haut à droite : le compte à rebours et les phases (préparation, affûtage, récupération) se calculent tout seuls.</p>';return}
+ if(!ev.length){$('evNext').innerHTML='';$('evList').innerHTML='<p class="empty">Aucune échéance pour l\'instant. Quand un combat, une course ou un événement se profile, ajoute-le avec le bouton « Ajouter » en haut à droite : le compte à rebours et les phases (préparation, affûtage, récupération) se calculent tout seuls.</p>';return}
  $('evNext').innerHTML=f?evCard(f):'';
  const up=ev.filter(e=>e!==f&&daysTo(e.date)>=0),past=ev.filter(e=>e!==f&&daysTo(e.date)<0).reverse();
  const row=e=>`<button type="button" class="card" style="--c:var(--red)" data-ev="${esc(e.id)}"><div class="t"><span>${esc(e.name)}</span><span class="note">${esc(cdTxt(daysTo(e.date)))}</span></div><div class="m">${esc(ETYPE[e.etype]||'Événement')}${e.cat?' · '+esc(e.cat):''} · ${esc(parse(e.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}))}</div>${e.note?`<div class="m">${esc(e.note)}</div>`:''}</button>`;
@@ -511,8 +536,7 @@ function nTips(){
 function renderFood(){
  const k=today(),f=foodOf(k),w=num(f?.water),sc=fScore(k);
  $('nToday').innerHTML=`<div class="hd"><h3>Aujourd'hui</h3>${sc!=null?`<span class="nsc ${scCls(sc)}">${pct(sc)}</span>`:''}</div>
-  <div class="water"><div><div class="lbl">Eau</div><div class="big">${esc(fmtL(w))}<small> / ${esc(fmtL(wGoal))}</small></div></div><div class="wbtn"><button type="button" data-water="-0.25" aria-label="Retirer 25 cl">−</button><button type="button" data-water="0.25">+ 25 cl</button><button type="button" data-water="0.5">+ 50 cl</button></div></div>
-  <div class="wtr"><i style="width:${Math.min(100,w/wGoal*100)}%"></i></div>
+  <div class="nwater">${waterHTML(w)}</div>
   ${todayMeals(k,f)}
   <button type="button" class="nnote${f?.note?' has':''}" data-nd="${k}">${f?.note?esc(f.note):'+ Ajouter une note (faim, fringales, ressenti…)'}</button>`;
  // semaine
@@ -547,10 +571,12 @@ function renderFood(){
  for(const b of document.querySelectorAll('#wgSeg button'))b.setAttribute('aria-pressed',+b.dataset.wg===wGoal);
  renderHomeFood(k,f,w);
 }
-// accueil : eau (un toucher = un verre de 25 cl) et repas prévus aujourd'hui
+// eau : un toucher = un verre de 25 cl
+function waterHTML(w){const n=Math.max(4,Math.round(wGoal/.25)),on=Math.min(n,Math.round(w/.25));
+ return `<button type="button" class="tl-wb" data-water="0.25" aria-label="Ajouter un verre d'eau (25 cl)"><small>Eau du jour</small><b>${esc(fmtNum(w))} <span>/ ${esc(fmtL(wGoal))}</span></b><span class="glass" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</span><span class="wh">Touche : +1 verre</span></button>${w>0?'<button type="button" class="tl-wm" data-water="-0.25" aria-label="Retirer un verre">−</button>':''}`}
+// accueil : eau et repas prévus aujourd'hui
 function renderHomeFood(k,f,w){
- const n=Math.max(4,Math.round(wGoal/.25)),on=Math.min(n,Math.round(w/.25));
- $('hWater').innerHTML=`<button type="button" class="tl-wb" data-water="0.25" aria-label="Ajouter un verre d'eau (25 cl)"><small>Eau du jour</small><b>${esc(fmtNum(w))} <span>/ ${esc(fmtL(wGoal))}</span></b><span class="glass" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</span><span class="wh">Touche : +1 verre</span></button>${w>0?'<button type="button" class="tl-wm" data-water="-0.25" aria-label="Retirer un verre">−</button>':''}`;
+ $('hWater').innerHTML=waterHTML(w);
  const ms=mealsFor(k),me=profiles().find(p=>p.me);
  $('hMeals').innerHTML=ms.length?`<div class="hw"><h2>Au menu aujourd'hui</h2><button type="button" class="lk" data-tab="nutrition">Courses</button></div>`+ms.map(m=>{const po=me?portions(m.r,k,m.k).find(x=>x.p.id===me.id):null,v=f?.m?.[m.k]||'';
   return `<button type="button" class="meal" data-tab="nutrition"><span class="ml">${esc(m.n.split(' ')[0])}</span><span class="mt"><b>${esc(m.r.name)}</b><small>${po?esc(kcTxt(po)):''}${v==='ok'?' · suivi ✓':v==='ecart'?' · écart':''}</small></span></button>`}).join('')
@@ -769,6 +795,7 @@ function renderMeals(){
   return it.length?`<div class="ray">${esc(r)}</div><div class="shopg">${it.map(x=>`<button type="button" class="shop" data-got="${esc(x.k)}" aria-pressed="${!!got[x.k]}"><span class="ck" aria-hidden="true"></span><span>${esc(x.n)}</span><span class="q">${esc(qtyTxt(x.k,x.g,true))}</span></button>`).join('')}</div>`:''}).join('')
   :'<p class="note">Choisis des recettes dans la semaine : la liste se remplit toute seule, avec les quantités de tout le foyer.</p>';
  $('mCopy').hidden=!sh.length;
+ {const n=sh.filter(x=>!got[x.k]).length;$('nSegC').textContent=n&&ymd(mWeek)===ymd(monday(new Date()))?`Courses · ${n}`:'Courses'}
  // recettes perso
  const mr=myRecipes();
  $('mRec').innerHTML=`<p class="note">${R0.length} recettes de base incluses.${mr.length?' Les tiennes :':' Ajoute les tiennes pour les retrouver dans le planning.'}</p>`+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
@@ -973,7 +1000,7 @@ document.addEventListener('click',e=>{
  const sl=e.target.closest('[data-slot]');if(sl){openS(sl.dataset.slot);return}
  const sd=e.target.closest('[data-slotd]');if(sd){mWeek=monday(new Date());renderMeals();openS(sd.dataset.slotd);return}
  const ml=e.target.closest('[data-meal]');if(ml){const k=today(),cur=foodOf(k)?.m?.[ml.dataset.meal];putFood(k,{m:{[ml.dataset.meal]:cur===ml.dataset.mv?'':ml.dataset.mv}});return}
- const gp=e.target.closest('[data-goplan]');if(gp){if(tab!=='nutrition')showTab('nutrition');mWeek=monday(new Date());renderMeals();$('mPlan').scrollIntoView({behavior:'smooth'});return}
+ const gp=e.target.closest('[data-goplan]');if(gp){if(tab!=='nutrition')showTab('nutrition');setNSeg('semaine');mWeek=monday(new Date());renderMeals();$('mPlan').scrollIntoView({behavior:'smooth'});return}
  const g=e.target.closest('[data-got]');if(g){const pl=planOf(mWeek);put({...pl,got:{...(pl.got||{}),[g.dataset.got]:!pl.got?.[g.dataset.got]},ts:pl.ts||Date.now()});return}
  const re=e.target.closest('[data-re]');if(re){openR(items[re.dataset.re]);return}
  const ok=e.target.closest('[data-calok]');if(ok){const p=items[ok.dataset.calok];if(p)put({...p,cal:ymd(monday(new Date()))});return}
@@ -1159,7 +1186,6 @@ document.addEventListener('click',e=>{
  const st=e.target.closest('[data-s]');if(st){setStatus(st.dataset.s);return}
  if(e.target.closest('.rmEx')){e.target.closest('.ex').remove();return}
 });
-$('fab').onclick=()=>tab==='progres'?openM(null,'poids'):tab==='echeances'?openE(null):tab==='nutrition'?openN(today()):openForm(null);
 $('tPick').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;$('fKind').value=b.dataset.k;syncKind();if($('frm').classList.contains('step1')){$('frm').classList.remove('step1');$('fDur').focus({preventScroll:true})}};
 $('qDur').onclick=e=>{const b=e.target.closest('[data-dur]');if(!b)return;$('fDur').value=b.dataset.dur;syncDur()};
 $('fDur').oninput=syncDur;
@@ -1186,13 +1212,15 @@ $('fChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filter
 const TABS=['semaine','programme','journal','progres','nutrition','profil'];
 const TT={profil:'Profil',semaine:"Aujourd'hui",programme:'Programme',journal:'Suivi',regularite:'Régularité',progres:'Suivi',echeances:'Échéances',nutrition:'Nutrition'};
 const nbSync=()=>$('nb').classList.toggle('sc',scrollY>36);addEventListener('scroll',nbSync,{passive:true});
-let suiviSub='progres';
+let suiviSub='progres',nSeg='jour';
+function setNSeg(v){nSeg=v;for(const b of $('nSeg').children)b.setAttribute('aria-pressed',b.dataset.nseg===v);for(const d of document.querySelectorAll('[data-npane]'))d.hidden=d.dataset.npane!==v}
+setNSeg('jour');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nseg]');if(b){setNSeg(b.dataset.nseg);scrollTo(0,0)}});
 function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';if(t==='suivi')t=suiviSub;if(t==='progres'||t==='journal')suiviSub=t;tab=t;
  const nt=t==='progres'||t==='journal'?'suivi':t;
  for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===nt);for(const s of TABS)$('v-'+s).hidden=s!==t;
  $('suiviSeg').hidden=nt!=='suivi';for(const b of $('suiviSeg').children)b.setAttribute('aria-pressed',b.dataset.tab===t);
  $('meBtn').setAttribute('aria-pressed',t==='profil');
- const fl=t==='progres'?'Mesure':t==='nutrition'?'Journée':'Séance';$('fab').querySelector('.fl').textContent=fl;$('fab').setAttribute('aria-label',t==='progres'?'Ajouter une mesure':t==='nutrition'?'Noter ma journée':'Ajouter une séance');
  $('lt').textContent=TT[t];$('hDate').textContent=t==='semaine'?new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):'';
  if(t==='semaine')renderMe();
  scrollTo(0,0);
@@ -1261,7 +1289,7 @@ function tFinish(full){
  $('tRun').hidden=true;$('tEnd').hidden=false;
 }
 function tOpen(pre){tCleanup();run=null;if(pre)Object.assign(tc,pre);tShow();$('tSet').hidden=false;$('tRun').hidden=$('tEnd').hidden=true;if(!$('tdlg').open)$('tdlg').showModal()}
-$('fabT').onclick=()=>tOpen();
+$('pfTimer').onclick=()=>tOpen();$('moreP').addEventListener('toggle',()=>{if($('moreP').open)renderProgress()});$('addS').onclick=()=>openForm({date:selDay});
 $('tPre').onclick=e=>{const b=e.target.closest('[data-pre]');if(!b)return;const x=PRE[b.dataset.pre];Object.assign(tc,{r:x.r,w:x.w,p:x.p,t:x.t});tShow()};
 for(const i of['tR','tW','tP','tType'])$(i).addEventListener('input',tTot);
 $('tRm').onclick=()=>{$('tR').value=Math.max(1,(parseInt($('tR').value)||1)-1);tTot()};

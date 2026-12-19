@@ -1032,7 +1032,7 @@ function renderWizard(){
  else if(wiz.step==='week'){
   h=head(sp.n,'Ta semaine')+`<div class="pcard"><h3 class="pg-q">Combien de séances par semaine${sp.club?', club compris':''} ?</h3>
    <div class="seg" role="group" aria-label="Séances par semaine">${[2,3,4,5,6].map(n=>`<button type="button" data-wz="pw" data-v="${n}" aria-pressed="${d.perWeek===n}">${n}</button>`).join('')}</div>
-   ${sp.club?`<h3 class="pg-q">Tes jours d'entraînement au club</h3><div class="chips">${DL.map((l,i)=>`<button type="button" class="gchip" data-wz="club" data-v="${i}" aria-pressed="${d.clubDays.includes(i)}">${l}</button>`).join('')}</div>
+   ${sp.club?`<h3 class="pg-q">Tes jours d'entraînement au club</h3><div class="chips">${DL.map((l,i)=>`<button type="button" class="gchip" data-wz="club" data-cd="${i}" aria-pressed="${d.clubDays.includes(i)}">${l}</button>`).join('')}</div>
    <p class="note" style="margin:4px 0 0">La préparation physique se place les autres jours.${d.clubDays.length>=d.perWeek?' Tu as au moins autant de jours de club que de séances : il restera 1 séance de prépa.':''}</p>`:''}
    <div class="pg-acts"><button type="button" data-wz="back">Retour</button><button type="button" class="go" data-wz="next">Voir le programme</button></div></div>`;
  }else{
@@ -1107,7 +1107,7 @@ function renderProg(){
 /* ---------- événements ---------- */
 document.addEventListener('click',e=>{
  const pa=e.target.closest('[data-pg]');if(pa){pgAct(pa.dataset.pg,pa.dataset.pid,pa.dataset.d);return}
- const wz=e.target.closest('[data-wz]');if(wz){wzAct(wz.dataset.wz,wz.dataset.v);return}
+ const wz=e.target.closest('[data-wz]');if(wz){wzAct(wz.dataset.wz,wz.dataset.v??wz.dataset.cd);return}
  const o=e.target.closest('[data-open]');if(o){const s=items[o.dataset.open];if(s)openForm(s,s.status!=='done');return}
  const a=e.target.closest('[data-add]');if(a){openForm({date:a.dataset.add});return}
  const ev=e.target.closest('[data-ev]');if(ev){const x=items[ev.dataset.ev];if(x)openE(x);return}

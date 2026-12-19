@@ -142,7 +142,7 @@ label>input,label>select,label>textarea{margin-top:5px;color:var(--ink);font-wei
 fieldset{border:0;background:var(--card);border-radius:12px;padding:12px;margin:0}
 legend{float:left;width:100%;font-size:0.7647rem;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.02em;padding:0 2px 8px}
 fieldset input,fieldset select{background:var(--bg)}
-fieldset>.f,fieldset>#exList,fieldset>.exh,fieldset>#rIng{clear:both}
+fieldset>.f,fieldset>#exList,fieldset>.exh,fieldset>#rIng,fieldset>.chips,fieldset>#gFood,fieldset>.note{clear:both}
 .ex{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 40px;gap:6px;margin-bottom:6px}
 .ex input{padding:8px 8px}
 .ex button{padding:0;color:var(--mute);font-weight:400}

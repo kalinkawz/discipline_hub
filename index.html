@@ -72,9 +72,10 @@
    <div id="mix"></div>
   </div>
   <div class="bar"><div class="seg" id="perSeg"><button data-p="91">3 mois</button><button data-p="182">6 mois</button><button data-p="365">1 an</button><button data-p="0">Tout</button></div></div>
-  <div class="pcard"><div class="hd"><h3>Poids</h3><button type="button" data-addm="poids">+ Pesée</button></div><div id="pPoids"></div></div>
-  <div class="pcard"><div class="hd"><h3>Chrono test</h3><select id="selTest" aria-label="Choisir le test"></select><button type="button" data-addm="test">+ Test</button></div><div id="pTest"></div></div>
-  <div class="pcard"><div class="hd"><h3>Charges max</h3><select id="selEx" aria-label="Choisir l'exercice"></select><button type="button" data-addm="max">+ Record</button></div><div id="pMax"></div></div>
+  <div class="pcard" id="cPoids"><div class="hd"><h3>Poids</h3><button type="button" data-addm="poids">+ Pesée</button></div><div id="pPoids"></div></div>
+  <div class="pcard" id="cTest"><div class="hd"><h3>Chrono test</h3><select id="selTest" aria-label="Choisir le test"></select><button type="button" data-addm="test">+ Test</button></div><div id="pTest"></div></div>
+  <div class="pcard" id="cMax"><div class="hd"><h3>Charges max</h3><select id="selEx" aria-label="Choisir l'exercice"></select><button type="button" data-addm="max">+ Record</button></div><div id="pMax"></div></div>
+  <div class="pcard" id="cPerf"><div class="hd"><h3>Mes tests</h3><select id="selPerf" aria-label="Choisir le test"></select><button type="button" data-addm="perf">+ Test</button></div><div id="pPerf"></div></div>
   <div hidden><div id="pReg"></div></div>
   <p class="note">Les charges max reprennent aussi la plus grosse charge notée dans tes séances de muscu, et le chrono reprend tes sorties « Test chrono ».</p>
   <div class="pcard" id="acct"><div class="hd"><h3>Compte et données</h3></div>
@@ -133,7 +134,7 @@
  <form id="mfrm" method="dialog">
   <div class="sh"><button type="button" id="mCancel">Annuler</button><h2 id="mTitle">Nouvelle mesure</h2><button type="submit">OK</button></div>
   <div class="f">
-   <label>Mesure<select id="mKind"><option value="poids">Poids</option><option value="test">Chrono test</option><option value="max">Charge max</option></select></label>
+   <label>Mesure<select id="mKind"><option value="poids">Poids</option><option value="test">Chrono test</option><option value="max">Charge max</option><option value="perf">Test physique (répétitions, secondes…)</option></select></label>
    <label>Date<input type="date" id="mDate" required></label>
    <label class="full" id="lmLabel">Libellé<input type="text" id="mLabel" list="mList" autocomplete="off"></label>
    <datalist id="mList"></datalist>

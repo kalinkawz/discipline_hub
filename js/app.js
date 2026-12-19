@@ -226,7 +226,7 @@ const close=()=>{$('dlg').close();edit=null};
 /* ---------- progrès ---------- */
 const measures=()=>Object.values(items).filter(x=>x.kind==='measure');
 const events=()=>Object.values(items).filter(x=>x.kind==='event'&&x.date).sort((a,b)=>a.date.localeCompare(b.date));
-let period=182, selTest='', selEx='';
+let period=182, selTest='', selEx='', selPerf='';
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`};
 const fmtNum=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
 const fmtKg=v=>fmtNum(v)+' kg';
@@ -249,6 +249,15 @@ function seriesMax(){
  }
  return o;
 }
+// Tests physiques (m 'perf') : répétitions, secondes, rounds… ; les indicateurs du programme apparaissent même sans valeur.
+function perfInds(){const c=typeof currentProgram==='function'&&currentProgram();return c?PE.indicators(c.sport,c.poste,c.equip,PD).filter(i=>i.m==='perf'):[]}
+function seriesPerf(){
+ const o={};
+ for(const i of perfInds()){const k=i.label.toLowerCase().replace(/\s+/g,' ');o[k]??={n:i.label,p:[],unit:i.unit,better:i.better}}
+ for(const m of measures())if(m.m==='perf'&&num(m.v)>0){group(o,m.label,{d:m.date,v:num(m.v),id:m.id});const g=o[String(m.label).trim().toLowerCase().replace(/\s+/g,' ')];if(g&&!g.unit)g.unit=m.unit||''}
+ return o;
+}
+const UNIT={reps:'',s:' s',rounds:' rounds',cm:' cm',m:' m',min:' min'};
 function nice(x){const p=10**Math.floor(Math.log10(x)),f=x/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 const svgEsc=esc;
 function draw(box,pts,o){
@@ -331,6 +340,15 @@ function renderProgress(){
  const mo=seriesMax();selEx=pickSel('selEx',mo,selEx);
  metric('pMax',mo[selEx]?.p||[],{color:lc,fmt:fmtKg,tick:v=>fmtNum(v),minSpan:5,better:'up',aria:'Évolution de la charge max',
   empty:'Pas encore de charge. Elles viennent de tes séances de muscu (exercice + kg) ou d\'un record ajouté avec « + Record ».'});
+  // tests physiques
+ const po=seriesPerf();selPerf=pickSel('selPerf',po,selPerf);const pg=po[selPerf];
+ metric('pPerf',pg?.p||[],{color:tc,fmt:v=>fmtNum(v)+(UNIT[pg?.unit]??''),tick:v=>fmtNum(v),minSpan:5,better:pg?.better||'up',aria:'Évolution du test',
+  empty:'Pas encore de valeur. Fais le test (au même moment de la semaine, bien échauffé) et note le résultat avec « + Test ».'});
+ // cartes selon le sport du programme en cours (sans programme : tout reste affiché)
+ {const c=currentProgram(),ind=c?PE.indicators(c.sport,c.poste,c.equip,PD):null,has=m=>!ind||ind.some(i=>i.m===m);
+  // une carte qui a déjà des valeurs reste visible
+  $('cPoids').hidden=!has('poids')&&!seriesPoids().length;$('cTest').hidden=!has('test')&&!Object.keys(so).length;$('cMax').hidden=!has('max')&&!Object.keys(mo).length;
+  $('cPerf').hidden=ind?!has('perf'):!Object.keys(po).length}
  // régularité
  const wc=weekCounts(),cur=monday(new Date()),ks=Object.keys(wc).sort();
  let start=period?monday(addD(new Date(),-period)):(ks.length?parse(ks[0]):cur);
@@ -395,12 +413,12 @@ function renderEvents(){
 
 /* ---------- formulaires mesure / échéance ---------- */
 let medit=null,eedit=null;
-const M_LBL={poids:['','Poids (kg)','72,5','decimal'],test:['Test (ex. 5 km, 3 km)','Temps (mm:ss ou h:mm:ss)','24:30','numeric'],max:['Exercice','Charge (kg)','80','decimal']};
+const M_LBL={poids:['','Poids (kg)','72,5','decimal'],test:['Test (ex. 5 km, 3 km)','Temps (mm:ss ou h:mm:ss)','24:30','numeric'],max:['Exercice','Charge (kg)','80','decimal'],perf:['Test (ex. Pompes en 1 min)','Résultat (nombre)','30','decimal']};
 function syncM(){
  const k=$('mKind').value,c=M_LBL[k];
  $('lmLabel').hidden=k==='poids';$('lmLabel').firstChild.textContent=c[0];$('lmVal').firstChild.textContent=c[1];
  $('mVal').placeholder=c[2];$('mVal').inputMode=c[3];$('mLabel').required=k!=='poids';
- const names=k==='test'?Object.values(seriesTest()).map(x=>x.n):k==='max'?Object.values(seriesMax()).map(x=>x.n):[];
+ const names=k==='test'?Object.values(seriesTest()).map(x=>x.n):k==='max'?Object.values(seriesMax()).map(x=>x.n):k==='perf'?Object.values(seriesPerf()).map(x=>x.n):[];
  if(k==='max')for(const n of['Squat','Développé couché','Soulevé de terre','Tractions lestées','Développé militaire'])if(!names.some(x=>x.toLowerCase()===n.toLowerCase()))names.push(n);
  $('mList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
 }
@@ -409,7 +427,7 @@ function openM(m,kind){
  $('mTitle').textContent=medit?'Modifier la mesure':'Nouvelle mesure';
  $('mKind').value=m.m;$('mDate').value=m.date||today();
  const so=seriesTest(),mo=seriesMax();
- $('mLabel').value=m.label??(m.m==='test'?(so[selTest]?.n||'5 km'):m.m==='max'?(mo[selEx]?.n||''):'');
+ $('mLabel').value=m.label??(m.m==='test'?(so[selTest]?.n||'5 km'):m.m==='max'?(mo[selEx]?.n||''):m.m==='perf'?(seriesPerf()[selPerf]?.n||''):'');
  $('mVal').value=m.m==='test'?(m.raw||(m.v?fmtT(m.v):'')):(m.v!=null?String(m.v).replace('.',','):'');
  $('mDel').hidden=!medit;syncM();$('mdlg').showModal();
 }
@@ -422,6 +440,7 @@ $('mfrm').addEventListener('submit',e=>{
  if(!$('mDate').value)return;
  const label=k==='poids'?'':$('mLabel').value.trim();
  const it={id:medit||uid(),kind:'measure',m:k,date:$('mDate').value,v,label,raw:k==='test'?raw:'',ts:items[medit]?.ts||Date.now()};
+ if(k==='perf'){const g=seriesPerf()[label.toLowerCase().replace(/\s+/g,' ')];it.unit=g?.unit||'';selPerf=label.toLowerCase().replace(/\s+/g,' ')}
  if(k==='test')selTest=label.toLowerCase().replace(/\s+/g,' ');if(k==='max')selEx=label.toLowerCase().replace(/\s+/g,' ');
  $('mdlg').close();medit=null;put(it);
 });
@@ -450,6 +469,7 @@ for(const[bid,dlg,get]of[['mDel','mdlg',()=>medit],['eDel','edlg',()=>eedit]]){
 }
 $('selTest').onchange=()=>{selTest=$('selTest').value;renderProgress()};
 $('selEx').onchange=()=>{selEx=$('selEx').value;renderProgress()};
+$('selPerf').onchange=()=>{selPerf=$('selPerf').value;renderProgress()};
 let rzT,rzW=0;const rzF=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(tab==='progres')renderProgress()},120)};addEventListener('resize',rzF);try{new ResizeObserver(()=>{const w=$('v-progres').clientWidth;if(w&&w!==rzW){rzW=w;rzF()}}).observe($('v-progres'))}catch(e){}
 
 /* ---------- nutrition ---------- */
@@ -1055,7 +1075,8 @@ function renderProg(){
  if(!PD||!PE)return;
  const cur=currentProgram();
  const showTips=!wiz&&!!cur;$('pgTipsH').hidden=$('pgTips').hidden=!showTips;
- if(!cur&&!wiz)wiz={step:'sport',edit:null,d:{perWeek:4,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg'}};
+ if(cur&&wiz?.auto)wiz=null;
+ if(!cur&&!wiz)wiz={auto:true,step:'sport',edit:null,d:{perWeek:4,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg'}};
  if(wiz){pgWeek=null;$('pgToday').innerHTML='';renderWizard();return}
  const sp=pgSport(cur.sport),po=pgPoste(sp,cur.poste),t=today();
  const w=pgWeek=pgWeekState(cur),nDone=w.sessions.filter(s=>s.doneId).length,n=w.sessions.length;

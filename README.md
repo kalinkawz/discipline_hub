@@ -26,6 +26,7 @@ Sans configuration Firebase, l'appli marche en **mode local** (données sur l'ap
 | `js/cloud.js` | Connexion Firebase et accès à la base |
 | `js/firebase-config.js` | Les identifiants du projet Firebase (à remplir) |
 | `sw.js` | Cache hors ligne |
+| `data/ciqual.json` | Table des aliments (calories, protéines, glucides, lipides pour 100 g), tirée de la [table Ciqual de l'Anses](https://ciqual.anses.fr), Licence Ouverte Etalab |
 | `firestore.rules` | Règles de sécurité à coller dans la console Firebase |
 | `docs/` | Guide de mise en route et plan |
 

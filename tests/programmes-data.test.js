@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const D = require('../js/programmes-data.js');
 const P = require('../js/programmes.js');
-const TYPES = ['savate', 'sparring', 'muscu', 'course', 'cardio', 'mobilite'];
+const TYPES = ['savate', 'sparring', 'muscu', 'course', 'cardio', 'mobilite', 'foot', 'hand'];
 
 test('ids d\'exercices uniques, champs complets', () => {
   const ids = D.EXOS.map(e => e.id);
@@ -28,7 +28,9 @@ test('chaque case de séance a un exercice pour chaque niveau de matériel', () 
 });
 
 test('sports : séances et indicateurs existants', () => {
-  assert.deepEqual(D.SPORTS.map(s => s.id), ['savate', 'muscu', 'course']);
+  assert.deepEqual(D.SPORTS.map(s => s.id), ['savate', 'muscu', 'course', 'foot', 'hand']);
+  assert.deepEqual(D.SPORTS.find(s => s.id === 'foot').postes.map(p => p.id), ['gardien', 'defenseur', 'milieu', 'attaquant']);
+  assert.deepEqual(D.SPORTS.find(s => s.id === 'hand').postes.map(p => p.id), ['gardien', 'ailier', 'arriere', 'pivot']);
   for (const sp of D.SPORTS) {
     if (sp.club) assert.ok(TYPES.includes(sp.club.type) && sp.club.n, sp.id);
     for (const po of sp.postes) {
@@ -42,7 +44,7 @@ test('sports : séances et indicateurs existants', () => {
 
 test('aucun exercice au-dessus du matériel, quelle que soit la combinaison', () => {
   for (const sp of D.SPORTS) for (const po of sp.postes) for (const equip of [0, 1, 2]) for (let pw = 2; pw <= 6; pw++) {
-    const prog = { sport: sp.id, poste: po.id, equip, level: 'reg', perWeek: pw, clubDays: sp.club ? [0, 3] : [], matchDay: null,
+    const prog = { sport: sp.id, poste: po.id, equip, level: 'reg', perWeek: pw, clubDays: sp.club ? [0, 3] : [], matchDay: sp.club ? 5 : null,
       start: '2027-01-04', swaps: {}, removed: [], added: [], dur: {} };
     const w = P.buildWeek(prog, D, '2027-01-20');
     const prep = w.sessions.filter(s => !s.club);
@@ -54,5 +56,15 @@ test('aucun exercice au-dessus du matériel, quelle que soit la combinaison', ()
     const ind = P.indicators(sp.id, po.id, equip, D);
     assert.ok(ind.length >= 2, `${sp.id}/${po.id}/${equip}`);
     if (equip === 0) assert.ok(ind.every(i => i.m !== 'max'), 'sans matériel : pas de kilos');
+    if (sp.match && prep.length <= 3) assert.ok(prep.every(s => s.day !== 5 && s.day !== 4), `${sp.id}/${po.id} : pas de prépa le jour du match ni la veille`);
+  }
+});
+
+test('postes : chaque poste d\'un sport co a ses propres priorités', () => {
+  for (const id of ['foot', 'hand']) {
+    const sp = D.SPORTS.find(s => s.id === id);
+    const firsts = sp.postes.map(p => p.sessions.slice(0, 2).join());
+    assert.ok(new Set(firsts).size >= 3, id);
+    assert.ok(sp.club && sp.match, id);
   }
 });

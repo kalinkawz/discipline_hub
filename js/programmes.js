@@ -90,17 +90,20 @@
     const ci = cycleInfo(program.start, day), phase = program.phase || null;
     const { sp, po } = findPoste(program, data);
     if (!sp || !po) return { ...ci, phase, sessions: [] };
-    const club = sp.club ? [...new Set(program.clubDays || [])] : [];
+    const md = sp.club && sp.match && Number.isInteger(program.matchDay) ? program.matchDay : null;
+    const club = sp.club ? [...new Set(program.clubDays || [])].filter(d => d !== md) : [];
+    const occ = md == null ? club : [...club, md];
     const n0 = Math.max(1, (program.perWeek || 3) - club.length);
     const keys = [];
     for (let i = 0; i < n0; i++) keys.push(po.sessions[i % po.sessions.length]);
     for (const k of program.removed || []) { const i = keys.indexOf(k); if (i >= 0) keys.splice(i, 1); }
     for (const k of program.added || []) if (data.SESSIONS[k]) keys.push(k);
-    const days = keys.length ? placeWeek(keys.length + club.length, club, program.matchDay).slice(0, keys.length) : [];
+    const days = keys.length ? placeWeek(keys.length + occ.length, occ, md).slice(0, keys.length) : [];
     // semaine pleine : les séances en trop partagent un jour déjà pris
     for (let i = 0, base = days.slice(); days.length < keys.length; i++) days.push(base[i % base.length]);
     days.sort((a, b) => a - b);
     const out = club.map(d => ({ key: 'club', n: sp.club.n, type: sp.club.type, dur: sp.club.dur || 90, day: d, club: true, ex: [] }));
+    if (md != null) out.push({ key: 'match', n: 'Match', type: sp.club.type, dur: sp.club.matchDur || 90, day: md, club: true, ex: [] });
     const mobKey = po.sessions.find(k => data.SESSIONS[k]?.type === 'mobilite')
       || Object.keys(data.SESSIONS).find(k => data.SESSIONS[k].type === 'mobilite');
     keys.forEach((k, i) => {

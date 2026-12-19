@@ -5,7 +5,9 @@ const TYPES=[
  {id:'muscu',n:'Muscu',c:'#007aff'},
  {id:'course',n:'Course',c:'#34c759'},
  {id:'cardio',n:'Cardio / corde / circuit',c:'#ff9500'},
- {id:'mobilite',n:'Mobilité / récup',c:'#5856d6'}];
+ {id:'mobilite',n:'Mobilité / récup',c:'#5856d6'},
+ {id:'foot',n:'Football',c:'#30b0c7'},
+ {id:'hand',n:'Handball',c:'#a2845e'}];
 const T=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const TI={
  savate:'<path d="M8.2 9.2A4.6 4.6 0 0 1 17.4 8v4.6a5 5 0 0 1-5 5h-.8a4.6 4.6 0 0 1-4.6-4.6v-1.4a2.1 2.1 0 0 1 3.6-1.5l.9.9"/><path d="M8 17.6V21h8.4v-3.8"/>',
@@ -13,6 +15,8 @@ const TI={
  muscu:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
  course:'<circle cx="14.5" cy="4.5" r="1.8"/><path d="M8 21l3-5.5 3 2.5v4M6.5 11.5 9.5 8.5h4l2.5 3.5 3 .5M13.5 8.5l-2.5 7"/>',
  cardio:'<path d="M12 20.5s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.5c0 5.8-7.5 10.4-7.5 10.4z"/><path d="M7.5 12.5h2.5l1.5-2.5 2 4 1.5-1.5h1.5"/>',
+ foot:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5l3 2.2-1.2 3.5h-3.6L9 10.7zM12 3.5v5M15 10.7l4.8-1.5M13.8 14.2l2.9 4M10.2 14.2l-2.9 4M9 10.7 4.2 9.2"/>',
+ hand:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 2.5-3 14.5 0 17M12 3.5c3 2.5 3 14.5 0 17"/>',
  mobilite:'<circle cx="12" cy="4.5" r="1.8"/><path d="M3.5 11.5c3 .8 5.5.8 8.5.8s5.5 0 8.5-.8M12 12.3v4M8 21l4-4.7 4 4.7"/>'};
 const tic=(t,cl='')=>`<span class="tic ${cl}" style="--c:${t.c}" aria-hidden="true"><svg viewBox="0 0 24 24">${TI[t.id]||''}</svg></span>`;
 const $=i=>document.getElementById(i);
@@ -257,7 +261,7 @@ function seriesPerf(){
  for(const m of measures())if(m.m==='perf'&&num(m.v)>0){group(o,m.label,{d:m.date,v:num(m.v),id:m.id});const g=o[String(m.label).trim().toLowerCase().replace(/\s+/g,' ')];if(g&&!g.unit)g.unit=m.unit||''}
  return o;
 }
-const UNIT={reps:'',s:' s',rounds:' rounds',cm:' cm',m:' m',min:' min'};
+const UNIT={reps:'',s:' s',rounds:' rounds',cm:' cm',m:' m',min:' min',palier:' (palier)'};
 function nice(x){const p=10**Math.floor(Math.log10(x)),f=x/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 const svgEsc=esc;
 function draw(box,pts,o){
@@ -971,7 +975,7 @@ let wiz=null,pgWeek=null,pgRep=null,pgAddOpen=false,pgTag=null;const pgOpen=new 
 document.addEventListener('toggle',e=>{const k=e.target?.dataset?.pgk;if(k){if(e.target.open)pgOpen.add(k);else pgOpen.delete(k)}},true);
 function pgPhase(){const ev=focusEvent();const ph=ev?phase(ev):null;return ph==='aff'||ph==='jour'?'aff':ph==='recup'?'recup':null}
 function fmtDose(e){const u=e.unit;
- if(u==='min')return `${e.r} min`;if(u==='rounds')return `${e.r} rounds de 2 min`;if(u==='m')return `${e.r} m`;
+ if(u==='min')return `${e.s>1?e.s+' × ':''}${e.r} min`;if(u==='rounds')return `${e.r} rounds de 2 min`;if(u==='m')return `${e.r} m`;
  return `${e.s} × ${e.r}${u==='s'?' s':''}`}
 function pgSessTpl(cur,s,date,status,week){
  const b={kind:'session',status,date,type:s.type,sub:'',dur:s.dur,int:'',form:'',rounds:'',roundMin:'',theme:'',ex:[],dist:'',time:'',note:''};
@@ -998,19 +1002,20 @@ async function wzLaunch(){
  if(cur)await put({...cur,ended:t});
  const sp=pgSport(d.sport);
  await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:d.sport,poste:d.poste,equip:d.equip,level:d.level,perWeek:d.perWeek,
-  clubDays:sp.club?d.clubDays:[],matchDay:null,start:t,swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur,ts:Date.now()});
+  clubDays:sp.club?d.clubDays:[],matchDay:sp.match?d.matchDay??null:null,start:t,swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur,ts:Date.now()});
  wiz=null;renderProg();scrollTo(0,0);toast('Programme lancé, bonne séance !')}
 function wzAct(a,v){
  const d=wiz?.d;if(!d)return;
  if(a==='back')return wzBack();
  if(a==='cancel'){wiz=null;renderProg();return}
  const reset=()=>{d.swaps={};d.removed=[];d.added=[];d.dur={}};
- if(a==='sport'){if(d.sport!==v){d.poste=null;d.clubDays=[];reset()}d.sport=v;return wzNext()}
+ if(a==='sport'){if(d.sport!==v){d.poste=null;d.clubDays=[];d.matchDay=null;reset()}d.sport=v;return wzNext()}
  if(a==='poste'){if(d.poste!==v)reset();d.poste=v;return wzNext()}
  if(a==='equip'){if(d.equip!==+v)d.swaps={};d.equip=+v;return wzNext()}
  if(a==='level'){d.level=v;return wzNext()}
  if(a==='pw'){d.perWeek=+v;d.removed=[];d.added=[]}
  if(a==='club'){const n=+v,i=d.clubDays.indexOf(n);if(i>=0)d.clubDays.splice(i,1);else d.clubDays.push(n);d.clubDays.sort((x,y)=>x-y)}
+ if(a==='match')d.matchDay=+v<0?null:+v;
  if(a==='next')return wzNext();
  if(a==='rep')pgRep=pgRep===v?null:v;
  if(a==='swap'){const[k,id]=v.split('|');d.swaps[k]=id;pgRep=null}
@@ -1030,17 +1035,19 @@ function renderWizard(){
  else if(wiz.step==='equip')h=head(sp.n,'Quel matériel as-tu ?','Les exercices s\'adaptent : sans matériel, rien qui demande une salle.')+wzTiles(PD.EQUIP,'equip',d.equip)+back;
  else if(wiz.step==='level')h=head(sp.n,'Quel est ton niveau ?','Il règle le volume des séances.')+wzTiles(PD.LEVELS,'level',d.level)+back;
  else if(wiz.step==='week'){
-  h=head(sp.n,'Ta semaine')+`<div class="pcard"><h3 class="pg-q">Combien de séances par semaine${sp.club?', club compris':''} ?</h3>
+  h=head(sp.n,'Ta semaine')+`<div class="pcard"><h3 class="pg-q">Combien de séances par semaine${sp.club?', club compris'+(sp.match?' (hors match)':''):''} ?</h3>
    <div class="seg" role="group" aria-label="Séances par semaine">${[2,3,4,5,6].map(n=>`<button type="button" data-wz="pw" data-v="${n}" aria-pressed="${d.perWeek===n}">${n}</button>`).join('')}</div>
    ${sp.club?`<h3 class="pg-q">Tes jours d'entraînement au club</h3><div class="chips">${DL.map((l,i)=>`<button type="button" class="gchip" data-wz="club" data-cd="${i}" aria-pressed="${d.clubDays.includes(i)}">${l}</button>`).join('')}</div>
    <p class="note" style="margin:4px 0 0">La préparation physique se place les autres jours.${d.clubDays.length>=d.perWeek?' Tu as au moins autant de jours de club que de séances : il restera 1 séance de prépa.':''}</p>`:''}
+   ${sp.match?`<h3 class="pg-q">Ton jour de match</h3><div class="chips"><button type="button" class="gchip" data-wz="match" data-cd="-1" aria-pressed="${d.matchDay==null}">Pas de match fixe</button>${DL.map((l,i)=>`<button type="button" class="gchip" data-wz="match" data-cd="${i}" aria-pressed="${d.matchDay===i}">${l}</button>`).join('')}</div>
+   <p class="note" style="margin:4px 0 0">Pas de préparation physique la veille du match, sauf si la semaine est trop pleine.</p>`:''}
    <div class="pg-acts"><button type="button" data-wz="back">Retour</button><button type="button" class="go" data-wz="next">Voir le programme</button></div></div>`;
  }else{
   const w=PE.buildWeek({...d,clubDays:sp.club?d.clubDays:[],start:today()},PD,today());
   const keys=[...new Set(po.sessions)];
   h=head(wiz.edit?'Ajuster le programme':'Programme proposé',`${sp.n}${sp.postes.length>1?' · '+po.n:''}`,
    `${PD.EQUIP.find(x=>x.id===d.equip).n} · ${PD.LEVELS.find(x=>x.id===d.level).n} · ${w.sessions.length} séance${w.sessions.length>1?'s':''} par semaine · cycles de 4 semaines (3 qui montent, 1 plus légère).`)
-   +w.sessions.map(s=>s.club?`<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-hd"><h3>${esc(DL[s.day])} · ${esc(s.n)}</h3></div><div class="note">Tu le notes simplement après l'entraînement.</div></div>`
+   +w.sessions.map(s=>s.club?`<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-hd"><h3>${esc(DL[s.day])} · ${esc(s.n)}</h3></div><div class="note">Tu le notes simplement après ${s.key==='match'?'le match':'l\'entraînement'}.</div></div>`
     :`<details class="pcard pg-blk" data-pgk="w${s.day}-${esc(s.key)}"${pgOpen.has(`w${s.day}-${s.key}`)?' open':''} style="--c:${T[s.type].c}"><summary><h3>${esc(DL[s.day])} · ${esc(s.n)}</h3><span class="note">${s.dur} min</span></summary>${exRows(s,true)}
      <div class="pg-acts"><label class="pg-dur">Durée <select data-wzdur="${esc(s.key)}">${[20,25,30,35,40,45,50,60,75,90].concat(s.dur).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===s.dur?' selected':''}>${v} min</option>`).join('')}</select></label>
      <button type="button" data-wz="rm" data-v="${esc(s.key)}">Retirer</button></div></details>`).join('')

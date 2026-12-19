@@ -19,7 +19,7 @@ const DATA = {
     mob: { n: 'Mobilité', type: 'mobilite', dur: 20, slots: [{ role: 'mobilite', s: 1, r: [15, 20, 20] }] },
   },
   SPORTS: [
-    { id: 'savate', n: 'Savate', club: { type: 'savate', n: 'Club savate', dur: 90 }, ind: ['poids', 'kg-dev', 'pompes-1min'],
+    { id: 'savate', n: 'Savate', club: { type: 'savate', n: 'Club savate', dur: 90 }, match: true, ind: ['poids', 'kg-dev', 'pompes-1min'],
       postes: [{ id: 'combat', n: 'Combat', sessions: ['haut', 'bas', 'mob'] }] },
   ],
   INDICATORS: {
@@ -112,4 +112,19 @@ test('buildWeek : plus de séances que de jours libres → chaque séance garde 
   const w2 = P.buildWeek(prog({ perWeek: 6, clubDays: [], added: ['haut', 'bas'] }), DATA, '2027-01-13');
   assert.equal(w2.sessions.length, 8);
   assert.ok(w2.sessions.every(s => Number.isInteger(s.day)));
+});
+
+test('buildWeek : jour de match affiché, jamais de prépa ce jour-là ni la veille', () => {
+  const w = P.buildWeek(prog({ perWeek: 4, clubDays: [1, 3], matchDay: 5 }), DATA, '2027-01-13');
+  const m = w.sessions.filter(s => s.key === 'match');
+  assert.equal(m.length, 1); assert.equal(m[0].day, 5); assert.ok(m[0].club);
+  const prep = w.sessions.filter(s => !s.club);
+  assert.equal(prep.length, 2);
+  assert.ok(prep.every(s => s.day !== 5 && s.day !== 4 && s.day !== 1 && s.day !== 3));
+  // match le même jour qu'un entraînement : un seul élément ce jour-là
+  const w2 = P.buildWeek(prog({ perWeek: 3, clubDays: [2, 5], matchDay: 5 }), DATA, '2027-01-13');
+  assert.equal(w2.sessions.filter(s => s.day === 5).length, 1);
+  // sport sans club : pas de match
+  const D2 = { ...DATA, SPORTS: [{ ...DATA.SPORTS[0], club: null }] };
+  assert.equal(P.buildWeek(prog({ matchDay: 5 }), D2, '2027-01-13').sessions.filter(s => s.key === 'match').length, 0);
 });

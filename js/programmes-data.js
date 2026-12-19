@@ -66,6 +66,27 @@
     X('fractionne-30-30', 'Fractionné 30/30', 'fractionne', 0, 'reps', 'Après 15 min d\'échauffement : 30 s vite, 30 s trottiné.'),
     X('fractionne-400', 'Fractionné 400 m', 'fractionne', 0, 'reps', 'Après échauffement : 400 m vite, 1 min 30 de récup.'),
     X('cotes', 'Montées de côte', 'fractionne', 0, 'reps', '30 à 45 s en côte, retour en marchant.'),
+    // Vitesse, appuis, réaction (sports co)
+    X('sprints-10', 'Sprints 10 m', 'vitesse', 0, 'reps', 'Départ arrêté, à fond, retour en marchant (1 min).'),
+    X('sprints-30', 'Sprints 30 m', 'vitesse', 0, 'reps', 'Accélère progressivement puis à fond, récup complète.'),
+    X('departs-signal', 'Départs au signal', 'vitesse', 0, 'reps', 'Allongé ou assis, démarre sur un clap ou un son, 10 m.'),
+    X('echelle-rythme', 'Échelle de rythme', 'agilite', 1, 'reps', 'Appuis rapides et légers, regard devant.'),
+    X('navette-5-10-5', 'Navette 5-10-5', 'agilite', 0, 'reps', 'Changements de direction : 5 m, 10 m, 5 m, touche le sol.'),
+    X('slalom-plots', 'Slalom entre plots', 'agilite', 0, 'reps', '6 plots (ou bouteilles) en zigzag, appuis courts.'),
+    X('reaction-balle', 'Réaction à la balle', 'reaction', 0, 'reps', 'Un partenaire ou un mur renvoie la balle, réagis au plus vite.'),
+    X('plongeons', 'Plongeons et relevés', 'reaction', 0, 'reps', 'Sur un tapis : plongeon d\'un côté, relevé, plongeon de l\'autre.'),
+    X('pas-chasses-reaction', 'Pas chassés au signal', 'reaction', 0, 'reps', 'Position de gardien, déplacement latéral rapide au signal.'),
+    // Intermittent
+    X('intermittent-15-15', 'Intermittent 15/15', 'intermittent', 0, 'min', 'Blocs de 15 s vite / 15 s trottiné ; durée totale par bloc.'),
+    X('intermittent-30-30', 'Intermittent 30/30', 'intermittent', 0, 'min', 'Blocs de 30 s vite / 30 s trottiné ; durée totale par bloc.'),
+    // Puissance haut du corps (lancers, duels)
+    X('lancer-medecine-ball', 'Lancers médecine-ball contre un mur', 'puissance-haut', 1, 'reps', 'Lance fort à deux mains, comme une passe ou un tir.'),
+    X('pompes-claquees', 'Pompes claquées', 'puissance-haut', 0, 'reps', 'Pousse fort pour taper dans les mains. Sur les genoux si besoin.'),
+    X('lancer-elastique', 'Geste de tir à l\'élastique', 'puissance-haut', 1, 'reps', 'Élastique accroché derrière toi, geste de tir rapide.'),
+    // Prévention complémentaire
+    X('copenhague', 'Copenhague (adducteurs)', 'prevention-jambes', 0, 's', 'Gainage latéral, jambe du dessus sur une chaise ; par côté.'),
+    X('nordic-jambes', 'Nordic ischios', 'prevention-jambes', 0, 'reps', 'À genoux, pieds bloqués, descends le buste le plus lentement possible.'),
+    X('equilibre-1j', 'Équilibre sur une jambe', 'prevention-jambes', 0, 's', 'Yeux fermés ou sur un coussin pour les chevilles ; par jambe.'),
     // Mobilité
     X('mobilite', 'Mobilité hanches, épaules, chevilles', 'mobilite', 0, 'min', 'Cercles, fentes basses, ouverture des épaules.'),
     X('etirements', 'Étirements', 'mobilite', 0, 'min', 'Jambes, dos et épaules, 30 s par position.'),
@@ -96,6 +117,14 @@
     'co-long': S('Sortie longue', 'course', 60, [['sortie-longue', 1, [45, 55, 65]]]),
     'co-long-semi': S('Sortie longue', 'course', 80, [['sortie-longue', 1, [60, 75, 90]]]),
     'co-renfo': S('Renforcement du coureur', 'muscu', 30, [['force-bas', 3, [10, 12, 15]], ['gainage', 3, [30, 40, 50]], ['prevention', 2, [10, 12, 15]]]),
+    // Football et handball
+    'ft-vitesse': S('Vitesse et appuis', 'cardio', 40, [['vitesse', 1, [6, 8, 10]], ['agilite', 1, [4, 6, 8]], ['explo', 3, [5, 6, 6]], ['gainage', 3, [30, 40, 50]]]),
+    'ft-force': S('Force et prévention', 'muscu', 45, [['force-bas', 4, [6, 8, 8]], ['prevention-jambes', 3, [5, 6, 8]], ['tirage', 3, [8, 10, 10]], ['gainage', 3, [30, 40, 50]]]),
+    'ft-endurance': S('Endurance intermittente', 'course', 35, [['intermittent', 2, [6, 8, 10]], ['agilite', 1, [3, 4, 6]]]),
+    'gk-reaction': S('Réaction et détente', 'cardio', 40, [['reaction', 3, [6, 8, 10]], ['explo', 4, [5, 6, 6]], ['vitesse', 1, [4, 6, 8]], ['gainage', 3, [30, 40, 50]]]),
+    'gk-haut': S('Haut du corps et épaules', 'muscu', 40, [['force-haut', 3, [8, 10, 12]], ['tirage', 3, [8, 10, 12]], ['prevention', 3, [10, 12, 15]], ['gainage', 3, [30, 40, 50]]]),
+    'hd-haut': S('Haut du corps et tir', 'muscu', 45, [['puissance-haut', 4, [5, 6, 8]], ['force-haut', 3, [8, 10, 10]], ['tirage', 3, [8, 10, 10]], ['prevention', 3, [10, 12, 15]]]),
+    'hd-duel': S('Force pour les duels', 'muscu', 45, [['force-bas', 4, [6, 6, 8]], ['force-haut', 4, [6, 6, 8]], ['tirage', 3, [6, 8, 8]], ['gainage', 3, [40, 50, 60]]]),
     // Commun
     'mob': S('Mobilité', 'mobilite', 20, [['mobilite', 1, [15, 20, 20]]]),
   };
@@ -115,6 +144,20 @@
         { id: '5-10', n: '5 à 10 km', sessions: ['co-ef', 'co-fract', 'co-long', 'co-renfo', 'mob'] },
         { id: 'semi', n: 'Semi ou marathon', sessions: ['co-ef', 'co-long-semi', 'co-fract', 'co-renfo', 'mob'],
           ind: ['test-10km', 'test-semi', 'gainage-max', 'poids'] }] },
+    { id: 'foot', n: 'Football', club: { type: 'foot', n: 'Entraînement club', dur: 90 }, match: true,
+      ind: ['sprint-30m', 'detente', 'navette', 'gainage-max', 'poids'],
+      postes: [
+        { id: 'gardien', n: 'Gardien', sessions: ['gk-reaction', 'gk-haut', 'ft-force', 'mob'], ind: ['detente', 'sprint-10m', 'gainage-max', 'poids'] },
+        { id: 'defenseur', n: 'Défenseur', sessions: ['ft-force', 'ft-vitesse', 'hd-duel', 'ft-endurance', 'mob'] },
+        { id: 'milieu', n: 'Milieu', sessions: ['ft-endurance', 'ft-force', 'ft-vitesse', 'mob'] },
+        { id: 'attaquant', n: 'Attaquant', sessions: ['ft-vitesse', 'ft-force', 'ft-endurance', 'mob'] }] },
+    { id: 'hand', n: 'Handball', club: { type: 'hand', n: 'Entraînement club', dur: 90 }, match: true,
+      ind: ['sprint-30m', 'detente', 'navette', 'pompes-1min', 'poids'],
+      postes: [
+        { id: 'gardien', n: 'Gardien', sessions: ['gk-reaction', 'ft-force', 'gk-haut', 'mob'], ind: ['detente', 'sprint-10m', 'gainage-max', 'poids'] },
+        { id: 'ailier', n: 'Ailier', sessions: ['ft-vitesse', 'hd-haut', 'ft-force', 'mob'] },
+        { id: 'arriere', n: 'Arrière / demi-centre', sessions: ['hd-haut', 'ft-force', 'ft-vitesse', 'mob'] },
+        { id: 'pivot', n: 'Pivot', sessions: ['hd-duel', 'hd-haut', 'ft-endurance', 'mob'] }] },
   ];
 
   // m : poids / test (chrono) / max (kg) / perf (répétitions, secondes, rounds…) ; label = nom repris dans les mesures.
@@ -132,6 +175,10 @@
     'pompes-1min': { n: 'Pompes en 1 min', m: 'perf', label: 'Pompes en 1 min', unit: 'reps', better: 'up', eqMax: 1 },
     'squats-1min': { n: 'Squats en 1 min', m: 'perf', label: 'Squats en 1 min', unit: 'reps', better: 'up', eqMax: 1 },
     'gainage-max': { n: 'Gainage max', m: 'perf', label: 'Gainage max', unit: 's', better: 'up' },
+    'sprint-30m': { n: 'Sprint 30 m', m: 'perf', label: 'Sprint 30 m', unit: 's', better: 'down' },
+    'sprint-10m': { n: 'Sprint 10 m', m: 'perf', label: 'Sprint 10 m', unit: 's', better: 'down' },
+    'detente': { n: 'Détente verticale', m: 'perf', label: 'Détente verticale', unit: 'cm', better: 'up' },
+    'navette': { n: 'Test navette (palier)', m: 'perf', label: 'Test navette', unit: 'palier', better: 'up' },
   };
 
   const LEVELS = [{ id: 'deb', n: 'Débutant', d: 'Je commence ou je reprends.' }, { id: 'reg', n: 'Régulier', d: 'Je m\'entraîne depuis quelques mois.' }, { id: 'conf', n: 'Confirmé', d: 'Plusieurs années de pratique.' }];

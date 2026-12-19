@@ -1004,8 +1004,9 @@ function wzAct(a,v){
  const d=wiz?.d;if(!d)return;
  if(a==='back')return wzBack();
  if(a==='cancel'){wiz=null;renderProg();return}
- if(a==='sport'){if(d.sport!==v){d.poste=null;d.clubDays=[]}d.sport=v;return wzNext()}
- if(a==='poste'){d.poste=v;return wzNext()}
+ const reset=()=>{d.swaps={};d.removed=[];d.added=[];d.dur={}};
+ if(a==='sport'){if(d.sport!==v){d.poste=null;d.clubDays=[];reset()}d.sport=v;return wzNext()}
+ if(a==='poste'){if(d.poste!==v)reset();d.poste=v;return wzNext()}
  if(a==='equip'){if(d.equip!==+v)d.swaps={};d.equip=+v;return wzNext()}
  if(a==='level'){d.level=v;return wzNext()}
  if(a==='pw'){d.perWeek=+v;d.removed=[];d.added=[]}
@@ -1077,7 +1078,7 @@ function renderProg(){
  const showTips=!wiz&&!!cur;$('pgTipsH').hidden=$('pgTips').hidden=!showTips;
  if(cur&&wiz?.auto)wiz=null;
  if(!cur&&!wiz)wiz={auto:true,step:'sport',edit:null,d:{perWeek:4,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg'}};
- if(wiz){pgWeek=null;$('pgToday').innerHTML='';renderWizard();return}
+ if(wiz){pgWeek=null;$('pgToday').innerHTML='';$('todayProg').innerHTML='';renderWizard();return}
  const sp=pgSport(cur.sport),po=pgPoste(sp,cur.poste),t=today();
  const w=pgWeek=pgWeekState(cur),nDone=w.sessions.filter(s=>s.doneId).length,n=w.sessions.length;
  // les jours sont indicatifs : la suggestion est la séance du jour, sinon la première pas encore faite

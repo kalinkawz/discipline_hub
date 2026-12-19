@@ -97,6 +97,9 @@
     for (const k of program.removed || []) { const i = keys.indexOf(k); if (i >= 0) keys.splice(i, 1); }
     for (const k of program.added || []) if (data.SESSIONS[k]) keys.push(k);
     const days = keys.length ? placeWeek(keys.length + club.length, club, program.matchDay).slice(0, keys.length) : [];
+    // semaine pleine : les séances en trop partagent un jour déjà pris
+    for (let i = 0, base = days.slice(); days.length < keys.length; i++) days.push(base[i % base.length]);
+    days.sort((a, b) => a - b);
     const out = club.map(d => ({ key: 'club', n: sp.club.n, type: sp.club.type, dur: sp.club.dur || 90, day: d, club: true, ex: [] }));
     const mobKey = po.sessions.find(k => data.SESSIONS[k]?.type === 'mobilite')
       || Object.keys(data.SESSIONS).find(k => data.SESSIONS[k].type === 'mobilite');

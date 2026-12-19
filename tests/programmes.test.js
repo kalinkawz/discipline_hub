@@ -105,3 +105,11 @@ test('indicators : filtre selon le matériel', () => {
   assert.deepEqual(P.indicators('savate', 'combat', 2, DATA).map(i => i.id), ['poids', 'kg-dev']);
   assert.deepEqual(P.indicators('inconnu', '', 0, DATA), []);
 });
+
+test('buildWeek : plus de séances que de jours libres → chaque séance garde un jour', () => {
+  const w = P.buildWeek(prog({ perWeek: 6, clubDays: [0, 1, 2, 3, 4, 5], added: ['mob'] }), DATA, '2027-01-13');
+  assert.ok(w.sessions.every(s => Number.isInteger(s.day) && s.day >= 0 && s.day <= 6));
+  const w2 = P.buildWeek(prog({ perWeek: 6, clubDays: [], added: ['haut', 'bas'] }), DATA, '2027-01-13');
+  assert.equal(w2.sessions.length, 8);
+  assert.ok(w2.sessions.every(s => Number.isInteger(s.day)));
+});

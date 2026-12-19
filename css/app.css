@@ -380,3 +380,12 @@ details.tbl summary{cursor:pointer;color:var(--tx);font-weight:500;min-height:36
 }
 @media(prefers-reduced-transparency:reduce){.nb.sc,.sh{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
 @media(prefers-contrast:more){:root{--mute:light-dark(#3a3a3c,#c7c7cc);--line:light-dark(#8e8e93,#636366)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.gchip{min-height:38px;padding:0 12px;border-radius:999px;font-size:0.8824rem;font-weight:500;background:var(--bg);color:var(--ink)}
+.gchip[aria-pressed=true],.gchip[data-v="1"]{background:color-mix(in srgb,var(--ok) 18%,transparent);box-shadow:inset 0 0 0 1.5px var(--ok)}
+.gchip[data-v="-1"]{background:var(--fill);color:var(--mute);text-decoration:line-through}
+.gchip[data-v=off]{opacity:.4;text-decoration:line-through}
+.rpick.no{opacity:.6}
+#gFood .ray:first-child{margin-top:0}
+#sCur .qd{margin-top:8px}
+#sCur .qd button{background:var(--fill)}

@@ -186,8 +186,20 @@
    <label class="full" id="lpS">Séances de sport par semaine<input type="number" id="pS" inputmode="numeric" min="0" max="14" placeholder="2"></label>
    <label class="full">Objectif<select id="pGoal"><option value="-0.5">Perdre environ 0,5 kg / semaine</option><option value="-0.25">Perdre doucement (0,25 kg / sem.)</option><option value="0">Garder mon poids</option><option value="0.25">Prendre doucement (0,25 kg / sem.)</option></select></label>
    <p class="full note" id="pInfo"></p>
+   <button type="button" class="full" id="pTaste">Goûts, régime et allergies</button>
   </div>
   <div class="acts"><button type="button" class="del" id="pDel">Retirer du foyer</button></div>
+ </form>
+</dialog>
+
+<dialog id="gdlg">
+ <form id="gfrm" method="dialog">
+  <div class="sh"><button type="button" id="gCancel">Annuler</button><h2 id="gTitle">Goûts</h2><button type="submit">OK</button></div>
+  <div class="f">
+   <label class="full">Régime<select id="gDiet"><option value="tout">Je mange de tout</option><option value="sansporc">Sans porc (ou halal)</option><option value="pesco">Pas de viande, poisson oui</option><option value="vege">Végétarien</option></select></label>
+   <fieldset class="full"><legend>Allergies ou intolérances</legend><div class="chips" id="gAl"></div></fieldset>
+   <fieldset class="full"><legend>Aliments</legend><p class="note">Touche un aliment une fois pour 👍 (j'aime), deux fois pour 👎 (je n'aime pas), trois fois pour revenir à neutre. Neutre, c'est « ça me va ».</p><div id="gFood"></div></fieldset>
+  </div>
  </form>
 </dialog>
 
@@ -195,7 +207,6 @@
  <form id="sfrm" method="dialog">
   <div class="sh"><button type="button" id="sCancel">Fermer</button><h2 id="sTitle">Repas</h2><span></span></div>
   <div id="sCur"></div>
-  <div class="ray">Choisir une recette</div>
   <div class="rlist" id="sList"></div>
  </form>
 </dialog>

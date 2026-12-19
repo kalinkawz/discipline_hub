@@ -115,13 +115,10 @@ function chip(s){
 function render(){
  const {n,best,wc}=streaks();
  const curK=ymd(monday(new Date())),cw=wc[curK]||0;
- $('hWeek').innerHTML=`${cw}<small>/${goal}</small>`;$('hWeek').setAttribute('aria-label',`${cw} séances sur ${goal}`);
- {const cur=monday(new Date());$('hTally').innerHTML=Array.from({length:12},(_,i)=>{const w=addD(cur,(i-11)*7),v=wc[ymd(w)]||0;return `<i class="${v>=goal?'on':i===11?'cur':''}"></i>`}).join('')}
- $('hPips').innerHTML=Array.from({length:Math.max(goal,cw)},(_,i)=>`<i class="${i<cw?(i<goal?'on':'bonus'):''}"></i>`).join('');
- $('hMsg').textContent=cw>=goal?(cw>goal?'Objectif dépassé, bravo.':'Objectif de la semaine atteint.'):`Encore ${goal-cw} séance${goal-cw>1?'s':''} pour tenir la semaine.`;
- $('hStreak').innerHTML=`${n}<small> sem.</small>`;
- $('hBest').textContent=`Record : ${best} semaine${best>1?'s':''} d'affilée.`;
- renderWeek();renderLog();renderStats(n,best,wc);renderEvents();renderProgress();renderFood();renderProg();
+ $('hWeekT').textContent=`Ma semaine · ${cw} sur ${goal}`;
+ $('hMsg').innerHTML=cw>=goal?`<b>${cw>goal?'Objectif dépassé, bravo.':'Objectif de la semaine atteint.'}</b> ${n?`Série : ${n} semaine${n>1?'s':''} d'affilée.`:''}`
+  :`<b>Encore ${goal-cw} séance${goal-cw>1?'s':''}</b> pour tenir ${n?`ta ${n+1}e semaine d'affilée`:'la semaine'}.`;
+ renderWeek();renderLog();renderStats(n,best,wc);renderEvents();renderProgress();renderFood();renderProg();renderMe();
  for(const b of document.querySelectorAll('#goalSeg button'))b.setAttribute('aria-pressed',+b.dataset.g===goal);
 }
 let selDay=today();
@@ -135,16 +132,17 @@ function sessCard(s){
 function renderWeek(){
  const end=addD(wStart,6),t=today();
  if(selDay<ymd(wStart)||selDay>ymd(end))selDay=t>=ymd(wStart)&&t<=ymd(end)?t:ymd(wStart);
- $('wTitle').textContent=wStart.getMonth()===end.getMonth()?`${wStart.getDate()} – ${fmtDay(end)}`:`${fmtDay(wStart)} – ${fmtDay(end)}`;
- $('todayW').hidden=t>=ymd(wStart)&&t<=ymd(end)&&selDay===t;
+ $('wTitle').textContent='Du '+(wStart.getMonth()===end.getMonth()?`${wStart.getDate()} au ${fmtDay(end)}`:`${fmtDay(wStart)} au ${fmtDay(end)}`);
+ $('todayW').hidden=t>=ymd(wStart)&&t<=ymd(end)&&selDay===t;$('wTitle').hidden=t>=ymd(wStart)&&t<=ymd(end);
  const by={},evd={};for(const s of sessions())(by[s.date]??=[]).push(s);for(const e of events())(evd[e.date]??=[]).push(e);
  $('strip').innerHTML=DN.map((dn,i)=>{const d=addD(wStart,i),k=ymd(d),l=by[k]||[];
   const dots=l.slice(0,3).map(s=>`<i class="${s.status==='done'?'':'p'}" style="--c:${(T[s.type]||TYPES[0]).c}"></i>`).join('')+(evd[k]?'<i class="ev"></i>':'');
-  return `<button type="button" class="sd${k===t?' td':''}${k===selDay?' on':''}" data-day="${k}" aria-pressed="${k===selDay}" aria-label="${esc(dayLabel(k))}, ${l.length} séance${l.length>1?'s':''}"><span class="sd-n">${dn.slice(0,1)}</span><span class="sd-d">${d.getDate()}</span><span class="sd-o">${dots}</span></button>`}).join('');
+  const dn1=l.find(s=>s.status==='done');
+  return `<button type="button" class="sd${k===t?' td':''}${k===selDay?' on':''}${dn1?' dn':''}"${dn1?` style="--dc:${(T[dn1.type]||TYPES[0]).c}"`:''} data-day="${k}" aria-pressed="${k===selDay}" aria-label="${esc(dayLabel(k))}, ${l.length} séance${l.length>1?'s':''}"><span class="sd-n">${dn.slice(0,1)}</span><span class="sd-d">${d.getDate()}</span><span class="sd-o">${dots}</span></button>`}).join('');
  const k=selDay,l=(by[k]||[]).sort((a,b)=>(a.status==='done'?1:0)-(b.status==='done'?1:0)),ev=evd[k]||[];
- $('dayP').innerHTML=`<div class="dp-h"><h2>${esc(k===t?parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):dayLabel(k))}</h2><button type="button" class="dp-add" data-add="${k}">Ajouter</button></div>`+
+ $('dayP').innerHTML=k===t&&!l.length&&!ev.length?'':`<div class="dp-h"><h2>${esc(k===t?parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):dayLabel(k))}</h2><button type="button" class="dp-add" data-add="${k}">Ajouter</button></div>`+
   ev.map(e=>`<button type="button" class="chip ev" data-ev="${esc(e.id)}">★ ${esc(e.name)}</button>`).join('')+
-  (l.length?l.map(sessCard).join(''):`<div class="dp-e"><b>${k<t?'Pas de séance notée':'Repos'}</b><span>${k<t?'Tu as oublié de noter une séance ? Touche « Ajouter ».':k===t?'Rien de prévu aujourd\'hui. Lance une séance ou note-la avec le bouton ci-dessous.':'Rien de prévu ce jour-là.'}</span></div>`);
+  (l.length?l.map(sessCard).join(''):k===t&&!ev.length?'':`<div class="dp-e"><b>${k<t?'Pas de séance notée':'Repos'}</b><span>${k<t?'Tu as oublié de noter une séance ? Touche « Ajouter ».':k===t?'Rien de prévu aujourd\'hui. Note une séance avec le bouton + en haut.':'Rien de prévu ce jour-là.'}</span></div>`);
 }
 function detail(s){
  const p=[];
@@ -402,15 +400,14 @@ function evCard(e){
 }
 function renderEvents(){
  const ev=events(),f=focusEvent();
- // en-tête
+ // tuile de l'accueil
  const he=$('hEv');
- const co=$('coin');
- if(f){const d=daysTo(f.date),p=PH[phase(f)],k=d<0?'Dernière échéance':f.etype==='combat'?'Prochain combat':f.etype==='course'?'Prochaine course':'Prochaine échéance';
-  co.classList.remove('solo');he.dataset.tab='echeances';
-  he.innerHTML=`<span class="cn-k">${k}</span><span class="cn-name">${esc(f.name)}</span><span class="cn-cd">${d>0?`<b>${d}</b><span>jour${d>1?'s':''}</span>`:`<b>${esc(cdTxt(d))}</b>`}${p?`<span class="ph">${esc(p.n)}</span>`:''}</span>`;
-  he.setAttribute('aria-label',`${k} : ${f.name}, ${cdTxt(d)}. Voir les échéances`)}
- else{const {n}=streaks();co.classList.add('solo');he.dataset.tab='progres';
-  he.innerHTML=`<span class="cn-k">Série en cours</span><span class="cn-cd"><b>${n}</b><span>semaine${n>1?'s':''} d'affilée</span></span>`;
+ if(f){const d=daysTo(f.date),p=PH[phase(f)];
+  he.className='tile tl-ev';he.dataset.tab='echeances';
+  he.innerHTML=`<small>${esc(f.name)}</small><b>${esc(cdTxt(d))}</b><span>${esc([p?.n?(p.n==='Fond'?'Phase de fond':p.n):'',f.cat||''].filter(Boolean).join(' · ')||ETYPE[f.etype]||'')}</span>`;
+  he.setAttribute('aria-label',`${f.name}, ${cdTxt(d)}. Voir les échéances`)}
+ else{const {n,best}=streaks();he.className='tile tl-st';he.dataset.tab='progres';
+  he.innerHTML=`<small>Semaines tenues</small><b>${n}</b><span>Record : ${best}</span>`;
   he.setAttribute('aria-label',`Série : ${n} semaines d'affilée. Voir les progrès`)}
  if(!ev.length){$('evNext').innerHTML='';$('evList').innerHTML='<p class="empty">Aucune échéance pour l\'instant. Quand un combat, une course ou un événement se profile, ajoute-le avec le bouton « + » en haut à droite : le compte à rebours et les phases (préparation, affûtage, récupération) se calculent tout seuls.</p>';return}
  $('evNext').innerHTML=f?evCard(f):'';
@@ -548,6 +545,24 @@ function renderFood(){
  renderMeals();
  $('nTips').innerHTML=nTips().map(t=>`<p class="ntip">${esc(t)}</p>`).join('');
  for(const b of document.querySelectorAll('#wgSeg button'))b.setAttribute('aria-pressed',+b.dataset.wg===wGoal);
+ renderHomeFood(k,f,w);
+}
+// accueil : eau (un toucher = un verre de 25 cl) et repas prévus aujourd'hui
+function renderHomeFood(k,f,w){
+ const n=Math.max(4,Math.round(wGoal/.25)),on=Math.min(n,Math.round(w/.25));
+ $('hWater').innerHTML=`<button type="button" class="tl-wb" data-water="0.25" aria-label="Ajouter un verre d'eau (25 cl)"><small>Eau du jour</small><b>${esc(fmtNum(w))} <span>/ ${esc(fmtL(wGoal))}</span></b><span class="glass" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</span><span class="wh">Touche : +1 verre</span></button>${w>0?'<button type="button" class="tl-wm" data-water="-0.25" aria-label="Retirer un verre">−</button>':''}`;
+ const ms=mealsFor(k),me=profiles().find(p=>p.me);
+ $('hMeals').innerHTML=ms.length?`<div class="hw"><h2>Au menu aujourd'hui</h2><button type="button" class="lk" data-tab="nutrition">Courses</button></div>`+ms.map(m=>{const po=me?portions(m.r,k,m.k).find(x=>x.p.id===me.id):null,v=f?.m?.[m.k]||'';
+  return `<button type="button" class="meal" data-tab="nutrition"><span class="ml">${esc(m.n.split(' ')[0])}</span><span class="mt"><b>${esc(m.r.name)}</b><small>${po?esc(kcTxt(po)):''}${v==='ok'?' · suivi ✓':v==='ecart'?' · écart':''}</small></span></button>`}).join('')
+  :'';
+}
+// profil : initiale et nom
+function renderMe(){
+ const me=profiles().find(p=>p.me),nm=(me?.name||'').trim();
+ $('meIni').textContent=nm?nm[0].toUpperCase():'';$('meBtn').classList.toggle('noname',!nm);
+ if(tab==='semaine')$('lt').textContent=nm?`Salut ${nm} !`:'Salut !';
+ const sp=typeof currentProgram==='function'&&currentProgram()?pgSport(currentProgram().sport):null;
+ $('pfWho').innerHTML=`<span class="av" aria-hidden="true">${esc(nm?nm[0].toUpperCase():'?')}</span><span><b>${esc(nm||'Mon profil')}</b><small>${esc(sp?sp.n:me?'':'Crée ton profil dans « Repas » ci-dessous')}</small></span>`;
 }
 function openN(k){
  nedit=k;const f=foodOf(k)||{};
@@ -958,7 +973,7 @@ document.addEventListener('click',e=>{
  const sl=e.target.closest('[data-slot]');if(sl){openS(sl.dataset.slot);return}
  const sd=e.target.closest('[data-slotd]');if(sd){mWeek=monday(new Date());renderMeals();openS(sd.dataset.slotd);return}
  const ml=e.target.closest('[data-meal]');if(ml){const k=today(),cur=foodOf(k)?.m?.[ml.dataset.meal];putFood(k,{m:{[ml.dataset.meal]:cur===ml.dataset.mv?'':ml.dataset.mv}});return}
- const gp=e.target.closest('[data-goplan]');if(gp){mWeek=monday(new Date());renderMeals();$('mPlan').scrollIntoView({behavior:'smooth'});return}
+ const gp=e.target.closest('[data-goplan]');if(gp){if(tab!=='nutrition')showTab('nutrition');mWeek=monday(new Date());renderMeals();$('mPlan').scrollIntoView({behavior:'smooth'});return}
  const g=e.target.closest('[data-got]');if(g){const pl=planOf(mWeek);put({...pl,got:{...(pl.got||{}),[g.dataset.got]:!pl.got?.[g.dataset.got]},ts:pl.ts||Date.now()});return}
  const re=e.target.closest('[data-re]');if(re){openR(items[re.dataset.re]);return}
  const ok=e.target.closest('[data-calok]');if(ok){const p=items[ok.dataset.calok];if(p)put({...p,cal:ymd(monday(new Date()))});return}
@@ -1118,7 +1133,8 @@ function renderProg(){
   +`<div class="pg-acts"><button type="button" data-pg="adjust">Ajuster ce programme</button><button type="button" data-pg="new">Changer de programme</button></div>`;
  const td=w.pending?-1:tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club&&s.date<=t);
  $('pgToday').innerHTML='';
- $('todayProg').innerHTML=td>=0?`<button type="button" class="card pg-tl" data-pg="do" data-d="${td}"><div class="t"><span>${w.sessions[td].date===t?'Séance prévue aujourd\'hui':'Séance à rattraper'} : ${esc(w.sessions[td].n)}</span><span class="note">${w.sessions[td].dur} min ›</span></div></button>`:'';
+ {const x=td>=0?w.sessions[td]:null;
+ $('todayProg').innerHTML=x?`<div class="hero" style="--c:${T[x.type].c}"><span class="pill">${x.date===t?'Séance du jour':'Séance à rattraper'}</span><h2>${esc(x.n)}</h2><p>${x.dur} min${x.ex?.length&&!x.club?` · ${x.ex.length} exercice${x.ex.length>1?'s':''}`:''}</p><button type="button" class="btn" data-pg="do" data-d="${td}">${x.club?'Je l\'ai fait':'Je la fais'}</button></div>`:''}
  $('pgTips').innerHTML=`<h4>Régularité</h4><p>Mieux vaut des séances un peu plus courtes que des séances sautées. Si tu rates un jour, fais la séance le lendemain.</p>
   <h4>Progression</h4><p>Les répétitions et durées montent sur 3 semaines, la 4e est plus légère pour récupérer. Le cycle suivant repart un cran au-dessus. Avec des charges, ajoute un peu de poids dès que toutes les séries passent.</p>
   <h4>Échéance</h4><p>Ajoute ton combat ou ta course dans Échéances : le programme passe tout seul en affûtage puis en récupération.</p>
@@ -1160,7 +1176,6 @@ $('fDel').onclick=()=>{const b=$('fDel');if(b.dataset.sure){const id=edit;close(
 $('dlg').addEventListener('close',()=>{const b=$('fDel');b.dataset.sure='';b.textContent='Supprimer'});
 $('frm').addEventListener('submit',e=>{e.preventDefault();if(!$('fDate').value)return;const s=readForm();const old=edit&&items[edit];s.id=edit||uid();{const pm=s.id.match(/^prog-(.+)-\d{4}-\d\d-\d\d$/);if(pm)s.prog=pm[1];if(old?.prog){s.prog=old.prog;if(old.blk)s.blk=old.blk}if(!old&&pgTag){s.prog=pgTag.prog;s.blk=pgTag.blk}}s.ts=old?.ts||Date.now();close();put(s);toast(old?'Séance mise à jour':s.status==='done'?'Séance enregistrée, bien joué':'Séance prévue')});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){selDay=d.dataset.day;renderWeek();return}const st=e.target.closest('[data-start]');if(st){const x=items[st.dataset.start];if(x)tOpen({...(x.rounds>0?{r:+x.rounds}:{}),...(x.roundMin>0?{w:Math.round(x.roundMin*60)}:{}),t:x.type})}});
-$('qaAdd').onclick=()=>openForm({date:selDay});$('qaTimer').onclick=()=>tOpen();
 $('prevW').onclick=()=>{wStart=addD(wStart,-7);renderWeek()};
 $('nextW').onclick=()=>{wStart=addD(wStart,7);renderWeek()};
 $('todayW').onclick=()=>{wStart=monday(new Date());selDay=today();renderWeek()};
@@ -1168,15 +1183,22 @@ $('fType').onchange=()=>{filter=$('fType').value;renderLog()};
 function syncChips(){for(const b of $('fChips').children)b.setAttribute('aria-pressed',b.dataset.f===filter)}
 $('fChips').innerHTML=`<button type="button" data-f="">Tout</button>`+TYPES.map(t=>`<button type="button" data-f="${t.id}" style="--c:${t.c}">${tic(t,'sm')}${esc(t.n.split(' / ')[0])}</button>`).join('');syncChips();
 $('fChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;$('fType').value=filter;syncChips();renderLog()};
-const TABS=['semaine','programme','journal','progres','nutrition'];
-const TT={semaine:"Aujourd'hui",programme:'Programme',journal:'Journal',regularite:'Régularité',progres:'Progrès',echeances:'Échéances',nutrition:'Nutrition'};
+const TABS=['semaine','programme','journal','progres','nutrition','profil'];
+const TT={profil:'Profil',semaine:"Aujourd'hui",programme:'Programme',journal:'Suivi',regularite:'Régularité',progres:'Suivi',echeances:'Échéances',nutrition:'Nutrition'};
 const nbSync=()=>$('nb').classList.toggle('sc',scrollY>36);addEventListener('scroll',nbSync,{passive:true});
-function showTab(t){if(t==='echeances'){showTab('semaine');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';tab=t;for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const s of TABS)$('v-'+s).hidden=s!==t;
- const fl=t==='progres'?'Mesure':t==='echeances'?'Échéance':t==='nutrition'?'Journée':'Séance';$('fab').querySelector('.fl').textContent=fl;$('fab').setAttribute('aria-label',t==='progres'?'Ajouter une mesure':t==='echeances'?'Ajouter une échéance':t==='nutrition'?'Noter ma journée':'Ajouter une séance');
- $('lt').textContent=$('st').textContent=TT[t];scrollTo(0,0);
+let suiviSub='progres';
+function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';if(t==='suivi')t=suiviSub;if(t==='progres'||t==='journal')suiviSub=t;tab=t;
+ const nt=t==='progres'||t==='journal'?'suivi':t;
+ for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===nt);for(const s of TABS)$('v-'+s).hidden=s!==t;
+ $('suiviSeg').hidden=nt!=='suivi';for(const b of $('suiviSeg').children)b.setAttribute('aria-pressed',b.dataset.tab===t);
+ $('meBtn').setAttribute('aria-pressed',t==='profil');
+ const fl=t==='progres'?'Mesure':t==='nutrition'?'Journée':'Séance';$('fab').querySelector('.fl').textContent=fl;$('fab').setAttribute('aria-label',t==='progres'?'Ajouter une mesure':t==='nutrition'?'Noter ma journée':'Ajouter une séance');
+ $('lt').textContent=TT[t];$('hDate').textContent=t==='semaine'?new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):'';
+ if(t==='semaine')renderMe();
+ scrollTo(0,0);
  if(t==='progres')renderProgress();
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='regularite'||h==='echeances'||TABS.includes(h))showTab(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='regularite'||h==='echeances'||h==='suivi'||TABS.includes(h))showTab(h)});
 
 /* ---------- minuteur ---------- */
 const PRE=[{n:'Assaut 3 × 2 min',r:3,w:120,p:60,t:'sparring'},{n:'Technique 6 × 2 min',r:6,w:120,p:60,t:'savate'},{n:'5 × 3 min',r:5,w:180,p:60,t:'savate'},{n:'Fractionné 10 × 30 s',r:10,w:30,p:30,t:'course'},{n:'Tabata 8 × 20 s',r:8,w:20,p:10,t:'cardio'}];

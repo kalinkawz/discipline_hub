@@ -8,7 +8,7 @@
   Ne pas renommer ces clés ni ids : les données existantes doivent toujours se charger.
 - `js/app.js` est enveloppé dans un bloc `{ }` (script classique, chargé en `defer` après
   le module `js/cloud.js`, qui définit `window.carnetCloud`).
-- UI façon iOS : rien de flottant par-dessus le contenu ; rouge réservé à la carte « coin rouge » et au bouton +.
+- UI « clair et coloré » (refonte 12/2026) : police Nunito (fonts/), couleurs pastel par bloc, bleu = action principale, rouge réservé au bouton + et aux échéances. Seule exception au « rien de flottant » : la barre d'onglets en bulle en bas (choix de Nico), le contenu garde une marge pour ne pas passer dessous.
 - Après un changement des fichiers de l'appli, changer `VERSION` dans `sw.js`
   (et ajouter tout nouveau fichier à `SHELL`).
 - Programmes : catalogue dans `js/programmes-data.js`, moteur pur dans `js/programmes.js`

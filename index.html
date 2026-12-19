@@ -18,31 +18,29 @@
 <link rel="stylesheet" href="css/cloud.css">
 </head>
 <body>
-<header class="nb" id="nb"><div class="wrap"><span></span><div class="st" id="st" aria-hidden="true">Semaine</div><div class="acts2"><button type="button" class="ib" id="fabT" aria-label="Minuteur de rounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M18.5 6.5l1.2-1.2"/></svg></button><button type="button" class="ib pri" id="fab" aria-label="Ajouter une séance"><svg class="i" style="stroke-width:2.4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fl">Séance</span></button></div></div></header>
+<header class="nb" id="nb"><div class="wrap">
+ <button type="button" class="me" id="meBtn" data-tab="profil" aria-label="Mon profil"><span id="meIni" aria-hidden="true">?</span></button>
+ <div class="ttl"><small id="hDate"></small><h1 id="lt">Aujourd'hui</h1></div>
+ <div class="acts2"><button type="button" class="ib" id="fabT" aria-label="Minuteur de rounds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M18.5 6.5l1.2-1.2"/></svg></button><button type="button" class="ib pri" id="fab" aria-label="Ajouter une séance"><svg class="i" style="stroke-width:2.4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fl">Séance</span></button></div>
+</div></header>
 <nav><div class="wrap" role="tablist">
  <button role="tab" id="t-semaine" data-tab="semaine" aria-selected="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Aujourd'hui</span></button>
  <button role="tab" id="t-programme" data-tab="programme" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5v5M5.5 7v10M18.5 7v10M21.5 9.5v5M5.5 12h13"/></svg><span>Programme</span></button>
- <button role="tab" id="t-journal" data-tab="journal" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg><span>Journal</span></button>
- <button role="tab" id="t-progres" data-tab="progres" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l5.5-5.5 4 3.5L20 7"/><path d="M14.5 7H20v5.5"/></svg><span>Progrès</span></button>
+ <button role="tab" id="t-suivi" data-tab="suivi" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l5.5-5.5 4 3.5L20 7"/><path d="M14.5 7H20v5.5"/></svg><span>Suivi</span></button>
  <button role="tab" id="t-nutrition" data-tab="nutrition" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.3 1-3.8 3.8-3.8 7.5V14h3.8"/></svg><span>Nutrition</span></button>
 </div></nav>
 <main class="wrap">
   <p class="warn" id="localWarn" hidden>Mode local : tes données sont gardées sur cet appareil seulement (pas de synchronisation).</p>
- <h1 class="lt" id="lt">Semaine</h1>
+ <div class="seg suivi-seg" id="suiviSeg" role="group" aria-label="Suivi" hidden><button type="button" data-tab="progres">Progrès</button><button type="button" data-tab="journal">Journal</button></div>
  <section id="v-semaine">
-  <div class="bar"><button id="prevW" aria-label="Semaine précédente">‹</button><h2 id="wTitle">Semaine</h2><button id="todayW">Aujourd'hui</button><button id="nextW" aria-label="Semaine suivante">›</button></div>
-  <div class="strip" id="strip" role="group" aria-label="Jours de la semaine"></div>
-  <div class="dayp" id="dayP"></div>
-  <div class="qa"><button type="button" class="qa1" id="qaAdd"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Noter une séance</button><button type="button" class="qa2" id="qaTimer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></svg>Minuteur</button></div>
   <div id="todayProg"></div>
-  <section class="coin" id="coin" aria-label="Résumé de la semaine">
-   <button type="button" class="cn-top" id="hEv" data-tab="echeances"></button>
-   <div class="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
-   <div class="cn-row"><span class="cn-l">Cette semaine</span><div class="pips" id="hPips"></div><b id="hWeek">0</b></div>
-   <div class="cn-row cn-st"><span class="cn-l">Série</span><div class="tally" id="hTally" aria-hidden="true"></div><b id="hStreak">0</b></div>
-   <p class="cn-msg"><span id="hMsg"></span> <span id="hBest"></span></p>
-  </section>
-  <div class="evb" id="evBlock"><div class="dp-h"><h2>Échéances</h2><button type="button" class="dp-add" id="addEv">Ajouter</button></div><div id="evNext"></div><div id="evList"></div></div>
+  <div class="hw"><h2 id="hWeekT">Ma semaine</h2><div class="wnav"><button type="button" id="prevW" aria-label="Semaine précédente">‹</button><button type="button" id="todayW">Cette semaine</button><button type="button" id="nextW" aria-label="Semaine suivante">›</button></div></div>
+  <p class="wsub" id="wTitle"></p>
+  <div class="strip" id="strip" role="group" aria-label="Jours de la semaine"></div>
+  <p class="wmsg" id="hMsg"></p>
+  <div class="dayp" id="dayP"></div>
+  <div class="tiles"><button type="button" class="tile" id="hEv"></button><div class="tile tl-wa" id="hWater"></div></div>
+  <div id="hMeals"></div>
   <div class="itip" id="instTip" hidden><p><b>Sur iPhone :</b> ouvre cette page dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ». Le carnet s'ouvrira comme une appli. <b>Sur ordinateur :</b> ajoute-la à tes favoris.</p><button type="button" id="instOk">OK</button></div>
  </section>
  <section id="v-programme" hidden>
@@ -63,9 +61,7 @@
     <div class="kpi"><div class="big" id="kBest">0</div><div class="lbl">meilleure série</div></div>
     <div class="kpi"><div class="big" id="kMonth">0</div><div class="lbl">séances sur 30 jours</div></div>
    </div>
-   <div class="sub">Objectif</div>
-   <div class="seg" id="goalSeg"><button data-g="3">3 séances / sem.</button><button data-g="4">4 séances / sem.</button></div>
-   <p class="note" style="margin:8px 0 0">Une semaine est « tenue » quand l'objectif est atteint. La semaine en cours ne casse pas la série tant qu'elle n'est pas finie.</p>
+   
    <div class="sub">12 dernières semaines</div>
    <div class="weeks" id="weeks"></div><div class="wl" id="weeksL"></div>
    <div class="sub">Répartition sur 4 semaines</div>
@@ -78,13 +74,7 @@
   <div class="pcard" id="cPerf"><div class="hd"><h3>Mes tests</h3><select id="selPerf" aria-label="Choisir le test"></select><button type="button" data-addm="perf">+ Test</button></div><div id="pPerf"></div></div>
   <div hidden><div id="pReg"></div></div>
   <p class="note">Les charges max reprennent aussi la plus grosse charge notée dans tes séances de muscu, et le chrono reprend tes sorties « Test chrono ».</p>
-  <div class="pcard" id="acct"><div class="hd"><h3>Compte et données</h3></div>
-   <p class="note" id="acctWho" style="margin:6px 0 0"></p>
-   <div class="qd acct-b"><button type="button" id="dExport">Exporter mes données</button><button type="button" id="dImport">Importer un fichier</button><button type="button" id="dPaste">Coller des données</button><button type="button" id="aOut" hidden>Se déconnecter</button></div>
-   <input type="file" id="dFile" accept="application/json,.json" hidden>
-   <div id="dPasteBox" class="paste" hidden><label>Colle ici le texte copié depuis l'ancien carnet<textarea id="dText" rows="5" spellcheck="false" autocapitalize="off"></textarea></label><button type="button" id="dPasteGo">Importer ces données</button></div>
-   <p class="note" style="margin:8px 0 0">L'export crée un fichier avec toutes tes données (sauvegarde ou transfert). L'import ajoute les éléments du fichier (ou du texte collé) sans rien effacer.</p>
-  </div>
+  
  </section>
  <section id="v-nutrition" hidden>
   <div class="pcard" id="nToday"></div>
@@ -96,12 +86,34 @@
   <div class="qd" style="margin-bottom:10px"><button type="button" id="mFill">Remplir les cases vides</button><button type="button" id="mClear">Vider la semaine</button></div>
   <div id="mDays"></div>
   <div class="pcard"><div class="hd"><h3>Liste de courses</h3><button type="button" id="mCopy">Copier</button></div><div id="mShop"></div></div>
+  
+  
+  <div class="pcard"><div class="hd"><h3>Conseil du moment</h3></div><div id="nTips"></div></div>
+  
+  <p class="note" style="margin-top:18px">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p>
+ </section>
+ <section id="v-profil" hidden>
+  <div class="who" id="pfWho"></div>
+  <h2 class="nsec">Mes objectifs</h2>
+  <div class="pcard">
+   <h3 class="pf-h">Séances par semaine</h3>
+   <div class="seg" id="goalSeg"><button data-g="3">3 séances / sem.</button><button data-g="4">4 séances / sem.</button></div>
+   <p class="note" style="margin:8px 0 0">Une semaine est « tenue » quand l'objectif est atteint. La semaine en cours ne casse pas la série tant qu'elle n'est pas finie.</p>
+   <h3 class="pf-h">Eau par jour</h3>
+   <div class="seg" id="wgSeg"><button type="button" data-wg="2">2 L</button><button type="button" data-wg="2.5">2,5 L</button><button type="button" data-wg="3">3 L</button></div>
+  </div>
+  <div class="evb" id="evBlock"><div class="dp-h"><h2>Échéances</h2><button type="button" class="dp-add" id="addEv">Ajouter</button></div><div id="evNext"></div><div id="evList"></div></div>
+  <h2 class="nsec">Repas</h2>
   <div class="pcard"><div class="hd"><h3>Foyer</h3><button type="button" id="mAddP">+ Personne</button></div><div id="mProf"></div></div>
   <div class="pcard"><div class="hd"><h3>Recettes</h3><button type="button" id="mAddR">+ Recette</button></div><div id="mRec"></div></div>
-  <div class="pcard"><div class="hd"><h3>Conseil du moment</h3></div><div id="nTips"></div></div>
-  <h3>Objectif d'eau par jour</h3>
-  <div class="seg" id="wgSeg"><button type="button" data-wg="2">2 L</button><button type="button" data-wg="2.5">2,5 L</button><button type="button" data-wg="3">3 L</button></div>
-  <p class="note" style="margin-top:18px">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p>
+  <h2 class="nsec">Compte</h2>
+  <div class="pcard" id="acct"><div class="hd"><h3>Compte et données</h3></div>
+   <p class="note" id="acctWho" style="margin:6px 0 0"></p>
+   <div class="qd acct-b"><button type="button" id="dExport">Exporter mes données</button><button type="button" id="dImport">Importer un fichier</button><button type="button" id="dPaste">Coller des données</button><button type="button" id="aOut" hidden>Se déconnecter</button></div>
+   <input type="file" id="dFile" accept="application/json,.json" hidden>
+   <div id="dPasteBox" class="paste" hidden><label>Colle ici le texte copié depuis l'ancien carnet<textarea id="dText" rows="5" spellcheck="false" autocapitalize="off"></textarea></label><button type="button" id="dPasteGo">Importer ces données</button></div>
+   <p class="note" style="margin:8px 0 0">L'export crée un fichier avec toutes tes données (sauvegarde ou transfert). L'import ajoute les éléments du fichier (ou du texte collé) sans rien effacer.</p>
+  </div>
  </section>
 </main>
 <dialog id="tdlg" aria-label="Minuteur de rounds"><div class="tm">

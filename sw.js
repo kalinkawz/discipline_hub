@@ -2,10 +2,10 @@
 // Stratégie « réseau d'abord » : avec du réseau, on a toujours la dernière version ;
 // sans réseau (ou s'il met plus de 3 s à répondre), on sert la copie en cache.
 // Changer VERSION renouvelle le cache.
-const VERSION = 'carnet-2026-12-19k';
+const VERSION = 'carnet-2026-12-19-refonte1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'css/cloud.css',
+  'css/app.css', 'css/cloud.css', 'fonts/nunito-latin.woff2',
   'js/app.js', 'js/cloud.js', 'js/firebase-config.js', 'js/programmes.js', 'js/programmes-data.js',
   'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js',
   'data/ciqual.json',

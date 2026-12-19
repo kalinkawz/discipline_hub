@@ -113,3 +113,18 @@ test('buildWeek : plus de séances que de jours libres → chaque séance garde 
   assert.equal(w2.sessions.length, 8);
   assert.ok(w2.sessions.every(s => Number.isInteger(s.day)));
 });
+
+test('buildWeek : jour de match affiché, jamais de prépa ce jour-là ni la veille', () => {
+  const w = P.buildWeek(prog({ perWeek: 4, clubDays: [1, 3], matchDay: 5 }), DATA, '2027-01-13');
+  const m = w.sessions.filter(s => s.key === 'match');
+  assert.equal(m.length, 1); assert.equal(m[0].day, 5); assert.ok(m[0].club);
+  const prep = w.sessions.filter(s => !s.club);
+  assert.equal(prep.length, 2);
+  assert.ok(prep.every(s => s.day !== 5 && s.day !== 4 && s.day !== 1 && s.day !== 3));
+  // match le même jour qu'un entraînement : un seul élément ce jour-là
+  const w2 = P.buildWeek(prog({ perWeek: 3, clubDays: [2, 5], matchDay: 5 }), DATA, '2027-01-13');
+  assert.equal(w2.sessions.filter(s => s.day === 5).length, 1);
+  // sport sans club : pas de match
+  const D2 = { ...DATA, SPORTS: [{ ...DATA.SPORTS[0], club: null }] };
+  assert.equal(P.buildWeek(prog({ matchDay: 5 }), D2, '2027-01-13').sessions.filter(s => s.key === 'match').length, 0);
+});

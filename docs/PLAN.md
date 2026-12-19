@@ -15,5 +15,7 @@ Choix validé par Nico : JS simple (sans build) + Firebase + PWA + GitHub Pages.
 ## Ensuite (pistes)
 
 - Découper `js/app.js` (≈1000 lignes) en modules par onglet, au fil des évolutions.
-- Programme « matériel » de janvier (ajout dans `PROGS`).
+- Programmes : étape 1 faite (parcours sport → poste → matériel → niveau → semaine, savate, muscu, course ;
+  catalogue `js/programmes-data.js`, moteur `js/programmes.js`, tests `node --test tests/*.test.js`).
+  Étape 2 : foot et handball (postes, jour de match). Étape 3 : foot US et natation.
 - Pistes restées ouvertes du prototype : semaine type, motivation (records, bilan hebdo).

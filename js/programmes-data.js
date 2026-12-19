@@ -125,6 +125,14 @@
     'gk-haut': S('Haut du corps et épaules', 'muscu', 40, [['force-haut', 3, [8, 10, 12]], ['tirage', 3, [8, 10, 12]], ['prevention', 3, [10, 12, 15]], ['gainage', 3, [30, 40, 50]]]),
     'hd-haut': S('Haut du corps et tir', 'muscu', 45, [['puissance-haut', 4, [5, 6, 8]], ['force-haut', 3, [8, 10, 10]], ['tirage', 3, [8, 10, 10]], ['prevention', 3, [10, 12, 15]]]),
     'hd-duel': S('Force pour les duels', 'muscu', 45, [['force-bas', 4, [6, 6, 8]], ['force-haut', 4, [6, 6, 8]], ['tirage', 3, [6, 8, 8]], ['gainage', 3, [40, 50, 60]]]),
+    // Football américain
+    'fu-force': S('Force lourde', 'muscu', 50, [['force-bas', 5, [5, 5, 6]], ['force-haut', 5, [5, 5, 6]], ['tirage', 4, [6, 8, 8]], ['gainage', 3, [30, 40, 50]]]),
+    'fu-explo': S('Explosivité et poussée', 'muscu', 45, [['explo', 4, [4, 5, 6]], ['puissance-haut', 4, [5, 6, 6]], ['force-bas', 3, [6, 6, 8]], ['prevention-jambes', 2, [5, 6, 8]]]),
+    'qb-lancer': S('Bras et gainage du quarterback', 'muscu', 40, [['puissance-haut', 3, [5, 6, 8]], ['prevention', 3, [12, 15, 15]], ['tirage', 3, [8, 10, 12]], ['gainage', 3, [30, 40, 50]]]),
+    // Natation (à sec, en plus des séances en bassin)
+    'na-haut': S('Tirage et épaules', 'muscu', 40, [['tirage', 4, [8, 10, 12]], ['force-haut', 3, [8, 10, 12]], ['prevention', 3, [12, 15, 15]], ['gainage', 3, [30, 40, 50]]]),
+    'na-explo': S('Départs et virages', 'muscu', 35, [['explo', 4, [5, 6, 8]], ['force-bas', 3, [8, 10, 12]], ['gainage', 3, [30, 40, 50]], ['prevention-jambes', 2, [20, 30, 40]]]),
+    'na-gainage': S('Gainage et mobilité des épaules', 'mobilite', 30, [['gainage', 3, [30, 40, 50]], ['mobilite', 1, [10, 15, 15]]]),
     // Commun
     'mob': S('Mobilité', 'mobilite', 20, [['mobilite', 1, [15, 20, 20]]]),
   };
@@ -158,6 +166,18 @@
         { id: 'ailier', n: 'Ailier', sessions: ['ft-vitesse', 'hd-haut', 'ft-force', 'mob'] },
         { id: 'arriere', n: 'Arrière / demi-centre', sessions: ['hd-haut', 'ft-force', 'ft-vitesse', 'mob'] },
         { id: 'pivot', n: 'Pivot', sessions: ['hd-duel', 'hd-haut', 'ft-endurance', 'mob'] }] },
+    { id: 'footus', n: 'Football américain', club: { type: 'footus', n: 'Entraînement club', dur: 120 }, match: true,
+      ind: ['sprint-40y', 'detente', 'agilite-5105', 'pompes-1min', 'poids'],
+      postes: [
+        { id: 'lignes', n: 'Lignes (offensive, défensive)', sessions: ['fu-force', 'fu-explo', 'hd-duel', 'mob'], ind: ['kg-squat', 'kg-dev-couche', 'sprint-10m', 'detente', 'pompes-1min', 'poids'] },
+        { id: 'rapides', n: 'Joueurs rapides (receveurs, coureurs, arrières défensifs)', sessions: ['ft-vitesse', 'ft-force', 'fu-explo', 'mob'] },
+        { id: 'lb-te', n: 'Linebackers et tight ends', sessions: ['fu-explo', 'ft-force', 'ft-vitesse', 'hd-duel', 'mob'], ind: ['sprint-40y', 'detente', 'kg-squat', 'pompes-1min', 'poids'] },
+        { id: 'qb', n: 'Quarterback', sessions: ['qb-lancer', 'ft-vitesse', 'ft-force', 'mob'], ind: ['sprint-10m', 'agilite-5105', 'gainage-max', 'poids'] }] },
+    { id: 'natation', n: 'Natation', club: { type: 'natation', n: 'Séance en bassin', dur: 75 }, match: false,
+      ind: ['nage-50', 'nage-400', 'tractions-max', 'pompes-1min', 'gainage-max', 'poids'],
+      postes: [
+        { id: 'sprint', n: 'Sprint (50-100 m)', sessions: ['na-explo', 'na-haut', 'mob'], ind: ['nage-50', 'detente', 'tractions-max', 'pompes-1min', 'gainage-max'] },
+        { id: 'demi-fond', n: 'Demi-fond (200 m et plus)', sessions: ['na-haut', 'na-gainage', 'na-explo', 'mob'], ind: ['nage-400', 'tractions-max', 'pompes-1min', 'gainage-max'] }] },
   ];
 
   // m : poids / test (chrono) / max (kg) / perf (répétitions, secondes, rounds…) ; label = nom repris dans les mesures.
@@ -179,6 +199,10 @@
     'sprint-10m': { n: 'Sprint 10 m', m: 'perf', label: 'Sprint 10 m', unit: 's', better: 'down' },
     'detente': { n: 'Détente verticale', m: 'perf', label: 'Détente verticale', unit: 'cm', better: 'up' },
     'navette': { n: 'Test navette (palier)', m: 'perf', label: 'Test navette', unit: 'palier', better: 'up' },
+    'sprint-40y': { n: 'Sprint 40 yards (36,6 m)', m: 'perf', label: 'Sprint 40 yards', unit: 's', better: 'down' },
+    'agilite-5105': { n: 'Navette 5-10-5', m: 'perf', label: 'Navette 5-10-5', unit: 's', better: 'down' },
+    'nage-50': { n: 'Chrono 50 m nage', m: 'test', label: '50 m nage', better: 'down' },
+    'nage-400': { n: 'Chrono 400 m nage', m: 'test', label: '400 m nage', better: 'down' },
   };
 
   const LEVELS = [{ id: 'deb', n: 'Débutant', d: 'Je commence ou je reprends.' }, { id: 'reg', n: 'Régulier', d: 'Je m\'entraîne depuis quelques mois.' }, { id: 'conf', n: 'Confirmé', d: 'Plusieurs années de pratique.' }];

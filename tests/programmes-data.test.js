@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const D = require('../js/programmes-data.js');
 const P = require('../js/programmes.js');
-const TYPES = ['savate', 'sparring', 'muscu', 'course', 'cardio', 'mobilite', 'foot', 'hand'];
+const TYPES = ['savate', 'sparring', 'muscu', 'course', 'cardio', 'mobilite', 'foot', 'hand', 'footus', 'natation'];
 
 test('ids d\'exercices uniques, champs complets', () => {
   const ids = D.EXOS.map(e => e.id);
@@ -28,7 +28,10 @@ test('chaque case de séance a un exercice pour chaque niveau de matériel', () 
 });
 
 test('sports : séances et indicateurs existants', () => {
-  assert.deepEqual(D.SPORTS.map(s => s.id), ['savate', 'muscu', 'course', 'foot', 'hand']);
+  assert.deepEqual(D.SPORTS.map(s => s.id), ['savate', 'muscu', 'course', 'foot', 'hand', 'footus', 'natation']);
+  assert.deepEqual(D.SPORTS.find(s => s.id === 'footus').postes.map(p => p.id), ['lignes', 'rapides', 'lb-te', 'qb']);
+  assert.deepEqual(D.SPORTS.find(s => s.id === 'natation').postes.map(p => p.id), ['sprint', 'demi-fond']);
+  assert.ok(D.SPORTS.find(s => s.id === 'footus').match && !D.SPORTS.find(s => s.id === 'natation').match);
   assert.deepEqual(D.SPORTS.find(s => s.id === 'foot').postes.map(p => p.id), ['gardien', 'defenseur', 'milieu', 'attaquant']);
   assert.deepEqual(D.SPORTS.find(s => s.id === 'hand').postes.map(p => p.id), ['gardien', 'ailier', 'arriere', 'pivot']);
   for (const sp of D.SPORTS) {
@@ -61,7 +64,7 @@ test('aucun exercice au-dessus du matériel, quelle que soit la combinaison', ()
 });
 
 test('postes : chaque poste d\'un sport co a ses propres priorités', () => {
-  for (const id of ['foot', 'hand']) {
+  for (const id of ['foot', 'hand', 'footus']) {
     const sp = D.SPORTS.find(s => s.id === id);
     const firsts = sp.postes.map(p => p.sessions.slice(0, 2).join());
     assert.ok(new Set(firsts).size >= 3, id);

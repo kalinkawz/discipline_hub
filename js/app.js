@@ -7,7 +7,9 @@ const TYPES=[
  {id:'cardio',n:'Cardio / corde / circuit',c:'#ff9500'},
  {id:'mobilite',n:'Mobilité / récup',c:'#5856d6'},
  {id:'foot',n:'Football',c:'#30b0c7'},
- {id:'hand',n:'Handball',c:'#a2845e'}];
+ {id:'hand',n:'Handball',c:'#a2845e'},
+ {id:'footus',n:'Football américain',c:'#8e6b3e'},
+ {id:'natation',n:'Natation',c:'#32ade6'}];
 const T=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const TI={
  savate:'<path d="M8.2 9.2A4.6 4.6 0 0 1 17.4 8v4.6a5 5 0 0 1-5 5h-.8a4.6 4.6 0 0 1-4.6-4.6v-1.4a2.1 2.1 0 0 1 3.6-1.5l.9.9"/><path d="M8 17.6V21h8.4v-3.8"/>',
@@ -17,6 +19,8 @@ const TI={
  cardio:'<path d="M12 20.5s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.5c0 5.8-7.5 10.4-7.5 10.4z"/><path d="M7.5 12.5h2.5l1.5-2.5 2 4 1.5-1.5h1.5"/>',
  foot:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5l3 2.2-1.2 3.5h-3.6L9 10.7zM12 3.5v5M15 10.7l4.8-1.5M13.8 14.2l2.9 4M10.2 14.2l-2.9 4M9 10.7 4.2 9.2"/>',
  hand:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 2.5-3 14.5 0 17M12 3.5c3 2.5 3 14.5 0 17"/>',
+ footus:'<path d="M4.5 19.5c-1.5-6 4-13.5 15-15 1.5 6-4 13.5-15 15z"/><path d="M8.5 15.5l7-7M10 11.5l2.5 2.5M12 9.5l2.5 2.5"/>',
+ natation:'<circle cx="16" cy="6.5" r="1.8"/><path d="M3 13.5l5.5-3 3 2.5M3 17.5c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/>',
  mobilite:'<circle cx="12" cy="4.5" r="1.8"/><path d="M3.5 11.5c3 .8 5.5.8 8.5.8s5.5 0 8.5-.8M12 12.3v4M8 21l4-4.7 4 4.7"/>'};
 const tic=(t,cl='')=>`<span class="tic ${cl}" style="--c:${t.c}" aria-hidden="true"><svg viewBox="0 0 24 24">${TI[t.id]||''}</svg></span>`;
 const $=i=>document.getElementById(i);
@@ -1031,7 +1035,7 @@ function renderWizard(){
  const back=`<div class="pg-acts"><button type="button" data-wz="back">${wiz.edit||wiz.step==='sport'?'Annuler':'Retour'}</button></div>`;
  let h='';
  if(wiz.step==='sport')h=head('Nouveau programme','Quel est ton sport principal ?','L\'appli ajoute la préparation physique qui va avec.')+wzTiles(PD.SPORTS,'sport',d.sport)+(currentProgram()?back:'');
- else if(wiz.step==='poste')h=head(sp.n,sp.id==='course'?'Quelle distance ?':sp.id==='muscu'?'Quel objectif ?':'Quel poste ?')+wzTiles(sp.postes,'poste',d.poste)+back;
+ else if(wiz.step==='poste')h=head(sp.n,sp.id==='course'?'Quelle distance ?':sp.id==='muscu'?'Quel objectif ?':sp.id==='natation'?'Quelle spécialité ?':'Quel poste ?')+wzTiles(sp.postes,'poste',d.poste)+back;
  else if(wiz.step==='equip')h=head(sp.n,'Quel matériel as-tu ?','Les exercices s\'adaptent : sans matériel, rien qui demande une salle.')+wzTiles(PD.EQUIP,'equip',d.equip)+back;
  else if(wiz.step==='level')h=head(sp.n,'Quel est ton niveau ?','Il règle le volume des séances.')+wzTiles(PD.LEVELS,'level',d.level)+back;
  else if(wiz.step==='week'){

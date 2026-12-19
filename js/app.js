@@ -226,7 +226,7 @@ const close=()=>{$('dlg').close();edit=null};
 /* ---------- progrès ---------- */
 const measures=()=>Object.values(items).filter(x=>x.kind==='measure');
 const events=()=>Object.values(items).filter(x=>x.kind==='event'&&x.date).sort((a,b)=>a.date.localeCompare(b.date));
-let period=182, selTest='', selEx='';
+let period=182, selTest='', selEx='', selPerf='';
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`};
 const fmtNum=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
 const fmtKg=v=>fmtNum(v)+' kg';
@@ -249,6 +249,15 @@ function seriesMax(){
  }
  return o;
 }
+// Tests physiques (m 'perf') : répétitions, secondes, rounds… ; les indicateurs du programme apparaissent même sans valeur.
+function perfInds(){const c=typeof currentProgram==='function'&&currentProgram();return c?PE.indicators(c.sport,c.poste,c.equip,PD).filter(i=>i.m==='perf'):[]}
+function seriesPerf(){
+ const o={};
+ for(const i of perfInds()){const k=i.label.toLowerCase().replace(/\s+/g,' ');o[k]??={n:i.label,p:[],unit:i.unit,better:i.better}}
+ for(const m of measures())if(m.m==='perf'&&num(m.v)>0){group(o,m.label,{d:m.date,v:num(m.v),id:m.id});const g=o[String(m.label).trim().toLowerCase().replace(/\s+/g,' ')];if(g&&!g.unit)g.unit=m.unit||''}
+ return o;
+}
+const UNIT={reps:'',s:' s',rounds:' rounds',cm:' cm',m:' m',min:' min'};
 function nice(x){const p=10**Math.floor(Math.log10(x)),f=x/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 const svgEsc=esc;
 function draw(box,pts,o){
@@ -331,6 +340,15 @@ function renderProgress(){
  const mo=seriesMax();selEx=pickSel('selEx',mo,selEx);
  metric('pMax',mo[selEx]?.p||[],{color:lc,fmt:fmtKg,tick:v=>fmtNum(v),minSpan:5,better:'up',aria:'Évolution de la charge max',
   empty:'Pas encore de charge. Elles viennent de tes séances de muscu (exercice + kg) ou d\'un record ajouté avec « + Record ».'});
+  // tests physiques
+ const po=seriesPerf();selPerf=pickSel('selPerf',po,selPerf);const pg=po[selPerf];
+ metric('pPerf',pg?.p||[],{color:tc,fmt:v=>fmtNum(v)+(UNIT[pg?.unit]??''),tick:v=>fmtNum(v),minSpan:5,better:pg?.better||'up',aria:'Évolution du test',
+  empty:'Pas encore de valeur. Fais le test (au même moment de la semaine, bien échauffé) et note le résultat avec « + Test ».'});
+ // cartes selon le sport du programme en cours (sans programme : tout reste affiché)
+ {const c=currentProgram(),ind=c?PE.indicators(c.sport,c.poste,c.equip,PD):null,has=m=>!ind||ind.some(i=>i.m===m);
+  // une carte qui a déjà des valeurs reste visible
+  $('cPoids').hidden=!has('poids')&&!seriesPoids().length;$('cTest').hidden=!has('test')&&!Object.keys(so).length;$('cMax').hidden=!has('max')&&!Object.keys(mo).length;
+  $('cPerf').hidden=ind?!has('perf'):!Object.keys(po).length}
  // régularité
  const wc=weekCounts(),cur=monday(new Date()),ks=Object.keys(wc).sort();
  let start=period?monday(addD(new Date(),-period)):(ks.length?parse(ks[0]):cur);
@@ -395,12 +413,12 @@ function renderEvents(){
 
 /* ---------- formulaires mesure / échéance ---------- */
 let medit=null,eedit=null;
-const M_LBL={poids:['','Poids (kg)','72,5','decimal'],test:['Test (ex. 5 km, 3 km)','Temps (mm:ss ou h:mm:ss)','24:30','numeric'],max:['Exercice','Charge (kg)','80','decimal']};
+const M_LBL={poids:['','Poids (kg)','72,5','decimal'],test:['Test (ex. 5 km, 3 km)','Temps (mm:ss ou h:mm:ss)','24:30','numeric'],max:['Exercice','Charge (kg)','80','decimal'],perf:['Test (ex. Pompes en 1 min)','Résultat (nombre)','30','decimal']};
 function syncM(){
  const k=$('mKind').value,c=M_LBL[k];
  $('lmLabel').hidden=k==='poids';$('lmLabel').firstChild.textContent=c[0];$('lmVal').firstChild.textContent=c[1];
  $('mVal').placeholder=c[2];$('mVal').inputMode=c[3];$('mLabel').required=k!=='poids';
- const names=k==='test'?Object.values(seriesTest()).map(x=>x.n):k==='max'?Object.values(seriesMax()).map(x=>x.n):[];
+ const names=k==='test'?Object.values(seriesTest()).map(x=>x.n):k==='max'?Object.values(seriesMax()).map(x=>x.n):k==='perf'?Object.values(seriesPerf()).map(x=>x.n):[];
  if(k==='max')for(const n of['Squat','Développé couché','Soulevé de terre','Tractions lestées','Développé militaire'])if(!names.some(x=>x.toLowerCase()===n.toLowerCase()))names.push(n);
  $('mList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
 }
@@ -409,7 +427,7 @@ function openM(m,kind){
  $('mTitle').textContent=medit?'Modifier la mesure':'Nouvelle mesure';
  $('mKind').value=m.m;$('mDate').value=m.date||today();
  const so=seriesTest(),mo=seriesMax();
- $('mLabel').value=m.label??(m.m==='test'?(so[selTest]?.n||'5 km'):m.m==='max'?(mo[selEx]?.n||''):'');
+ $('mLabel').value=m.label??(m.m==='test'?(so[selTest]?.n||'5 km'):m.m==='max'?(mo[selEx]?.n||''):m.m==='perf'?(seriesPerf()[selPerf]?.n||''):'');
  $('mVal').value=m.m==='test'?(m.raw||(m.v?fmtT(m.v):'')):(m.v!=null?String(m.v).replace('.',','):'');
  $('mDel').hidden=!medit;syncM();$('mdlg').showModal();
 }
@@ -422,6 +440,7 @@ $('mfrm').addEventListener('submit',e=>{
  if(!$('mDate').value)return;
  const label=k==='poids'?'':$('mLabel').value.trim();
  const it={id:medit||uid(),kind:'measure',m:k,date:$('mDate').value,v,label,raw:k==='test'?raw:'',ts:items[medit]?.ts||Date.now()};
+ if(k==='perf'){const g=seriesPerf()[label.toLowerCase().replace(/\s+/g,' ')];it.unit=g?.unit||'';selPerf=label.toLowerCase().replace(/\s+/g,' ')}
  if(k==='test')selTest=label.toLowerCase().replace(/\s+/g,' ');if(k==='max')selEx=label.toLowerCase().replace(/\s+/g,' ');
  $('mdlg').close();medit=null;put(it);
 });
@@ -450,6 +469,7 @@ for(const[bid,dlg,get]of[['mDel','mdlg',()=>medit],['eDel','edlg',()=>eedit]]){
 }
 $('selTest').onchange=()=>{selTest=$('selTest').value;renderProgress()};
 $('selEx').onchange=()=>{selEx=$('selEx').value;renderProgress()};
+$('selPerf').onchange=()=>{selPerf=$('selPerf').value;renderProgress()};
 let rzT,rzW=0;const rzF=()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(tab==='progres')renderProgress()},120)};addEventListener('resize',rzF);try{new ResizeObserver(()=>{const w=$('v-progres').clientWidth;if(w&&w!==rzW){rzW=w;rzF()}}).observe($('v-progres'))}catch(e){}
 
 /* ---------- nutrition ---------- */
@@ -939,88 +959,155 @@ document.addEventListener('click',e=>{
 
 
 /* ---------- programmes ---------- */
-/* Pour ajouter un programme (ex. avec matériel en janvier) : ajouter un objet à PROGS. */
-const PROGS=[
- {id:'pdc-2612',name:'Poids du corps',from:'2026-12-19',to:'2026-12-30',
-  desc:'25 à 30 min par jour, sans matériel, en attendant le matériel de janvier.',
-  blocks:{
-   haut:{n:'Haut du corps',type:'muscu',dur:30,rest:'4 tours · 60 s de repos entre les tours',
-    ex:[{n:'Pompes',s:'4',r:'10-15',d:'Plus dur : pieds sur une chaise'},{n:'Dips entre deux chaises',s:'4',r:'10'},{n:'Pompes diamant (ou à genoux)',s:'4',r:'12'},{n:'Gainage',s:'4',r:'40 s'}]},
-   bas:{n:'Bas du corps',type:'muscu',dur:30,rest:'4 tours · 60 s de repos entre les tours',
-    ex:[{n:'Squats',s:'4',r:'20'},{n:'Fentes',s:'4',r:'12 / jambe'},{n:'Squats sautés',s:'4',r:'15'},{n:'Pont fessier sur une jambe',s:'4',r:'12 / jambe'},{n:'Chaise contre le mur',s:'4',r:'45 s'}]},
-   cardio:{n:'Savate / cardio',type:'savate',dur:25,rounds:6,roundMin:2,theme:'Shadow savate, burpees, montées de genoux, jeu de jambes',rest:'6 rounds de 2 min · 1 min de repos',
-    ex:[{n:'Shadow savate',r:'2 min'},{n:'Burpees',r:'2 min'},{n:'Montées de genoux',r:'2 min'},{n:'Jeu de jambes',r:'2 min'},{n:'Shadow savate',r:'2 min'},{n:'Burpees ou montées de genoux',r:'2 min'}]},
-   mob:{n:'Mobilité',type:'mobilite',dur:20,rest:'20 min tranquille',
-    ex:[{n:'Mobilité hanches, épaules, chevilles',r:'8 min'},{n:'Étirements jambes (ischios, quadriceps, mollets)',r:'6 min'},{n:'Étirements haut du corps et dos',r:'6 min'}]}},
-  prog:'Chaque séance, ajoute 1 à 2 répétitions, ou ralentis la descente sur 3 secondes.'}
-];
-const pgSess=p=>sessions().filter(x=>x.prog===p.id);
-const pgBlkOf=(p,x)=>x.blk||Object.keys(p.blocks).find(k=>(x.note||'').includes(p.blocks[k].n+'.'));
-function pgCurrent(){const t=today();return PROGS.find(p=>p.from<=t&&t<=p.to)||PROGS.filter(p=>p.from>t).sort((a,b)=>a.from.localeCompare(b.from))[0]||PROGS[PROGS.length-1]}
-function pgTpl(p,id,date,status){const b=p.blocks[id];
- return{kind:'session',status,date,type:b.type,sub:'',dur:b.dur,int:'',form:'',rounds:b.rounds||'',roundMin:b.roundMin||'',theme:b.theme||'',
-  ex:b.type==='muscu'?b.ex.map(e=>({n:e.n,s:e.s||'',r:e.r||'',kg:''})):[],dist:'',time:'',note:`${p.name} · ${b.n}. ${b.rest}.`}}
-let pgTag=null;
-async function pgUnplan(p){
- const ids=pgSess(p).filter(x=>x.status!=='done').map(x=>x.id);
- const old=ids.map(id=>items[id]);for(const id of ids)delete items[id];render();
- toast(`${ids.length} séance${ids.length>1?'s':''} prévue${ids.length>1?'s':''} retirée${ids.length>1?'s':''}`,async()=>{for(const o of old)items[o.id]=o;render();if(mode==='db'){try{await Promise.all(old.map(o=>db.doc(col+'/'+o.id).set(o)))}catch(e){toastErr()}}else lsSave()});
- if(mode==='db'){try{await Promise.all(ids.map(id=>db.doc(col+'/'+id).delete()))}catch(e){toastErr()}}else lsSave();
+/* Catalogue : js/programmes-data.js ; moteur (cycles, dosage, placement) : js/programmes.js.
+   Le choix de l'utilisateur est un doc kind 'program' ; un seul en cours (sans `ended`). */
+const PD=window.carnetProgData,PE=window.carnetProg;
+const programs=()=>Object.values(items).filter(x=>x.kind==='program');
+const currentProgram=()=>programs().filter(p=>!p.ended).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
+const pgSport=id=>PD.SPORTS.find(s=>s.id===id);
+const pgPoste=(sp,id)=>sp?.postes.find(p=>p.id===id)||sp?.postes[0];
+const DL=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+let wiz=null,pgWeek=null,pgRep=null,pgAddOpen=false,pgTag=null;const pgOpen=new Set();
+document.addEventListener('toggle',e=>{const k=e.target?.dataset?.pgk;if(k){if(e.target.open)pgOpen.add(k);else pgOpen.delete(k)}},true);
+function pgPhase(){const ev=focusEvent();const ph=ev?phase(ev):null;return ph==='aff'||ph==='jour'?'aff':ph==='recup'?'recup':null}
+function fmtDose(e){const u=e.unit;
+ if(u==='min')return `${e.r} min`;if(u==='rounds')return `${e.r} rounds de 2 min`;if(u==='m')return `${e.r} m`;
+ return `${e.s} × ${e.r}${u==='s'?' s':''}`}
+function pgSessTpl(cur,s,date,status,week){
+ const b={kind:'session',status,date,type:s.type,sub:'',dur:s.dur,int:'',form:'',rounds:'',roundMin:'',theme:'',ex:[],dist:'',time:'',note:''};
+ if(s.club){b.note=s.n+'.';return b}
+ const rd=s.ex.find(e=>e.unit==='rounds');
+ if(s.type==='savate'&&rd){b.rounds=rd.r;b.roundMin=2;b.theme=s.ex.map(e=>e.exo.n).join(', ')}
+ if(s.type==='course')b.sub=s.ex.some(e=>e.exo.role==='fractionne')?'Fractionné':s.ex.some(e=>e.exo.role==='sortie-longue')?'Sortie longue':'Footing';
+ if(s.type==='muscu')b.ex=s.ex.map(e=>({n:e.exo.n,s:String(e.s),r:e.unit==='reps'?String(e.r):`${e.r} ${e.unit}`,kg:''}));
+ b.note=`${s.n} · semaine ${week} sur 4.`+(s.type!=='muscu'?' '+s.ex.map(e=>`${e.exo.n} : ${fmtDose(e)}`).join(' ; ')+'.':'');
+ return b}
+function exRows(s,edit){return `<ul class="pg-ex">${s.ex.map(e=>`<li><span>${esc(e.exo.n)}<small>${esc(e.exo.cons)}</small>${edit?`<button type="button" class="pg-rep" data-wz="rep" data-v="${esc(e.slotKey)}">Remplacer</button>`:''}</span><b>${esc(fmtDose(e))}</b></li>`
+  +(edit&&pgRep===e.slotKey?`<li class="pg-alt"><div class="chips">${(()=>{const al=PE.alternatives(e.exo.id,wiz.d.equip,PD);return al.length?al.map(a=>`<button type="button" class="gchip" data-wz="swap" data-v="${esc(e.slotKey)}|${esc(a.id)}">${esc(a.n)}</button>`).join(''):'<span class="note">Pas d\'autre exercice équivalent avec ce matériel.</span>'})()}</div></li>`:'')).join('')}</ul>`}
+
+/* parcours de choix */
+function wzStart(from,step){wiz={step:step||'sport',edit:step==='prop'&&from?from.id:null,d:{perWeek:4,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg',...(from?JSON.parse(JSON.stringify(from)):{})}};
+ if(!step){delete wiz.d.ended;wiz.d.swaps={};wiz.d.removed=[];wiz.d.added=[];wiz.d.dur={}}
+ pgRep=null;pgAddOpen=false;renderProg();scrollTo(0,0)}
+const WZ=['sport','poste','equip','level','week','prop'];
+function wzNext(){let i=WZ.indexOf(wiz.step)+1;if(WZ[i]==='poste'&&pgSport(wiz.d.sport).postes.length<2){wiz.d.poste=pgSport(wiz.d.sport).postes[0].id;i++}wiz.step=WZ[i];renderProg();scrollTo(0,0)}
+function wzBack(){if(wiz.edit||wiz.step==='sport'){wiz=null;renderProg();return}let i=WZ.indexOf(wiz.step)-1;if(WZ[i]==='poste'&&pgSport(wiz.d.sport).postes.length<2)i--;wiz.step=WZ[i];renderProg();scrollTo(0,0)}
+async function wzLaunch(){
+ const d=wiz.d,cur=currentProgram(),t=today();
+ if(wiz.edit){const base=items[wiz.edit];if(base){await put({...base,swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur});toast('Programme ajusté')}wiz=null;renderProg();return}
+ if(cur)await put({...cur,ended:t});
+ const sp=pgSport(d.sport);
+ await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:d.sport,poste:d.poste,equip:d.equip,level:d.level,perWeek:d.perWeek,
+  clubDays:sp.club?d.clubDays:[],matchDay:null,start:t,swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur,ts:Date.now()});
+ wiz=null;renderProg();scrollTo(0,0);toast('Programme lancé, bonne séance !')}
+function wzAct(a,v){
+ const d=wiz?.d;if(!d)return;
+ if(a==='back')return wzBack();
+ if(a==='cancel'){wiz=null;renderProg();return}
+ const reset=()=>{d.swaps={};d.removed=[];d.added=[];d.dur={}};
+ if(a==='sport'){if(d.sport!==v){d.poste=null;d.clubDays=[];reset()}d.sport=v;return wzNext()}
+ if(a==='poste'){if(d.poste!==v)reset();d.poste=v;return wzNext()}
+ if(a==='equip'){if(d.equip!==+v)d.swaps={};d.equip=+v;return wzNext()}
+ if(a==='level'){d.level=v;return wzNext()}
+ if(a==='pw'){d.perWeek=+v;d.removed=[];d.added=[]}
+ if(a==='club'){const n=+v,i=d.clubDays.indexOf(n);if(i>=0)d.clubDays.splice(i,1);else d.clubDays.push(n);d.clubDays.sort((x,y)=>x-y)}
+ if(a==='next')return wzNext();
+ if(a==='rep')pgRep=pgRep===v?null:v;
+ if(a==='swap'){const[k,id]=v.split('|');d.swaps[k]=id;pgRep=null}
+ if(a==='rm'){const i=d.added.lastIndexOf(v);if(i>=0)d.added.splice(i,1);else d.removed.push(v)}
+ if(a==='addopen')pgAddOpen=!pgAddOpen;
+ if(a==='add'){const i=d.removed.indexOf(v);if(i>=0)d.removed.splice(i,1);else d.added.push(v);pgAddOpen=false}
+ if(a==='launch')return wzLaunch();
+ renderProg()}
+function wzTiles(list,a,sel){return `<div class="pg-tiles">${list.map(x=>`<button type="button" class="rpick" data-wz="${a}" data-v="${esc(x.id)}" aria-pressed="${sel===x.id}">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</button>`).join('')}</div>`}
+function renderWizard(){
+ const d=wiz.d,sp=pgSport(d.sport),po=pgPoste(sp,d.poste);
+ const head=(k,t,n)=>`<div class="pcard"><div class="pg-k">${esc(k)}</div><div class="pg-t">${esc(t)}</div>${n?`<div class="note" style="font-size:0.8824rem">${esc(n)}</div>`:''}</div>`;
+ const back=`<div class="pg-acts"><button type="button" data-wz="back">${wiz.edit||wiz.step==='sport'?'Annuler':'Retour'}</button></div>`;
+ let h='';
+ if(wiz.step==='sport')h=head('Nouveau programme','Quel est ton sport principal ?','L\'appli ajoute la préparation physique qui va avec.')+wzTiles(PD.SPORTS,'sport',d.sport)+(currentProgram()?back:'');
+ else if(wiz.step==='poste')h=head(sp.n,sp.id==='course'?'Quelle distance ?':sp.id==='muscu'?'Quel objectif ?':'Quel poste ?')+wzTiles(sp.postes,'poste',d.poste)+back;
+ else if(wiz.step==='equip')h=head(sp.n,'Quel matériel as-tu ?','Les exercices s\'adaptent : sans matériel, rien qui demande une salle.')+wzTiles(PD.EQUIP,'equip',d.equip)+back;
+ else if(wiz.step==='level')h=head(sp.n,'Quel est ton niveau ?','Il règle le volume des séances.')+wzTiles(PD.LEVELS,'level',d.level)+back;
+ else if(wiz.step==='week'){
+  h=head(sp.n,'Ta semaine')+`<div class="pcard"><h3 class="pg-q">Combien de séances par semaine${sp.club?', club compris':''} ?</h3>
+   <div class="seg" role="group" aria-label="Séances par semaine">${[2,3,4,5,6].map(n=>`<button type="button" data-wz="pw" data-v="${n}" aria-pressed="${d.perWeek===n}">${n}</button>`).join('')}</div>
+   ${sp.club?`<h3 class="pg-q">Tes jours d'entraînement au club</h3><div class="chips">${DL.map((l,i)=>`<button type="button" class="gchip" data-wz="club" data-cd="${i}" aria-pressed="${d.clubDays.includes(i)}">${l}</button>`).join('')}</div>
+   <p class="note" style="margin:4px 0 0">La préparation physique se place les autres jours.${d.clubDays.length>=d.perWeek?' Tu as au moins autant de jours de club que de séances : il restera 1 séance de prépa.':''}</p>`:''}
+   <div class="pg-acts"><button type="button" data-wz="back">Retour</button><button type="button" class="go" data-wz="next">Voir le programme</button></div></div>`;
+ }else{
+  const w=PE.buildWeek({...d,clubDays:sp.club?d.clubDays:[],start:today()},PD,today());
+  const keys=[...new Set(po.sessions)];
+  h=head(wiz.edit?'Ajuster le programme':'Programme proposé',`${sp.n}${sp.postes.length>1?' · '+po.n:''}`,
+   `${PD.EQUIP.find(x=>x.id===d.equip).n} · ${PD.LEVELS.find(x=>x.id===d.level).n} · ${w.sessions.length} séance${w.sessions.length>1?'s':''} par semaine · cycles de 4 semaines (3 qui montent, 1 plus légère).`)
+   +w.sessions.map(s=>s.club?`<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-hd"><h3>${esc(DL[s.day])} · ${esc(s.n)}</h3></div><div class="note">Tu le notes simplement après l'entraînement.</div></div>`
+    :`<details class="pcard pg-blk" data-pgk="w${s.day}-${esc(s.key)}"${pgOpen.has(`w${s.day}-${s.key}`)?' open':''} style="--c:${T[s.type].c}"><summary><h3>${esc(DL[s.day])} · ${esc(s.n)}</h3><span class="note">${s.dur} min</span></summary>${exRows(s,true)}
+     <div class="pg-acts"><label class="pg-dur">Durée <select data-wzdur="${esc(s.key)}">${[20,25,30,35,40,45,50,60,75,90].concat(s.dur).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===s.dur?' selected':''}>${v} min</option>`).join('')}</select></label>
+     <button type="button" data-wz="rm" data-v="${esc(s.key)}">Retirer</button></div></details>`).join('')
+   +`<div class="pg-acts"><button type="button" data-wz="addopen">Ajouter une séance</button></div>`
+   +(pgAddOpen?`<div class="pcard"><div class="chips">${keys.map(k=>`<button type="button" class="gchip" data-wz="add" data-v="${esc(k)}">${esc(PD.SESSIONS[k].n)}</button>`).join('')}</div></div>`:'')
+   +`<div class="pg-acts"><button type="button" data-wz="back">${wiz.edit?'Annuler':'Retour'}</button><button type="button" class="go" data-wz="launch">${wiz.edit?'Enregistrer':'Lancer ce programme'}</button></div>`;
+ }
+ $('pgHead').innerHTML=h;$('pgBody').innerHTML='';
 }
-function pgAct(a,pid,id){
- const p=PROGS.find(x=>x.id===pid);if(!p)return;
- if(a==='unplan')return pgUnplan(p);
- if(a==='show'){pgSel=pid;renderProg();scrollTo(0,0);return}
- const b=p.blocks[id];if(!b)return;
- if(a==='timer'){tOpen({r:b.rounds||6,w:(b.roundMin||2)*60,p:60,t:b.type});return}
- if(a==='do'){const pl=pgSess(p).find(x=>x.status!=='done'&&x.date===today()&&pgBlkOf(p,x)===id);
+document.addEventListener('change',e=>{const s=e.target.closest('[data-wzdur]');if(s&&wiz){wiz.d.dur[s.dataset.wzdur]=+s.value;renderProg()}});
+
+/* programme en cours */
+function pgWeekState(cur){
+ const ph=pgPhase(),w=PE.buildWeek({...cur,phase:ph},PD,today()),mon=monday(new Date()),from=ymd(mon),to=ymd(addD(mon,6));
+ const dn=done().filter(x=>x.prog===cur.id&&x.date>=from&&x.date<=to),used=new Set();
+ for(const s of w.sessions){s.date=ymd(addD(mon,s.day));const m=dn.find(x=>!used.has(x.id)&&x.blk===s.key);if(m){used.add(m.id);s.doneId=m.id}}
+ return w}
+function pgAct(a,pid,d){
+ const cur=currentProgram();
+ if(a==='new')return wzStart(cur);
+ if(a==='adjust')return cur&&wzStart(cur,'prop');
+ if(!cur||!pgWeek)return;const s=pgWeek.sessions[+d];if(!s)return;
+ if(a==='do'){if(s.doneId){const x=items[s.doneId];if(x)openForm(x,false);return}
+  const pl=sessions().find(x=>x.status!=='done'&&x.date===today()&&x.prog===cur.id&&x.blk===s.key);
   if(pl){openForm(pl,true);return}
-  openForm(pgTpl(p,id,today(),'done'),true);pgTag={prog:p.id,blk:id};$('fTitle').textContent=b.n;return}
- if(a==='plan'){openForm(pgTpl(p,id,ymd(addD(new Date(),1)),'planned'));pgTag={prog:p.id,blk:id};$('fTitle').textContent='Prévoir : '+b.n;
+  openForm(pgSessTpl(cur,s,today(),'done',pgWeek.week),true);pgTag={prog:cur.id,blk:s.key};$('fTitle').textContent=s.n;return}
+ if(a==='plan'){openForm(pgSessTpl(cur,s,s.date>today()?s.date:ymd(addD(new Date(),1)),'planned',pgWeek.week));pgTag={prog:cur.id,blk:s.key};$('fTitle').textContent='Prévoir : '+s.n;
   setTimeout(()=>{try{$('fDate').focus()}catch(e){}},50);return}
 }
 $('dlg').addEventListener('close',()=>{pgTag=null});
-let pgSel=null;
-function exList(b){return `<ul class="pg-ex">${b.ex.map(e=>`<li><span>${esc(e.n)}${e.d?`<small>${esc(e.d)}</small>`:''}</span><b>${e.s?esc(e.s)+' × ':''}${esc(e.r)}</b></li>`).join('')}</ul>`}
+const PHN={aff:'Affûtage : volume réduit avant ton échéance.',recup:'Récupération : mobilité seulement cette semaine.'};
 function renderProg(){
- const p=(pgSel&&PROGS.find(x=>x.id===pgSel))||pgCurrent();if(!p)return;
- const t=today(),all=pgSess(p),dn=all.filter(x=>x.status==='done'),pl=all.filter(x=>x.status!=='done');
- const nDays=Math.round((parse(p.to)-parse(p.from))/864e5)+1,dayN=t<p.from?0:t>p.to?nDays:Math.round((parse(t)-parse(p.from))/864e5)+1;
- const per=`du ${dShort(p.from)} au ${dShort(p.to)}`;
- const state=t<p.from?`Commence ${parse(p.from).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}`:t>p.to?'Programme terminé':`Jour ${dayN} sur ${nDays}`;
- const ids=Object.keys(p.blocks),st={};
- for(const id of ids){const l=dn.filter(x=>pgBlkOf(p,x)===id).sort((a,b)=>b.date.localeCompare(a.date));st[id]={n:l.length,last:l[0]?.date||'',next:pl.filter(x=>pgBlkOf(p,x)===id&&x.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0]?.date||''}}
- const sug=t>p.to?'':[...ids].sort((a,b)=>(st[a].last||'').localeCompare(st[b].last||'')||ids.indexOf(a)-ids.indexOf(b))[0];
- const doneToday=dn.some(x=>x.date===t);
- $('pgTag')?.remove();
- $('pgHead').innerHTML=`<div class="pcard"><div class="pg-k">${t>=p.from&&t<=p.to?'Programme en cours':t<p.from?'Programme à venir':'Programme passé'} · ${esc(per)}</div>
-  <div class="pg-t">${esc(p.name)}</div><div class="note" style="font-size:0.8824rem">${esc(p.desc)} Choisis la séance que tu veux, le jour que tu veux.</div>
-  <div class="pg-bar" role="progressbar" aria-label="Avancement du programme" aria-valuemin="0" aria-valuemax="${nDays}" aria-valuenow="${dayN}"><i style="width:${dayN/nDays*100}%"></i></div>
-  <div class="note">${esc(state)} · ${dn.length} séance${dn.length>1?'s':''} faite${dn.length>1?'s':''}${doneToday?" · aujourd'hui c'est fait ✓":''}</div>
-  ${pl.length?`<div class="pg-acts"><button type="button" data-pg="unplan" data-pid="${p.id}">${pl.length>1?`Retirer les ${pl.length} séances prévues`:'Retirer la séance prévue'}</button></div>`:''}</div>`;
+ if(!PD||!PE)return;
+ const cur=currentProgram();
+ const showTips=!wiz&&!!cur;$('pgTipsH').hidden=$('pgTips').hidden=!showTips;
+ if(cur&&wiz?.auto)wiz=null;
+ if(!cur&&!wiz)wiz={auto:true,step:'sport',edit:null,d:{perWeek:4,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg'}};
+ if(wiz){pgWeek=null;$('pgToday').innerHTML='';$('todayProg').innerHTML='';renderWizard();return}
+ const sp=pgSport(cur.sport),po=pgPoste(sp,cur.poste),t=today();
+ const w=pgWeek=pgWeekState(cur),nDone=w.sessions.filter(s=>s.doneId).length,n=w.sessions.length;
+ // les jours sont indicatifs : la suggestion est la séance du jour, sinon la première pas encore faite
+ const tdI=w.sessions.findIndex(s=>s.date===t&&!s.doneId),sugI=tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club);
+ $('pgHead').innerHTML=`<div class="pcard"><div class="pg-k">Programme en cours · ${esc(sp?.n||'')}${sp&&sp.postes.length>1?' · '+esc(po.n):''}</div>
+  <div class="pg-t">Cycle ${w.cycle+1} · semaine ${w.week} sur 4</div>
+  <div class="note" style="font-size:0.8824rem">${esc(PD.EQUIP.find(x=>x.id===cur.equip)?.n||'')} · ${esc(PD.LEVELS.find(x=>x.id===cur.level)?.n||'')}${w.week===4?' · semaine plus légère pour récupérer':''}</div>
+  ${w.phase?`<p class="pg-ph">${esc(PHN[w.phase])}</p>`:''}
+  <div class="pg-bar" role="progressbar" aria-label="Séances faites cette semaine" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${nDone}"><i style="width:${n?nDone/n*100:0}%"></i></div>
+  <div class="note">${nDone} sur ${n} faite${n>1?'s':''} cette semaine</div>
+  <div class="pg-days">${DN.map((l,i)=>{const ss=w.sessions.filter(s=>s.day===i),k=ymd(addD(monday(new Date()),i));return `<span class="${ss.length&&ss.every(s=>s.doneId)?'ok':''}${k===t?' td':''}" style="--c:${ss[0]?T[ss[0].type].c:'transparent'}">${l}<b>${ss.length?(ss.every(s=>s.doneId)?'✓':'•'):'–'}</b></span>`}).join('')}</div></div>`;
+ $('pgBody').innerHTML=`<h2 class="nsec">Cette semaine</h2>`+w.sessions.map((s,i)=>{const fd=parse(s.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'});
+  return `<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-hd"><h3>${esc(s.n)}</h3>${s.doneId?'<span class="pg-sug">Faite ✓</span>':i===sugI?'<span class="pg-sug">À faire</span>':''}</div>
+   <div class="note" style="margin-top:2px">${esc(fd)} · environ ${s.dur} min</div>
+   ${s.club?'':`<details data-pgk="c${i}"${pgOpen.has('c'+i)?' open':''}><summary>Voir les exercices</summary>${exRows(s,false)}</details>`}
+   <div class="pg-acts">${s.doneId?`<button type="button" data-pg="do" data-d="${i}">Voir la séance</button>`:`<button type="button" class="go" data-pg="do" data-d="${i}">${s.club?'Je l\'ai fait':'Je la fais'}</button>${s.club?'':`<button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`}`}</div></div>`}).join('')
+  +`<div class="pg-acts"><button type="button" data-pg="adjust">Ajuster ce programme</button><button type="button" data-pg="new">Changer de programme</button></div>`;
+ const td=tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club&&s.date<=t);
  $('pgToday').innerHTML='';
- const fd=k=>parse(k).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
- $('pgBlocks').innerHTML=ids.map(id=>{const b=p.blocks[id],x=st[id];
-  const info=[x.n?`faite ${x.n} fois`:'pas encore faite',x.last?`dernière : ${fd(x.last)}`:'',x.next?`prévue ${fd(x.next)}`:''].filter(Boolean).join(' · ');
-  return `<div class="pcard pg-blk" style="--c:${T[b.type].c}"><div class="pg-hd"><h3>${esc(b.n)}</h3>${id===sug&&!doneToday?'<span class="pg-sug">Suggestion</span>':''}</div>
-   <div class="note" style="margin-top:2px;font-size:0.8824rem">${esc(b.rest)} · environ ${b.dur} min</div><div class="note" style="margin-top:2px">${esc(info)}</div>
-   <details><summary>Voir les exercices</summary>${exList(b)}</details>
-   <div class="pg-acts"><button type="button" class="go" data-pg="do" data-pid="${p.id}" data-d="${id}">Je la fais</button><button type="button" data-pg="plan" data-pid="${p.id}" data-d="${id}">Prévoir un jour</button>${b.rounds?`<button type="button" data-pg="timer" data-pid="${p.id}" data-d="${id}" aria-label="Minuteur ${b.rounds} rounds de ${b.roundMin} minutes">⏱ ${b.rounds} × ${b.roundMin} min</button>`:''}</div></div>`}).join('')
-  +`<p class="note" style="margin:4px 2px 0"><b>Pour progresser :</b> ${esc(p.prog)} Pour équilibrer, alterne haut du corps, bas du corps, savate et mobilité sur la semaine.</p>`;
- const others=PROGS.filter(x=>x.id!==p.id);
- $('pgOther').innerHTML=(others.length?`<h2 class="nsec">Autres programmes</h2>`+others.map(x=>`<button type="button" class="card" data-pg="show" data-pid="${x.id}"><div class="t"><span>${esc(x.name)}</span><span class="note">${esc(dShort(x.from))} – ${esc(dShort(x.to))}</span></div><div class="m">${esc(x.desc)}</div></button>`).join(''):'')
-  +`<p class="note" style="margin:12px 2px 0">Début janvier, un programme avec ton matériel viendra s'ajouter ici.</p>`;
- $('pgTips').className='pcard pg-tips';
- $('pgTips').innerHTML=`<h4>Une semaine type</h4><p>3 séances de muscu en full body, 2 de cardio ou de savate et 1 à 2 de mobilité. 20 à 30 min par jour suffisent si tu es régulier.</p>
-  <h4>Intensité</h4><p>Des séances courtes mais exigeantes : charges lourdes, circuits ou fractionné (rounds de savate, sprints).</p>
-  <h4>Progression</h4><p>Chaque semaine, ajoute un peu de charge, de répétitions ou de rythme. Note tes séances pour le voir.</p>
-  <h4>Nutrition</h4><p>Elle décide si tu perds du gras ou prends du muscle. Vise 1,6 à 2 g de protéines par kg de poids et règle les calories selon ton objectif.</p>
-  <h4>Sommeil</h4><p>7 à 9 h par nuit, sinon tu récupères mal.</p>
-  <h4>Ce que tu peux attendre</h4><p>De premiers changements visibles en 6 à 8 semaines, un vrai changement en 3 à 6 mois.</p>`;
+ $('todayProg').innerHTML=td>=0?`<button type="button" class="card pg-tl" data-pg="do" data-d="${td}"><div class="t"><span>${w.sessions[td].date===t?'Séance prévue aujourd\'hui':'Séance à rattraper'} : ${esc(w.sessions[td].n)}</span><span class="note">${w.sessions[td].dur} min ›</span></div></button>`:'';
+ $('pgTips').innerHTML=`<h4>Régularité</h4><p>Mieux vaut des séances un peu plus courtes que des séances sautées. Si tu rates un jour, fais la séance le lendemain.</p>
+  <h4>Progression</h4><p>Les répétitions et durées montent sur 3 semaines, la 4e est plus légère pour récupérer. Le cycle suivant repart un cran au-dessus. Avec des charges, ajoute un peu de poids dès que toutes les séries passent.</p>
+  <h4>Échéance</h4><p>Ajoute ton combat ou ta course dans Échéances : le programme passe tout seul en affûtage puis en récupération.</p>
+  <h4>Sommeil et nutrition</h4><p>7 à 9 h de sommeil et assez de protéines (voir Nutrition), sinon tu récupères mal.</p>`;
 }
 /* ---------- événements ---------- */
 document.addEventListener('click',e=>{
  const pa=e.target.closest('[data-pg]');if(pa){pgAct(pa.dataset.pg,pa.dataset.pid,pa.dataset.d);return}
+ const wz=e.target.closest('[data-wz]');if(wz){wzAct(wz.dataset.wz,wz.dataset.v??wz.dataset.cd);return}
  const o=e.target.closest('[data-open]');if(o){const s=items[o.dataset.open];if(s)openForm(s,s.status!=='done');return}
  const a=e.target.closest('[data-add]');if(a){openForm({date:a.dataset.add});return}
  const ev=e.target.closest('[data-ev]');if(ev){const x=items[ev.dataset.ev];if(x)openE(x);return}

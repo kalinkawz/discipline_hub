@@ -67,7 +67,7 @@ nav .wrap{display:flex;gap:2px;padding:0;max-width:520px}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:10px;background:none;color:var(--mute);font-size:0.6471rem;font-weight:600;padding:0 2px;letter-spacing:-.01em}
 nav button svg.i{width:24px;height:24px}
 nav button[aria-selected=true]{color:var(--tx)}
-main{padding:0 0 calc(96px + env(safe-area-inset-bottom))}
+main.wrap{padding:0 16px calc(96px + env(safe-area-inset-bottom))}
 /* semaine */
 .bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .bar h2{font-size:1.1176rem;flex:1;white-space:nowrap}
@@ -415,7 +415,7 @@ nav{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding
 nav .wrap{padding:0;max-width:520px;gap:4px}
 nav button{min-height:54px;border-radius:20px;font-size:0.6471rem;font-weight:800;color:var(--mute)}
 nav button[aria-selected=true]{color:var(--blue);background:var(--bluet)}
-main{padding:4px 0 calc(110px + env(safe-area-inset-bottom))}
+main.wrap{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 .suivi-seg{margin:0 0 14px}
 /* cartes */
@@ -474,7 +474,7 @@ main{padding:4px 0 calc(110px + env(safe-area-inset-bottom))}
  nav{border-radius:0;bottom:0;left:0;right:auto;top:0;padding:calc(20px + env(safe-area-inset-top)) 12px 16px;background:var(--card);box-shadow:inset -1px 0 0 var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
  nav button{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 12px;border-radius:14px;min-height:44px;font-size:0.9412rem;color:var(--ink)}
  nav button[aria-selected=true]{background:var(--bluet);color:var(--blue)}
- main{padding-bottom:48px}
+ main.wrap{padding-bottom:48px}
  .toast{bottom:24px}
  .nb h1{font-size:1.75rem}
 }
@@ -563,3 +563,9 @@ label,legend{font-weight:800}
 dialog#gsdlg{inset:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;border-radius:0;animation:none}
 dialog#gsdlg::backdrop{background:var(--bg)}
 dialog#gsdlg[open]{animation:none}
+/* séance du jour : version courte (faite ou rien de prévu) */
+.hero-s{padding:14px 16px}
+.hero-s h2{font-size:1.25rem}
+.hero-s p{margin-bottom:10px}
+.hero-s:not(:has(.btn)) p{margin-bottom:0}
+.btn.btn2{background:var(--card);color:var(--blue);box-shadow:0 3px 0 var(--line);min-height:48px;font-size:1rem}

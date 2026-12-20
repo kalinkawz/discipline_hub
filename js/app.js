@@ -142,7 +142,7 @@ function render(){
  $('hWeekT').textContent=`Ma semaine · ${cw} sur ${goal}`;
  $('hMsg').innerHTML=cw>=goal?`<b>${cw>goal?'Objectif dépassé, bravo.':'Objectif de la semaine atteint.'}</b> ${n?`Série : ${n} semaine${n>1?'s':''} d'affilée.`:''}`
   :`<b>Encore ${goal-cw} séance${goal-cw>1?'s':''}</b> pour tenir ${n?`ta ${n+1}e semaine d'affilée`:'la semaine'}.`;
- renderWeek();renderLog();renderStats(n,best,wc);renderEvents();renderProgress();renderFood();renderProg();renderMe();
+ renderWeek();renderLog();renderStats(n,best,wc);renderEvents();renderProgress();renderFood();renderProg();renderToday();renderMe();
  for(const b of document.querySelectorAll('#goalSeg button'))b.setAttribute('aria-pressed',+b.dataset.g===goal);
 }
 let selDay=today();
@@ -150,8 +150,27 @@ const DLW=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 function dayLabel(k){const t=today();if(k===t)return "Aujourd'hui";if(k===ymd(addD(new Date(),1)))return'Demain';if(k===ymd(addD(new Date(),-1)))return'Hier';const d=parse(k);return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())}
 function sessCard(s){
  const t=T[s.type]||TYPES[0],plan=s.status!=='done',det=detail(s).filter(x=>!/^(intensité|forme)/.test(x));
- const canG=plan&&s.date===today()&&(s.ex||[]).some(e=>e.n),canT=!canG&&plan&&['savate','sparring','cardio'].includes(s.type)&&s.date===today();
+ const canG=plan&&s.date===today()&&((s.ex||[]).some(e=>e.n)||s.type==='muscu'),canT=!canG&&plan&&['savate','sparring','cardio'].includes(s.type)&&s.date===today();
  return `<div class="sess${plan?' plan':''}" style="--c:${t.c}"><button type="button" class="sess-m" data-open="${esc(s.id)}">${tic(t)}<span class="sess-t"><b>${esc(t.n)}</b><small>${esc([plan?'Prévue':'Faite ✓',...det].join(' · '))}</small>${s.theme?`<small>${esc(s.theme)}</small>`:''}</span></button>${plan?`<div class="sess-a">${canG?`<button type="button" class="sa1" data-guide="${esc(s.id)}">Commencer</button>`:''}${canT?`<button type="button" class="sa2" data-start="${esc(s.id)}">Commencer</button>`:''}<button type="button" class="${canG?'sa2':'sa1'}" data-open="${esc(s.id)}">C'est fait</button></div>`:''}</div>`;
+}
+// en haut de l'accueil : la séance du jour (prévue à la main, sinon celle du programme)
+function renderToday(){
+ const t=today(),el=$('todayProg'),pl=sessions().filter(x=>x.date===t&&x.status!=='done'&&!x.prog).sort((a,b)=>(a.ts||0)-(b.ts||0))[0];
+ if(pl){const ty=T[pl.type]||TYPES[0],nx=(pl.ex||[]).filter(e=>e.n).length;
+  el.innerHTML=`<div class="hero" style="--c:${ty.c}"><span class="pill">Séance du jour</span><h2>${esc(ty.n)}</h2><p>${esc([pl.dur?pl.dur+' min':'',nx?nx+' exercice'+(nx>1?'s':''):'',pl.theme||''].filter(Boolean).join(' · '))||'Prévue aujourd\'hui'}</p><button type="button" class="btn" data-guide="${esc(pl.id)}">Commencer</button><button type="button" class="lk hero-lk" data-open="${esc(pl.id)}">Je l\'ai déjà faite</button></div>`;return}
+ if(el.innerHTML)return;
+ const dn=done().filter(x=>x.date===t);
+ el.innerHTML=dn.length?`<div class="hero hero-s" style="--c:${(T[dn[0].type]||TYPES[0]).c}"><span class="pill">Séance du jour</span><h2>Faite, bien joué ✓</h2><p>${esc(dn.map(x=>(T[x.type]||TYPES[0]).n).join(' · '))}</p></div>`
+  :`<div class="hero hero-s"><span class="pill">Séance du jour</span><h2>Rien de prévu</h2><p>Jour de repos, ou prévois une séance.</p><button type="button" class="btn btn2" data-add="${t}">Prévoir une séance</button></div>`;
+}
+// séance guidée d'une séance prévue : ses exercices, sinon ceux du programme, sinon ceux de la dernière fois
+function gsGuide(x){
+ if(gsFree(x))return;
+ const cur=currentProgram(),ps=cur&&pgWeek?pgWeek.sessions.find(s=>!s.club&&s.ex?.length&&s.type===x.type):null;
+ if(ps)return gsStart(cur,ps,pgWeek.week);
+ const last=done().filter(s=>s.type===x.type&&(s.ex||[]).some(e=>e.n)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))[0];
+ if(last&&gsFree({...x,ex:last.ex.map(e=>({...e,r:e.r}))}))return;
+ openForm(x,false);toast('Ajoute tes exercices pour lancer la séance guidée');
 }
 function renderWeek(){
  const end=addD(wStart,6),t=today();
@@ -1312,7 +1331,7 @@ $('fCancel').onclick=close;
 $('fDel').onclick=()=>{const b=$('fDel');if(b.dataset.sure){const id=edit;close();drop(id);b.dataset.sure='';b.textContent='Supprimer'}else{b.dataset.sure=1;b.textContent='Confirmer la suppression'}};
 $('dlg').addEventListener('close',()=>{const b=$('fDel');b.dataset.sure='';b.textContent='Supprimer'});
 $('frm').addEventListener('submit',e=>{e.preventDefault();if(!$('fDate').value)return;const s=readForm();const old=edit&&items[edit];s.id=edit||uid();{const pm=s.id.match(/^prog-(.+)-\d{4}-\d\d-\d\d$/);if(pm)s.prog=pm[1];if(old?.prog){s.prog=old.prog;if(old.blk)s.blk=old.blk}if(!old&&pgTag){s.prog=pgTag.prog;s.blk=pgTag.blk}}s.ts=old?.ts||Date.now();close();put(s);toast(old?'Séance mise à jour':s.status==='done'?'Séance enregistrée, bien joué':'Séance prévue')});
-document.addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){selDay=d.dataset.day;renderWeek();return}const gd=e.target.closest('[data-guide]');if(gd){const x=items[gd.dataset.guide];if(x)gsFree(x);return}const st=e.target.closest('[data-start]');if(st){const x=items[st.dataset.start];if(x)tOpen({...(x.rounds>0?{r:+x.rounds}:{}),...(x.roundMin>0?{w:Math.round(x.roundMin*60)}:{}),t:x.type})}});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){selDay=d.dataset.day;renderWeek();return}const gd=e.target.closest('[data-guide]');if(gd){const x=items[gd.dataset.guide];if(x)gsGuide(x);return}const st=e.target.closest('[data-start]');if(st){const x=items[st.dataset.start];if(x)tOpen({...(x.rounds>0?{r:+x.rounds}:{}),...(x.roundMin>0?{w:Math.round(x.roundMin*60)}:{}),t:x.type})}});
 $('prevW').onclick=()=>{wStart=addD(wStart,-7);renderWeek()};
 $('nextW').onclick=()=>{wStart=addD(wStart,7);renderWeek()};
 $('todayW').onclick=()=>{wStart=monday(new Date());selDay=today();renderWeek()};

@@ -128,3 +128,33 @@ test('buildWeek : jour de match affiché, jamais de prépa ce jour-là ni la vei
   const D2 = { ...DATA, SPORTS: [{ ...DATA.SPORTS[0], club: null }] };
   assert.equal(P.buildWeek(prog({ matchDay: 5 }), D2, '2027-01-13').sessions.filter(s => s.key === 'match').length, 0);
 });
+
+test('séance guidée : ajustement selon les répétitions faites', () => {
+  assert.deepEqual(P.adjust(10, [10, 10, 11, 10], 'reps'), { dir: 'up', delta: 1 });
+  assert.deepEqual(P.adjust(10, [10, 10, 9, 8], 'reps'), { dir: 'same', delta: 0 });
+  assert.equal(P.adjust(4, [4, 3, 1, 1], 'reps').dir, 'down');
+  assert.deepEqual(P.adjust(4, [4, 3, 1, 1], 'reps'), { dir: 'down', delta: -1 });
+  assert.deepEqual(P.adjust(40, [40, 40, 40], 's'), { dir: 'up', delta: 5 });
+  assert.equal(P.adjust(40, [25, 20, 40], 's').dir, 'down');
+  assert.deepEqual(P.adjust(10, [], 'reps'), { dir: 'same', delta: 0 });
+});
+
+test('séance guidée : repos par rôle et réglage personnel appliqué', () => {
+  assert.equal(P.restFor({ role: 'force-haut' }), 90);
+  assert.equal(P.restFor({ role: 'gainage' }), 45);
+  assert.equal(P.restFor({ role: 'inconnu' }), 60);
+  const prog = { sport: 'savate', poste: 'combat', equip: 0, level: 'reg', perWeek: 4, clubDays: [], start: '2026-12-14', tune: { pompes: 2, gainage: -5 } };
+  const w = P.buildWeek(prog, DATA, '2026-12-14');
+  const haut = w.sessions.find(s => s.key === 'haut');
+  const base = P.buildWeek({ ...prog, tune: {} }, DATA, '2026-12-14').sessions.find(s => s.key === 'haut');
+  assert.equal(haut.ex[0].r, base.ex[0].r + 2);
+  assert.equal(haut.ex[1].r, base.ex[1].r - 5);
+  assert.equal(haut.ex[0].rest, 90);
+});
+
+test('gainage compté en répétitions : dose convertie (environ 4 s par répétition)', () => {
+  const data = { ...DATA, EXOS: [...DATA.EXOS.filter(e => e.id !== 'gainage'), { id: 'dead-bug', n: 'Dead bug', role: 'gainage', eq: 0, unit: 'reps' }] };
+  const w = P.buildWeek({ sport: 'savate', poste: 'combat', equip: 0, level: 'reg', perWeek: 4, clubDays: [], start: '2026-12-14' }, data, '2026-12-14');
+  const g = w.sessions.find(s => s.key === 'haut').ex.find(e => e.exo.id === 'dead-bug');
+  assert.equal(g.r, 10);
+});

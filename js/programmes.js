@@ -25,6 +25,27 @@
     return { s, r: Math.max(1, Math.round(base * f)) };
   }
 
+  // Repos entre deux séries, en secondes, selon le rôle de l'exercice.
+  const REST = { 'force-haut': 90, 'force-bas': 90, tirage: 90, explo: 90, 'puissance-haut': 90, fractionne: 90,
+    gainage: 45, prevention: 45, 'prevention-jambes': 45, cardio: 30, agilite: 60, vitesse: 90, reaction: 60, intermittent: 120, rounds: 60 };
+  function restFor(exo) { return (exo && REST[exo.role]) || 60; }
+
+  // Séance guidée : ce qu'on change la prochaine fois, d'après ce qui a été fait à chaque série.
+  // Toutes les séries réussies → on monte ; gros écart (plus de 2 reps, ou 10 s, manquées
+  // sur au moins la moitié des séries) → on baisse ; sinon on garde.
+  function adjust(target, got, unit) {
+    const g = (got || []).filter(v => Number.isFinite(v));
+    if (!g.length || !target) return { dir: 'same', delta: 0 };
+    const step = unit === 's' ? 5 : 1, big = unit === 's' ? 10 : 2;
+    if (g.every(v => v >= target)) return { dir: 'up', delta: step };
+    const missBig = g.filter(v => target - v > big).length;
+    if (missBig * 2 >= g.length) {
+      const avg = g.reduce((a, b) => a + b, 0) / g.length;
+      return { dir: 'down', delta: -Math.max(step, Math.min(Math.round((target - avg) / step) * step, Math.round(target * 0.3 / step) * step || step)) };
+    }
+    return { dir: 'same', delta: 0 };
+  }
+
   // Jours (0 = lundi) des séances de prépa : hors jours de club, bien réparties,
   // si possible pas la veille du match.
   function placeWeek(perWeek, clubDays, matchDay) {
@@ -80,7 +101,13 @@
     S.slots.forEach((sl, i) => {
       const slotKey = key + '.' + i, exo = fillSlot(sl, program.equip, data, program.swaps, slotKey);
       const d = dose(sl, program.level, ci.week, ci.cycle, phase);
-      if (exo && d) ex.push({ slotKey, exo, s: d.s, r: d.r, unit: exo.unit });
+      if (exo && d) {
+        // réglage personnel venu des séances guidées (program.tune : écart en reps ou secondes)
+        const t = (exo.unit === 'reps' || exo.unit === 's') && program.tune ? Number(program.tune[exo.id]) || 0 : 0;
+        // case de gainage prévue en secondes mais exercice compté en répétitions : ~4 s par répétition
+        const r0 = sl.role === 'gainage' && exo.unit === 'reps' ? Math.max(1, Math.round(d.r / 4)) : d.r;
+        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, r0 + t), unit: exo.unit, rest: restFor(exo), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
+      }
     });
     return { key, n: S.n, type: S.type, dur: (program.dur && program.dur[key]) || S.dur, day, club: false, ex };
   }
@@ -124,7 +151,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { cycleInfo, dose, placeWeek, fillSlot, alternatives, buildWeek, indicators };
+  const api = { cycleInfo, dose, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

@@ -150,8 +150,8 @@ const DLW=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 function dayLabel(k){const t=today();if(k===t)return "Aujourd'hui";if(k===ymd(addD(new Date(),1)))return'Demain';if(k===ymd(addD(new Date(),-1)))return'Hier';const d=parse(k);return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())}
 function sessCard(s){
  const t=T[s.type]||TYPES[0],plan=s.status!=='done',det=detail(s).filter(x=>!/^(intensité|forme)/.test(x));
- const canT=plan&&['savate','sparring','cardio'].includes(s.type)&&s.date===today();
- return `<div class="sess${plan?' plan':''}" style="--c:${t.c}"><button type="button" class="sess-m" data-open="${esc(s.id)}">${tic(t)}<span class="sess-t"><b>${esc(t.n)}</b><small>${esc([plan?'Prévue':'Faite ✓',...det].join(' · '))}</small>${s.theme?`<small>${esc(s.theme)}</small>`:''}</span></button>${plan?`<div class="sess-a">${canT?`<button type="button" class="sa2" data-start="${esc(s.id)}">Commencer</button>`:''}<button type="button" class="sa1" data-open="${esc(s.id)}">C'est fait</button></div>`:''}</div>`;
+ const canG=plan&&s.date===today()&&(s.ex||[]).some(e=>e.n),canT=!canG&&plan&&['savate','sparring','cardio'].includes(s.type)&&s.date===today();
+ return `<div class="sess${plan?' plan':''}" style="--c:${t.c}"><button type="button" class="sess-m" data-open="${esc(s.id)}">${tic(t)}<span class="sess-t"><b>${esc(t.n)}</b><small>${esc([plan?'Prévue':'Faite ✓',...det].join(' · '))}</small>${s.theme?`<small>${esc(s.theme)}</small>`:''}</span></button>${plan?`<div class="sess-a">${canG?`<button type="button" class="sa1" data-guide="${esc(s.id)}">Commencer</button>`:''}${canT?`<button type="button" class="sa2" data-start="${esc(s.id)}">Commencer</button>`:''}<button type="button" class="${canG?'sa2':'sa1'}" data-open="${esc(s.id)}">C'est fait</button></div>`:''}</div>`;
 }
 function renderWeek(){
  const end=addD(wStart,6),t=today();
@@ -1159,10 +1159,13 @@ function renderProg(){
    ${s.club?'':`<details data-pgk="c${i}"${pgOpen.has('c'+i)?' open':''}><summary>Voir les exercices</summary>${exRows(s,false)}</details>`}
    <div class="pg-acts">${s.doneId?`<button type="button" data-pg="do" data-d="${i}">Voir la séance</button>`:w.pending?(s.club?'':`<button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`):(s.club?`<button type="button" class="go" data-pg="do" data-d="${i}">Je l\'ai fait</button>`:`<button type="button" class="go" data-pg="go" data-d="${i}">Commencer</button><button type="button" data-pg="do" data-d="${i}">Déjà faite</button><button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`)}</div></div>`}).join('')
   +`<div class="pg-acts"><button type="button" data-pg="adjust">Ajuster ce programme</button><button type="button" data-pg="new">Changer de programme</button></div>`;
- const td=w.pending?-1:tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club&&s.date<=t);
+ let td=w.pending?-1:tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club&&s.date<=t);
+ // programme qui commence lundi : on peut déjà faire une séance de la semaine 1 aujourd'hui
+ if(w.pending&&!done().some(x=>x.date===t&&x.prog===cur.id)){const pt=sessions().find(x=>x.date===t&&x.status!=='done'&&!x.prog)?.type;
+  td=w.sessions.findIndex(s=>!s.club&&s.ex?.length&&s.type===pt);if(td<0)td=w.sessions.findIndex(s=>!s.club&&s.ex?.length)}
  $('pgToday').innerHTML='';
  {const x=td>=0?w.sessions[td]:null;
- $('todayProg').innerHTML=x?`<div class="hero" style="--c:${T[x.type].c}"><span class="pill">${x.date===t?'Séance du jour':'Séance à rattraper'}</span><h2>${esc(x.n)}</h2><p>${x.dur} min${x.ex?.length&&!x.club?` · ${x.ex.length} exercice${x.ex.length>1?'s':''}`:''}</p>${x.club?`<button type="button" class="btn" data-pg="do" data-d="${td}">Je l\'ai fait</button>`:`<button type="button" class="btn" data-pg="go" data-d="${td}">Commencer</button><button type="button" class="lk hero-lk" data-pg="do" data-d="${td}">Je l\'ai déjà faite</button>`}</div>`:''}
+ $('todayProg').innerHTML=x?`<div class="hero" style="--c:${T[x.type].c}"><span class="pill">${w.pending||x.date===t?'Séance du jour':'Séance à rattraper'}</span><h2>${esc(x.n)}</h2><p>${w.pending?'Semaine 1 de ton programme (il commence lundi) · ':''}${x.dur} min${x.ex?.length&&!x.club?` · ${x.ex.length} exercice${x.ex.length>1?'s':''}`:''}</p>${x.club?`<button type="button" class="btn" data-pg="do" data-d="${td}">Je l\'ai fait</button>`:`<button type="button" class="btn" data-pg="go" data-d="${td}">Commencer</button><button type="button" class="lk hero-lk" data-pg="do" data-d="${td}">Je l\'ai déjà faite</button>`}</div>`:''}
  $('pgTips').innerHTML=`<h4>Régularité</h4><p>Mieux vaut des séances un peu plus courtes que des séances sautées. Si tu rates un jour, fais la séance le lendemain.</p>
   <h4>Progression</h4><p>Les répétitions et durées montent sur 3 semaines, la 4e est plus légère pour récupérer. Le cycle suivant repart un cran au-dessus. Avec des charges, ajoute un peu de poids dès que toutes les séries passent.</p>
   <h4>Échéance</h4><p>Ajoute ton combat ou ta course dans Échéances : le programme passe tout seul en affûtage puis en récupération.</p>
@@ -1172,10 +1175,15 @@ function renderProg(){
 /* ---------- séance guidée : un exercice à la fois, repos automatique ---------- */
 let G=null,gI=null;
 const gKind=e=>e.unit==='min'?'block':e.unit==='rounds'?'rounds':'count';
-function gsStart(cur,s,week){
+function gsFree(x){
+ const ex=(x.ex||[]).filter(e=>e.n).map(e=>{const n=e.n.trim(),r=Math.max(1,parseInt(e.r)||10);
+  return {exo:{id:'libre-'+n.toLowerCase(),n,cons:'',eq:num(e.kg)>0?1:0,unit:'reps'},s:Math.max(1,parseInt(e.s)||3),r,unit:'reps',rest:90,kg:num(e.kg)||0}});
+ if(!ex.length)return false;
+ gsStart(null,{key:'',n:(T[x.type]||TYPES[0]).n,type:x.type,dur:x.dur||45,ex},0,x);return true}
+function gsStart(cur,s,week,free){
  const steps=s.ex.map(e=>{const k=gKind(e);
   return {e,k,sets:k==='rounds'?e.r:e.s,target:e.r,work:k==='block'?e.r*60:k==='rounds'?120:0,rest:k==='rounds'?60:e.rest||60,got:[],kg:e.kg||num(lastEx()[e.exo.n.toLowerCase()]?.kg)||''}});
- G={cur,s,week,steps,i:0,ph:'ex',t0:Date.now(),end:0,paused:0,val:steps[0].target};
+ G={cur,s,week,free,steps,i:0,ph:'ex',t0:Date.now(),end:0,paused:0,val:steps[0].target};
  try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  lock();clearInterval(gI);gI=setInterval(gTick,250);gRender();if(!$('gsdlg').open)$('gsdlg').showModal();
 }
@@ -1235,9 +1243,13 @@ function gEnd(){const min=Math.max(1,Math.round((Date.now()-G.t0)/6e4));
   ${ad.length?`<h3>Pour la prochaine fois</h3>`+ad.map(({st,a})=>{const kg=num(st.kg);const t=a.dir==='up'&&kg>0?`↑ ${fmtNum(kg+2.5)} kg`:a.dir==='up'?`↑ ${st.sets} × ${st.target+a.delta}${u(st)}`:a.dir==='down'?`↓ ${st.sets} × ${st.target+a.delta}${u(st)}`:`= ${st.sets} × ${st.target}${u(st)}`;
    return `<div class="gs-ad"><span><b>${esc(st.e.exo.n)}</b><small>${st.got.join(', ')}${u(st)} sur ${st.target}${u(st)}${kg?` · ${fmtNum(kg)} kg`:''}</small></span><em class="${a.dir}">${t}</em></div>`}).join(''):''}
   <div class="gs-foot">${G.steps.some(st=>st.got.length)?`<button type="button" class="btn" data-gs="save">Enregistrer</button>`:''}<button type="button" class="lk gs-q" data-gs="quit">Fermer sans enregistrer</button></div></div>`}
-async function gSave(){const {cur,s,week}=G,t=today();
+async function gSave(){const {cur,s,week,free}=G,t=today();
+ if(free){const b={...free,status:'done',date:t,dur:Math.max(1,Math.round((Date.now()-G.t0)/6e4)),
+   ex:G.steps.filter(st=>st.got.length).map(st=>({n:st.e.exo.n,s:String(st.got.length),r:String(Math.min(...st.got)),kg:st.kg?String(st.kg):'',done:st.got.join(', ')})),
+   note:[free.note,'Séance guidée.'].filter(Boolean).join(' ')};
+  gClose();await put(b);toast('Séance enregistrée, bien joué');return}
  const b=pgSessTpl(cur,s,t,'done',week),from=ymd(pgWeek?.mon||monday(new Date())),to=ymd(addD(pgWeek?.mon||monday(new Date()),6));
- const pl=sessions().find(x=>x.status!=='done'&&x.prog===cur.id&&x.blk===s.key&&x.date>=from&&x.date<=to);
+ const pl=sessions().find(x=>x.status!=='done'&&x.prog===cur.id&&x.blk===s.key&&x.date>=from&&x.date<=to)||sessions().find(x=>x.status!=='done'&&!x.prog&&x.date===t&&x.type===s.type);
  b.id=pl?.id||uid();b.prog=cur.id;b.blk=s.key;b.ts=pl?.ts||Date.now();b.dur=Math.max(1,Math.round((Date.now()-G.t0)/6e4));
  if(s.type==='muscu')b.ex=G.steps.filter(st=>st.got.length).map(st=>({n:st.e.exo.n,s:String(st.got.length),r:st.k==='count'?(st.e.unit==='reps'?String(Math.min(...st.got)):`${Math.min(...st.got)} ${st.e.unit}`):`${st.target} ${st.e.unit}`,kg:st.kg?String(st.kg):'',done:st.got.join(', ')}));
  const lines=G.steps.filter(st=>st.got.length).map(st=>`${st.e.exo.n} : ${st.k==='count'?st.got.join(', ')+(st.e.unit==='s'?' s':''):st.k==='rounds'?st.got.length+' rounds':st.got.length+' × '+st.target+' min'}`);
@@ -1300,7 +1312,7 @@ $('fCancel').onclick=close;
 $('fDel').onclick=()=>{const b=$('fDel');if(b.dataset.sure){const id=edit;close();drop(id);b.dataset.sure='';b.textContent='Supprimer'}else{b.dataset.sure=1;b.textContent='Confirmer la suppression'}};
 $('dlg').addEventListener('close',()=>{const b=$('fDel');b.dataset.sure='';b.textContent='Supprimer'});
 $('frm').addEventListener('submit',e=>{e.preventDefault();if(!$('fDate').value)return;const s=readForm();const old=edit&&items[edit];s.id=edit||uid();{const pm=s.id.match(/^prog-(.+)-\d{4}-\d\d-\d\d$/);if(pm)s.prog=pm[1];if(old?.prog){s.prog=old.prog;if(old.blk)s.blk=old.blk}if(!old&&pgTag){s.prog=pgTag.prog;s.blk=pgTag.blk}}s.ts=old?.ts||Date.now();close();put(s);toast(old?'Séance mise à jour':s.status==='done'?'Séance enregistrée, bien joué':'Séance prévue')});
-document.addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){selDay=d.dataset.day;renderWeek();return}const st=e.target.closest('[data-start]');if(st){const x=items[st.dataset.start];if(x)tOpen({...(x.rounds>0?{r:+x.rounds}:{}),...(x.roundMin>0?{w:Math.round(x.roundMin*60)}:{}),t:x.type})}});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){selDay=d.dataset.day;renderWeek();return}const gd=e.target.closest('[data-guide]');if(gd){const x=items[gd.dataset.guide];if(x)gsFree(x);return}const st=e.target.closest('[data-start]');if(st){const x=items[st.dataset.start];if(x)tOpen({...(x.rounds>0?{r:+x.rounds}:{}),...(x.roundMin>0?{w:Math.round(x.roundMin*60)}:{}),t:x.type})}});
 $('prevW').onclick=()=>{wStart=addD(wStart,-7);renderWeek()};
 $('nextW').onclick=()=>{wStart=addD(wStart,7);renderWeek()};
 $('todayW').onclick=()=>{wStart=monday(new Date());selDay=today();renderWeek()};

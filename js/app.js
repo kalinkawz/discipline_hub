@@ -1124,7 +1124,8 @@ function pgAct(a,pid,d){
  if(a==='new')return wzStart(cur);
  if(a==='adjust')return cur&&wzStart(cur,'prop');
  if(!cur||!pgWeek)return;const s=pgWeek.sessions[+d];if(!s)return;
- if(a==='do'){if(s.doneId){const x=items[s.doneId];if(x)openForm(x,false);return}
+ if(a==='go'&&!s.club&&s.ex?.length)return gsStart(cur,s,pgWeek.week);
+ if(a==='do'||a==='go'){if(s.doneId){const x=items[s.doneId];if(x)openForm(x,false);return}
   const from=ymd(pgWeek.mon),to=ymd(addD(pgWeek.mon,6));
   const pl=sessions().filter(x=>x.status!=='done'&&x.prog===cur.id&&x.blk===s.key&&x.date>=from&&x.date<=to).sort((a,b)=>Math.abs(parse(a.date)-parse(today()))-Math.abs(parse(b.date)-parse(today())))[0];
   if(pl){openForm({...pl,date:today()},true);return}
@@ -1156,17 +1157,115 @@ function renderProg(){
   return `<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-hd"><h3>${esc(s.n)}</h3>${s.doneId?'<span class="pg-sug">Faite ✓</span>':i===sugI?'<span class="pg-sug">À faire</span>':''}</div>
    <div class="note" style="margin-top:2px">${esc(fd)} · environ ${s.dur} min</div>
    ${s.club?'':`<details data-pgk="c${i}"${pgOpen.has('c'+i)?' open':''}><summary>Voir les exercices</summary>${exRows(s,false)}</details>`}
-   <div class="pg-acts">${s.doneId?`<button type="button" data-pg="do" data-d="${i}">Voir la séance</button>`:w.pending?(s.club?'':`<button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`):`<button type="button" class="go" data-pg="do" data-d="${i}">${s.club?'Je l\'ai fait':'Je la fais'}</button>${s.club?'':`<button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`}`}</div></div>`}).join('')
+   <div class="pg-acts">${s.doneId?`<button type="button" data-pg="do" data-d="${i}">Voir la séance</button>`:w.pending?(s.club?'':`<button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`):(s.club?`<button type="button" class="go" data-pg="do" data-d="${i}">Je l\'ai fait</button>`:`<button type="button" class="go" data-pg="go" data-d="${i}">Commencer</button><button type="button" data-pg="do" data-d="${i}">Déjà faite</button><button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`)}</div></div>`}).join('')
   +`<div class="pg-acts"><button type="button" data-pg="adjust">Ajuster ce programme</button><button type="button" data-pg="new">Changer de programme</button></div>`;
  const td=w.pending?-1:tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club&&s.date<=t);
  $('pgToday').innerHTML='';
  {const x=td>=0?w.sessions[td]:null;
- $('todayProg').innerHTML=x?`<div class="hero" style="--c:${T[x.type].c}"><span class="pill">${x.date===t?'Séance du jour':'Séance à rattraper'}</span><h2>${esc(x.n)}</h2><p>${x.dur} min${x.ex?.length&&!x.club?` · ${x.ex.length} exercice${x.ex.length>1?'s':''}`:''}</p><button type="button" class="btn" data-pg="do" data-d="${td}">${x.club?'Je l\'ai fait':'Je la fais'}</button></div>`:''}
+ $('todayProg').innerHTML=x?`<div class="hero" style="--c:${T[x.type].c}"><span class="pill">${x.date===t?'Séance du jour':'Séance à rattraper'}</span><h2>${esc(x.n)}</h2><p>${x.dur} min${x.ex?.length&&!x.club?` · ${x.ex.length} exercice${x.ex.length>1?'s':''}`:''}</p>${x.club?`<button type="button" class="btn" data-pg="do" data-d="${td}">Je l\'ai fait</button>`:`<button type="button" class="btn" data-pg="go" data-d="${td}">Commencer</button><button type="button" class="lk hero-lk" data-pg="do" data-d="${td}">Je l\'ai déjà faite</button>`}</div>`:''}
  $('pgTips').innerHTML=`<h4>Régularité</h4><p>Mieux vaut des séances un peu plus courtes que des séances sautées. Si tu rates un jour, fais la séance le lendemain.</p>
   <h4>Progression</h4><p>Les répétitions et durées montent sur 3 semaines, la 4e est plus légère pour récupérer. Le cycle suivant repart un cran au-dessus. Avec des charges, ajoute un peu de poids dès que toutes les séries passent.</p>
   <h4>Échéance</h4><p>Ajoute ton combat ou ta course dans Échéances : le programme passe tout seul en affûtage puis en récupération.</p>
   <h4>Sommeil et nutrition</h4><p>7 à 9 h de sommeil et assez de protéines (voir Nutrition), sinon tu récupères mal.</p>`;
 }
+
+/* ---------- séance guidée : un exercice à la fois, repos automatique ---------- */
+let G=null,gI=null;
+const gKind=e=>e.unit==='min'?'block':e.unit==='rounds'?'rounds':'count';
+function gsStart(cur,s,week){
+ const steps=s.ex.map(e=>{const k=gKind(e);
+  return {e,k,sets:k==='rounds'?e.r:e.s,target:e.r,work:k==='block'?e.r*60:k==='rounds'?120:0,rest:k==='rounds'?60:e.rest||60,got:[],kg:e.kg||num(lastEx()[e.exo.n.toLowerCase()]?.kg)||''}});
+ G={cur,s,week,steps,i:0,ph:'ex',t0:Date.now(),end:0,paused:0,val:steps[0].target};
+ try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ lock();clearInterval(gI);gI=setInterval(gTick,250);gRender();if(!$('gsdlg').open)$('gsdlg').showModal();
+}
+const gSt=()=>G.steps[G.i];
+function gSecs(){return Math.max(0,Math.ceil(((G.paused?G.end-G.paused:G.end-Date.now()))/1000))}
+function gTick(){if(!G)return;
+ const el=$('gsdlg').querySelector('[data-el]');if(el)el.textContent=fmtT((Date.now()-G.t0)/1000);
+ if(G.ph!=='rest'&&G.ph!=='work')return;
+ const l=gSecs(),c=$('gsdlg').querySelector('[data-left]');if(c)c.textContent=fmtT(l);
+ const ring=$('gsdlg').querySelector('[data-ring]');if(ring){const tot=G.dur||1;ring.style.strokeDashoffset=String(754*(1-Math.min(1,l/tot)))}
+ if(!G.paused&&l<=3&&l>0&&G.lastB!==l){G.lastB=l;beep(660,.12)}
+ if(!G.paused&&l<=0){if(G.ph==='rest'){beep(1046,.5);buzz(400);G.ph='ex';gRender()}else{beep(1046,.4,2);buzz([300,100,300]);if(gSt().k==='count')G.val=gSt().target;gDone()}}
+}
+function gTimer(ph,d){G.ph=ph;G.dur=d;G.end=Date.now()+d*1000;G.paused=0;G.lastB=null;gRender()}
+// une série (ou un bloc) terminée : on note, puis repos, exercice suivant ou fin
+function gDone(){const st=gSt();
+ st.got.push(st.k==='count'?G.val:st.k==='block'?st.target:1);
+ if(st.got.length<st.sets){G.val=st.target;gTimer('rest',st.rest);return}
+ gNext();
+}
+function gNext(){G.i++;
+ if(G.i>=G.steps.length){G.ph='end';gRender();return}
+ G.val=gSt().target;
+ const prev=G.steps[G.i-1];if(prev.got.length){gTimer('rest',Math.max(prev.rest,60));return}
+ G.ph='ex';gRender();
+}
+const gUnit=st=>st.e.unit==='s'?'secondes tenues':st.e.unit==='m'?'mètres':'répétitions faites';
+function gRender(){if(!G)return;const st=gSt(),s=G.s,c=T[s.type]?.c||'#2f6bff';
+ const bar=`<div class="gs-top"><button type="button" class="gs-x" data-gs="stop" aria-label="Terminer la séance">✕</button><b>${esc(s.n)}</b><span data-el>${fmtT((Date.now()-G.t0)/1000)}</span></div>
+  <div class="gs-prog">${G.steps.map((x,i)=>`<i class="${i<G.i||(G.ph==='end')?'on':i===G.i?'cur':''}"></i>`).join('')}</div>`;
+ let h='';
+ if(G.ph==='end')h=gEnd();
+ else if(G.ph==='rest'){const nx=st&&st.got.length<st.sets?st:G.steps[G.i];
+  h=`<div class="gs-rest">${bar}<p class="gs-lab">Repos</p>${gRing()}<div class="gs-adj"><button type="button" data-gs="m15">−15 s</button><button type="button" data-gs="p15">+15 s</button></div>
+   <div class="gs-foot"><div class="gs-nx"><small>Ensuite</small><b>${esc(nx.e.exo.n)} · ${nx.k==='rounds'?'round':'série'} ${nx.got.length+1} sur ${nx.sets}${nx.k==='count'?' · '+esc(fmtDose({...nx.e,s:1}).replace(/^1 × /,''))+(nx.e.unit==='reps'?' reps':''):''}</b></div><button type="button" class="btn gs-w" data-gs="skiprest">Passer le repos</button></div></div>`}
+ else if(G.ph==='work'){h=`<div class="gs-work" style="--c:${c}">${bar}<p class="gs-lab">${esc(st.e.exo.n)}${st.sets>1?` · ${st.k==='rounds'?'round':'série'} ${st.got.length+1} sur ${st.sets}`:''}</p>${gRing()}<div class="gs-adj"><button type="button" data-gs="pause">${G.paused?'Reprendre':'Pause'}</button></div>
+   <div class="gs-foot"><button type="button" class="btn gs-w" data-gs="workdone">Terminé</button></div></div>`}
+ else{const k=st.got.length+1,cnt=st.k==='count',sec=st.e.unit==='s';
+  h=`<div class="gs-ex">${bar}<div class="gs-card" style="--c:${c}"><small>Exercice ${G.i+1} sur ${G.steps.length}</small><h2>${esc(st.e.exo.n)}</h2><p>${esc(st.e.exo.cons||'')}</p>
+   ${st.sets>1?`<div class="gs-sets">${Array.from({length:st.sets},(_,j)=>`<i class="${j<st.got.length?'ok':j===st.got.length?'cur':''}">${j<st.got.length?'✓':j+1}</i>`).join('')}</div>`:''}</div>
+   ${cnt?`<p class="gs-obj">${st.sets>1?`Série ${k} sur ${st.sets} · `:''}objectif ${st.target}${sec?' s':''}</p>
+    <div class="gs-step"><button type="button" data-gs="minus" aria-label="Un de moins">−</button><b data-val>${G.val}</b><button type="button" data-gs="plus" aria-label="Un de plus">+</button></div><p class="gs-unit">${gUnit(st)}</p>
+    ${st.e.exo.eq>0&&st.e.unit==='reps'?`<label class="gs-kg">Charge (kg)<input type="number" inputmode="decimal" step="0.5" min="0" data-gskg value="${esc(st.kg)}" placeholder="facultatif"></label>`:''}`
+   :`<p class="gs-obj">${st.k==='rounds'?`${st.sets} rounds de 2 min, 1 min de repos`:`${st.sets>1?st.sets+' × ':''}${st.target} min`}</p>`}
+   <div class="gs-foot"><div class="gs-nxl"><span>${st.got.length+1<st.sets||cnt&&st.got.length+1<st.sets?`Ensuite : <b>repos ${fmtT(st.rest)}</b>`:G.i+1<G.steps.length?'Dernière série de cet exercice':'Dernière série !'}</span><button type="button" class="lk" data-gs="skipex">Passer l'exo</button></div>
+   ${cnt?(sec?`<div class="gs-two"><button type="button" class="btn gs-sec" data-gs="chrono">Chrono ${st.target} s</button><button type="button" class="btn" data-gs="set">Série faite</button></div>`:`<button type="button" class="btn" data-gs="set">Série faite</button>`)
+    :`<button type="button" class="btn" data-gs="startwork">${st.k==='rounds'?`Lancer le round ${st.got.length+1}`:'Lancer le chrono'}</button>`}</div></div>`}
+ $('gsdlg').innerHTML=h;
+}
+function gRing(){const l=gSecs(),tot=G.dur||1;return `<div class="gs-ring"><svg viewBox="0 0 270 270" aria-hidden="true"><circle cx="135" cy="135" r="120" class="bg"/><circle cx="135" cy="135" r="120" class="fg" data-ring style="stroke-dasharray:754;stroke-dashoffset:${754*(1-Math.min(1,l/tot))}" transform="rotate(-90 135 135)"/></svg><b data-left aria-live="off">${fmtT(l)}</b></div>`}
+function gAdj(){return G.steps.filter(st=>st.k==='count'&&st.got.length).map(st=>{let a=PE.adjust(st.target,st.got,st.e.unit);if(a.dir==='up'&&st.got.length<st.sets)a={dir:'same',delta:0};return {st,a}})}
+function gEnd(){const min=Math.max(1,Math.round((Date.now()-G.t0)/6e4));
+ const cs=G.steps.filter(st=>st.k==='count');let ok=0,tot=0;for(const st of cs)for(const v of st.got){tot++;if(v>=st.target)ok++}
+ const ad=gAdj(),u=st=>st.e.unit==='s'?' s':'';
+ return `<div class="gs-end"><div class="gs-top"><span></span><b></b><span></span></div><div class="gs-hd"><div class="gs-emo" aria-hidden="true">💪</div><h2>${G.steps.every(st=>st.got.length>=st.sets)?'Séance terminée !':'Séance arrêtée'}</h2><p>${esc(G.s.n)}</p></div>
+  <div class="gs-stats"><div><b>${min}</b><span>minutes</span></div><div><b>${tot?`${ok}/${tot}`:G.steps.filter(st=>st.got.length).length+'/'+G.steps.length}</b><span>${tot?'séries réussies':'exercices faits'}</span></div><div><b>${G.steps.reduce((a,st)=>a+st.got.length,0)}</b><span>séries au total</span></div></div>
+  ${ad.length?`<h3>Pour la prochaine fois</h3>`+ad.map(({st,a})=>{const kg=num(st.kg);const t=a.dir==='up'&&kg>0?`↑ ${fmtNum(kg+2.5)} kg`:a.dir==='up'?`↑ ${st.sets} × ${st.target+a.delta}${u(st)}`:a.dir==='down'?`↓ ${st.sets} × ${st.target+a.delta}${u(st)}`:`= ${st.sets} × ${st.target}${u(st)}`;
+   return `<div class="gs-ad"><span><b>${esc(st.e.exo.n)}</b><small>${st.got.join(', ')}${u(st)} sur ${st.target}${u(st)}${kg?` · ${fmtNum(kg)} kg`:''}</small></span><em class="${a.dir}">${t}</em></div>`}).join(''):''}
+  <div class="gs-foot">${G.steps.some(st=>st.got.length)?`<button type="button" class="btn" data-gs="save">Enregistrer</button>`:''}<button type="button" class="lk gs-q" data-gs="quit">Fermer sans enregistrer</button></div></div>`}
+async function gSave(){const {cur,s,week}=G,t=today();
+ const b=pgSessTpl(cur,s,t,'done',week),from=ymd(pgWeek?.mon||monday(new Date())),to=ymd(addD(pgWeek?.mon||monday(new Date()),6));
+ const pl=sessions().find(x=>x.status!=='done'&&x.prog===cur.id&&x.blk===s.key&&x.date>=from&&x.date<=to);
+ b.id=pl?.id||uid();b.prog=cur.id;b.blk=s.key;b.ts=pl?.ts||Date.now();b.dur=Math.max(1,Math.round((Date.now()-G.t0)/6e4));
+ if(s.type==='muscu')b.ex=G.steps.filter(st=>st.got.length).map(st=>({n:st.e.exo.n,s:String(st.got.length),r:st.k==='count'?(st.e.unit==='reps'?String(Math.min(...st.got)):`${Math.min(...st.got)} ${st.e.unit}`):`${st.target} ${st.e.unit}`,kg:st.kg?String(st.kg):'',done:st.got.join(', ')}));
+ const lines=G.steps.filter(st=>st.got.length).map(st=>`${st.e.exo.n} : ${st.k==='count'?st.got.join(', ')+(st.e.unit==='s'?' s':''):st.k==='rounds'?st.got.length+' rounds':st.got.length+' × '+st.target+' min'}`);
+ b.note=`${s.n} · semaine ${week} sur 4 · séance guidée. `+lines.join(' ; ')+'.';
+ const tune={...(cur.tune||{})},kgs={...(cur.kg||{})};
+ for(const {st,a} of gAdj()){const id=st.e.exo.id,kg=num(st.kg);
+  if(a.dir==='up'&&kg>0)kgs[id]=kg+2.5;else{if(kg>0)kgs[id]=kg;if(a.delta)tune[id]=(Number(tune[id])||0)+a.delta}}
+ gClose();await put(b);await put({...items[cur.id]||cur,tune,kg:kgs});toast('Séance enregistrée, bien joué');
+}
+function gClose(){clearInterval(gI);gI=null;G=null;try{wl?.release()}catch(e){}wl=null;if($('gsdlg').open)$('gsdlg').close()}
+$('gsdlg').addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(!b||!G)return;const a=b.dataset.gs,st=gSt();
+ if(a==='plus'||a==='minus'){const step=st.e.unit==='s'?5:1;G.val=Math.max(0,G.val+(a==='plus'?step:-step));$('gsdlg').querySelector('[data-val]').textContent=G.val;return}
+ if(a==='set'){gDone();return}
+ if(a==='chrono'){gTimer('work',st.target);return}
+ if(a==='startwork'){gTimer('work',st.work);return}
+ if(a==='workdone'){if(st.k==='count')G.val=st.e.unit==='s'?Math.max(0,st.target-gSecs()):G.val;gDone();return}
+ if(a==='pause'){if(G.paused){G.end+=Date.now()-G.paused;G.paused=0}else G.paused=Date.now();gRender();return}
+ if(a==='m15'){G.end-=15e3;gTick();return}
+ if(a==='p15'){G.end+=15e3;G.dur+=15;gTick();return}
+ if(a==='skiprest'){G.ph='ex';gRender();return}
+ if(a==='skipex'){gNext();if(G&&G.ph==='rest'&&!G.steps[G.i-1].got.length){G.ph='ex';gRender()}return}
+ if(a==='stop'){G.ph='end';gRender();return}
+ if(a==='save'){gSave();return}
+ if(a==='quit'){gClose();return}
+});
+$('gsdlg').addEventListener('input',e=>{if(e.target.matches('[data-gskg]')&&G)gSt().kg=e.target.value});
+$('gsdlg').addEventListener('cancel',e=>{e.preventDefault();if(G&&G.ph!=='end'){G.ph='end';gRender()}});
+document.addEventListener('visibilitychange',()=>{if(G&&document.visibilityState==='visible')lock()});
 /* ---------- événements ---------- */
 document.addEventListener('click',e=>{
  const pa=e.target.closest('[data-pg]');if(pa){pgAct(pa.dataset.pg,pa.dataset.pid,pa.dataset.d);return}

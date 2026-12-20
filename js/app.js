@@ -1097,7 +1097,8 @@ function renderWizard(){
  const head=(k,t,n)=>`<div class="pcard"><div class="pg-k">${esc(k)}</div><div class="pg-t">${esc(t)}</div>${n?`<div class="note" style="font-size:0.8824rem">${esc(n)}</div>`:''}</div>`;
  const back=`<div class="pg-acts"><button type="button" data-wz="back">${wiz.edit||wiz.step==='sport'?'Annuler':'Retour'}</button></div>`;
  let h='';
- if(wiz.step==='sport')h=head('Nouveau programme','Quel est ton sport principal ?','L\'appli ajoute la préparation physique qui va avec.')+wzTiles(PD.SPORTS,'sport',d.sport)+(currentProgram()?back:'');
+ if(wiz.step==='sport'){const ids=[...(PD.SHOWN||PD.SPORTS.map(x=>x.id))];if(d.sport&&!ids.includes(d.sport))ids.push(d.sport);
+  h=head('Nouveau programme','Quel programme veux-tu suivre ?','Tu pourras l\'ajuster ensuite : exercices, séances, durée.')+wzTiles(ids.map(pgSport).filter(Boolean),'sport',d.sport)+(currentProgram()?back:'')}
  else if(wiz.step==='poste')h=head(sp.n,sp.id==='course'?'Quelle distance ?':sp.id==='muscu'?'Quel objectif ?':sp.id==='natation'?'Quelle spécialité ?':'Quel poste ?')+wzTiles(sp.postes,'poste',d.poste)+back;
  else if(wiz.step==='equip')h=head(sp.n,'Quel matériel as-tu ?','Les exercices s\'adaptent : sans matériel, rien qui demande une salle.')+wzTiles(PD.EQUIP,'equip',d.equip)+back;
  else if(wiz.step==='level')h=head(sp.n,'Quel est ton niveau ?','Il règle le volume des séances.')+wzTiles(PD.LEVELS,'level',d.level)+back;

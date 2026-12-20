@@ -79,7 +79,9 @@
   function fillSlot(slot, equip, data, swaps, key) {
     const sw = swaps && swaps[key] && data.EXOS.find(e => e.id === swaps[key]);
     if (sw && sw.role === slot.role && sw.eq <= equip) return sw;
-    const ok = data.EXOS.filter(e => e.role === slot.role && e.eq <= equip);
+    // exercices courants d'abord ; les « alt » seulement s'il n'y a rien d'autre
+    const all = data.EXOS.filter(e => e.role === slot.role && e.eq <= equip), main = all.filter(e => !e.alt);
+    const ok = main.length ? main : all;
     if (!ok.length) return null;
     return ok.reduce((a, b) => (b.eq > a.eq ? b : a));
   }

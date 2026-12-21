@@ -233,15 +233,15 @@
   <div class="sh"><button type="button" id="rCancel">Annuler</button><h2 id="rTitle">Recette</h2><button type="submit">OK</button></div>
   <div class="f">
    <label class="full">Nom<input type="text" id="rName" required placeholder="Ex. Riz cantonais maison"></label>
-   <label class="full">Pour<select id="rMeal"><option value="repas">Déjeuner ou dîner</option><option value="pdj">Petit-déjeuner</option><option value="col">Collation</option></select></label>
-   <fieldset class="full"><legend>Ingrédients pour 1 portion (cru)</legend>
+   <label class="full" id="rMealL">Pour<select id="rMeal"><option value="repas">Déjeuner ou dîner</option><option value="pdj">Petit-déjeuner</option><option value="col">Collation</option></select></label>
+   <fieldset class="full"><legend id="rLeg">Ingrédients pour 1 portion (cru)</legend>
     <div id="rIng"></div><button type="button" id="rAddI">+ Ingrédient</button>
     <p class="note" id="rTot"></p>
     <p class="note">Tape un aliment et choisis-le dans la liste : plus de 3 000 aliments de la table Ciqual (Anses), avec calories et protéines. Un ingrédient inconnu n'est pas calculé et va en « Divers » dans les courses.</p>
    </fieldset>
-   <label class="full">Énergie d'une portion (kcal, facultatif)<input type="number" id="rKcal" inputmode="numeric" min="0" placeholder="Calculé automatiquement"></label>
+   <label class="full" id="rKcalL">Énergie d'une portion (kcal, facultatif)<input type="number" id="rKcal" inputmode="numeric" min="0" placeholder="Calculé automatiquement"></label>
   </div>
-  <div class="acts"><button type="button" class="del" id="rDel">Supprimer la recette</button></div>
+  <div class="acts" id="rDelB"><button type="button" class="del" id="rDel">Supprimer la recette</button></div>
  </form>
 </dialog>
 

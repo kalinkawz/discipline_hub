@@ -152,7 +152,7 @@ function renderToday(){
   el.innerHTML=`<div class="hero" style="--c:${ty.c}"><span class="pill">Séance du jour</span><h2>${esc(ty.n)}</h2><p>${esc([pl.dur?pl.dur+' min':'',nx?nx+' exercice'+(nx>1?'s':''):'',pl.theme||''].filter(Boolean).join(' · '))||'Prévue aujourd\'hui'}</p><button type="button" class="btn" data-guide="${esc(pl.id)}">Commencer</button><button type="button" class="lk hero-lk" data-open="${esc(pl.id)}">Je l\'ai déjà faite</button></div>`;return}
  if(el.innerHTML)return;
  const dn=done().filter(x=>x.date===t);
- el.innerHTML=dn.length?`<div class="hero hero-s" style="--c:${(T[dn[0].type]||TYPES[0]).c}"><span class="pill">Séance du jour</span><h2>Faite, bien joué ✓</h2><p>${esc(dn.map(x=>(T[x.type]||TYPES[0]).n).join(' · '))}</p></div>`
+ el.innerHTML=dn.length?`<div class="hero hero-s" style="--c:${(T[dn[0].type]||TYPES[0]).c}"><span class="pill">Séance du jour</span><h2>Faite, bien joué ✓</h2><p>${esc(dn.map(x=>(T[x.type]||TYPES[0]).n).join(' · '))}</p><button type="button" class="lk hero-lk" data-add="${t}">Noter une autre séance</button></div>`
   :`<div class="hero hero-s"><span class="pill">Séance du jour</span><h2>Rien de prévu</h2><p>Jour de repos, ou prévois une séance.</p><button type="button" class="btn btn2" data-add="${t}">Prévoir une séance</button></div>`;
 }
 // séance guidée d'une séance prévue : ses exercices, sinon ceux du programme, sinon ceux de la dernière fois
@@ -175,7 +175,8 @@ function renderWeek(){
   const dn1=l.find(s=>s.status==='done');
   return `<button type="button" class="sd${k===t?' td':''}${k===selDay?' on':''}${dn1?' dn':''}"${dn1?` style="--dc:${(T[dn1.type]||TYPES[0]).c}"`:''} data-day="${k}" aria-pressed="${k===selDay}" aria-label="${esc(dayLabel(k))}, ${l.length} séance${l.length>1?'s':''}"><span class="sd-n">${dn.slice(0,1)}</span><span class="sd-d">${d.getDate()}</span><span class="sd-o">${dots}</span></button>`}).join('');
  const k=selDay,l=(by[k]||[]).sort((a,b)=>(a.status==='done'?1:0)-(b.status==='done'?1:0)),ev=evd[k]||[];
- $('dayP').innerHTML=k===t&&!l.length&&!ev.length?'':`<div class="dp-h"><h2>${esc(k===t?parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):dayLabel(k))}</h2><button type="button" class="dp-add" data-add="${k}">Ajouter</button></div>`+
+ // aujourd'hui : déjà dans la carte « Séance du jour » en haut
+ $('dayP').innerHTML=k===t?'':`<div class="dp-h"><h2>${esc(k===t?parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):dayLabel(k))}</h2><button type="button" class="dp-add" data-add="${k}">Ajouter</button></div>`+
   ev.map(e=>`<button type="button" class="chip ev" data-ev="${esc(e.id)}">★ ${esc(e.name)}</button>`).join('')+
   (l.length?l.map(sessCard).join(''):k===t&&!ev.length?'':`<div class="dp-e"><b>${k<t?'Pas de séance notée':'Repos'}</b><span>${k<t?'Tu as oublié de noter une séance ? Touche « Ajouter ».':k===t?'Rien de prévu aujourd\'hui.':'Rien de prévu ce jour-là.'}</span></div>`);
 }
@@ -1473,7 +1474,7 @@ function tFinish(full){
  $('tRun').hidden=true;$('tEnd').hidden=false;
 }
 function tOpen(pre){tCleanup();run=null;if(pre)Object.assign(tc,pre);tShow();$('tSet').hidden=false;$('tRun').hidden=$('tEnd').hidden=true;if(!$('tdlg').open)$('tdlg').showModal()}
-$('pfTimer').onclick=()=>tOpen();$('addS').onclick=()=>openForm({date:selDay});
+$('pfTimer').onclick=()=>tOpen();
 $('tPre').onclick=e=>{const b=e.target.closest('[data-pre]');if(!b)return;const x=PRE[b.dataset.pre];Object.assign(tc,{r:x.r,w:x.w,p:x.p,t:x.t});tShow()};
 for(const i of['tR','tW','tP','tType'])$(i).addEventListener('input',tTot);
 $('tRm').onclick=()=>{$('tR').value=Math.max(1,(parseInt($('tR').value)||1)-1);tTot()};

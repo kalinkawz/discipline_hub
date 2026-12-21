@@ -623,3 +623,17 @@ dialog#gsdlg[open]{animation:none}
 .ggs.sm .gg-h{font-size:0.7647rem}.ggs.sm .gg-t{height:6px;margin-top:2px}
 .rpick.own{background:var(--bluet);color:var(--blue)}
 .rpick.own small{color:color-mix(in srgb,var(--blue) 70%,var(--ink))}
+/* nutrition : jours repliables, choix du repas en 3 boutons */
+details.mday>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:40px}
+details.mday>summary::-webkit-details-marker{display:none}
+details.mday>summary h4{margin:2px 0;flex:1}
+details.mday>summary small{order:3;flex-basis:100%;color:var(--mute);font-weight:700;font-size:0.7647rem;margin:-2px 2px 2px}
+details.mday>summary::after{content:"›";color:var(--mute);font-size:1.3rem;transition:transform .2s;order:2}
+details.mday[open]>summary::after{transform:rotate(90deg)}
+details.mday[open]>summary{margin-bottom:6px}
+.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+.s3 button{min-height:64px;border-radius:16px;background:var(--fill);color:var(--ink);font-weight:850;padding:8px;line-height:1.2}
+.s3 button[aria-pressed=true]{background:var(--bluet);color:var(--blue)}
+.rt-h{display:block;font-weight:800;color:var(--ink);margin:6px 0 6px}
+#rTot .ggs{margin-bottom:4px}
+.nmore{margin-top:14px}.nmore>.pcard{margin-top:10px}

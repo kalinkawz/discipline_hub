@@ -700,6 +700,7 @@ function scaleFor(r,target,w,protT){
 const SLOTS=[{k:'pdj',n:'Petit-déj',m:'pdj'},{k:'midi',n:'Déjeuner',m:'repas'},{k:'soir',n:'Dîner',m:'repas'},{k:'col',n:'Collation',m:'col'}];
 const MEALN={pdj:'Petit-déjeuner',repas:'Déjeuner ou dîner',col:'Collation'};
 const PCOL=['#5856d6','#ff9500','#34c759','#ff2d55','#007aff'];
+const mOpen=new Set([today()]);document.addEventListener('toggle',e=>{const d=e.target?.dataset?.md;if(d){if(e.target.open)mOpen.add(d);else mOpen.delete(d)}},true);
 let mWeek=monday(new Date()),pedit=null,redit=null,sedit=null;
 const profiles=()=>Object.values(items).filter(x=>x.kind==='profile').sort((a,b)=>(b.me?1:0)-(a.me?1:0)||(a.ts||0)-(b.ts||0));
 const myRecipes=()=>Object.values(items).filter(x=>x.kind==='recipe'&&!x.own).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
@@ -749,7 +750,7 @@ const kcTxt=po=>'≈ '+Math.round(po.e/10)*10+' kcal'+(po.pr!=null?' · '+Math.r
 function shopList(w){
  const pl=planOf(w),tot={},inf={};
  for(let i=0;i<7;i++){const d=ymd(addD(w,i));
-  for(const s of SLOTS){if(!pl.slots?.[i+'-'+s.k]||(s.k==='col'&&!hasCol(d)))continue;
+  for(const s of SLOTS){if(!pl.slots?.[i+'-'+s.k]||(s.k==='col'&&!hasCol(d))||foodOf(d)?.m?.[s.k]==='ok')continue;
    for(const po of slotPortions(pl,i+'-'+s.k,d,s.k))for(const x of po.ing){const i=ingOf(x),key=i?x.k:'x:'+String(x.k).toLowerCase().trim();tot[key]=(tot[key]||0)+num(x.q);if(i)inf[key]=i}}}
  return Object.entries(tot).filter(([,g])=>g>0).map(([k,g])=>({k,g,n:inf[k]?.n||k.slice(2).replace(/^./,c=>c.toUpperCase()),r:inf[k]?.r||'Divers'}));
 }
@@ -812,7 +813,8 @@ function renderMeals(){
    const po=r?slotPortions(pl,key,d,s.k):[],me=po.map(x=>x.p.name+(va?' : '+x.r.name+', ':' ')+kcTxt(x)).join(' · ');
    return`<button type="button" class="slot${r?'':' empty'}" data-slot="${key}"><span class="sl">${s.n}</span><span class="rn">${r?(va?'Chacun son plat':esc(r.name)):'+ Choisir'}${r&&me?`<small><br>${esc(me)}</small>`:''}</span></button>`}).join('');
   const me=ps.find(p=>p.me),dp=me&&pWeight(me)?dayPlan(me,d):null;
-  return`<div class="mday${d===k?' today':''}"><h4>${esc(dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${col?'<span class="tg">Séance</span>':''}</h4>${dp&&dp.n?`<div class="ggs sm">${gauge('Calories',dp.e,dayKcal(me,d),'kcal')}${gauge('Protéines',dp.pr,dayProt(me),'g')}</div>`:''}${sl}</div>`}).join('');
+  const nm=SLOTS.filter(x=>pl.slots?.[i+'-'+x.k]&&(x.k!=='col'||col)).length,open=mOpen.has(d);
+  return`<details class="mday${d===k?' today':''}" data-md="${d}"${open?' open':''}><summary><h4>${esc(dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${col?'<span class="tg">Séance</span>':''}</h4><small>${nm?`${nm} repas prévu${nm>1?'s':''}${dp&&dp.n?' · ≈ '+esc((Math.round(dp.e/10)*10).toLocaleString('fr-FR'))+' kcal · '+Math.round(dp.pr)+' g prot.':''}`:'Rien de prévu'}</small></summary>${dp&&dp.n?`<div class="ggs sm">${gauge('Calories',dp.e,dayKcal(me,d),'kcal')}${gauge('Protéines',dp.pr,dayProt(me),'g')}</div>`:''}${sl}</details>`}).join('');
  // courses
  const sh=shopList(mWeek),got=pl.got||{};
  $('mShop').innerHTML=sh.length?(ps.length?'':'<p class="note">Ajoute au moins une personne au foyer pour calculer les quantités.</p>')+RAYS.map(r=>{const it=sh.filter(x=>x.r===r).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
@@ -850,9 +852,9 @@ $('pfrm').addEventListener('submit',e=>{e.preventDefault();
 $('pDel').onclick=()=>{const b=$('pDel');if(b.dataset.sure){const id=pedit;$('pdlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};
 $('pdlg').addEventListener('close',()=>{const b=$('pDel');b.dataset.sure='';b.textContent='Retirer du foyer';pedit=null});
 // choix d'une recette
-let sVar=[];
-function openS(key){
- sedit=key;const[i,s]=key.split('-'),sl=SLOTS.find(x=>x.k===s),d=ymd(addD(mWeek,+i)),pl=planOf(mWeek),r=recipe(pl.slots?.[key]),va=pl.alt?.[key];
+let sVar=[],sMode='';
+function openS(key,keep){
+ if(!keep||sedit!==key)sMode='';sedit=key;const[i,s]=key.split('-'),sl=SLOTS.find(x=>x.k===s),d=ymd(addD(mWeek,+i)),pl=planOf(mWeek),r=recipe(pl.slots?.[key]),va=pl.alt?.[key];
  const ps=eaters(s),ctx=ctxFor(pl,key);
  $('sTitle').textContent=`${DN[+i]} · ${sl.n}`;
  if(r){const po=slotPortions(pl,key,d,s),rows=[];
@@ -866,9 +868,11 @@ function openS(key){
  sVar=ps.length>1?variants(ps,sl,ctx).slice(0,3):[];
  const why=x=>ps.map(p=>{const w=noWhy(p,x);return w?`${p.name} : ${w}`:''}).filter(Boolean).join(' · ');
  const all=allRecipes().filter(x=>x.meal===sl.m).map(x=>({x,w:why(x)})).sort((a,b)=>(a.w?1:0)-(b.w?1:0));
- $('sList').innerHTML=`<button type="button" class="rpick own" data-own="new">Composer mon repas<small>Choisis toi-même les ingrédients et les quantités.</small></button>`+(best.length?`<div class="ray">${ps.length>1?'Idées pour tout le monde':'Idées pour toi'}</div>`+best.map(({r:x})=>`<button type="button" class="rpick" data-pick="${esc(x.id)}">${esc(x.name)}<small>${x.gen?'Assiette composée avec vos goûts':esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join(''):(ps.some(p=>p.taste)?'<p class="note">Aucune recette ne convient à tout le monde : essaie « Chacun son plat ».</p>':''))
+ const tabs=`<div class="s3">${[['own','Composer mon repas'],['idees',ps.length>1?'Idées pour vous':'Idées pour toi'],['toutes','Toutes les recettes']].map(([m,l])=>`<button type="button" data-smode="${m}" aria-pressed="${sMode===m}">${l}</button>`).join('')}</div>`;
+ const ideas=(best.length?`<div class="ray">${ps.length>1?'Idées pour tout le monde':'Idées pour toi'}</div>`+best.map(({r:x})=>`<button type="button" class="rpick" data-pick="${esc(x.id)}">${esc(x.name)}<small>${x.gen?'Assiette composée avec vos goûts':esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join(''):(ps.some(p=>p.taste)?'<p class="note">Aucune recette ne convient à tout le monde : essaie « Chacun son plat ».</p>':''))
   +(sVar.length?`<div class="ray">Chacun son plat</div><p class="note">${sl.m==='repas'?'Même accompagnement, une protéine différente pour chacun.':'Chacun le sien, selon ses goûts.'}</p>`+sVar.map((v,j)=>`<button type="button" class="rpick" data-var="${j}">${esc(v.name)}</button>`).join(''):'')
-  +'<div class="ray">Toutes les recettes</div>'+all.map(({x,w})=>`<button type="button" class="rpick${w?' no':''}" data-pick="${esc(x.id)}" aria-pressed="${!va&&x.id===r?.id}">${esc(x.name)}<small>${w?'Ne convient pas · '+esc(w):esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join('');
+  ;const allH=all.map(({x,w})=>`<button type="button" class="rpick${w?' no':''}" data-pick="${esc(x.id)}" aria-pressed="${!va&&x.id===r?.id}">${esc(x.name)}<small>${w?'Ne convient pas · '+esc(w):esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join('');
+ $('sList').innerHTML=tabs+(sMode==='idees'?ideas||'<p class="note">Pas d\'idée pour ce repas pour l\'instant.</p>':sMode==='toutes'?allH:'');
  if(!$('sdlg').open)$('sdlg').showModal();
  $('sdlg').scrollTop=0;
 }
@@ -881,6 +885,7 @@ $('sdlg').addEventListener('click',e=>{if(!sedit)return;
  if(o){const pl=planOf(mWeek),[i,s]=sedit.split('-'),sl=SLOTS.find(x=>x.k===s),ps=eaters(s),ctx=ctxFor(pl,sedit),cur=pl.slots?.[sedit],va=pl.alt?.[sedit];
   if(va){const v=variants(ps,sl,ctx).find(v=>JSON.stringify(v.alt)!==JSON.stringify(va));if(v){setSlot(sedit,null,v.alt);openS(sedit)}return}
   ctx.used[cur]=(ctx.used[cur]||0)+5;const n=rank(ps,sl,ctx).find(x=>x.r.id!==cur);if(n){setSlot(sedit,n.r.id);openS(sedit)}else toast('Pas d\'autre idée pour l\'instant');return}
+ const sm=e.target.closest('[data-smode]');if(sm){if(sm.dataset.smode==='own'){const r=recipe(planOf(mWeek).slots?.[sedit]);openR(r?.own?r:null,sedit);return}sMode=sMode===sm.dataset.smode?'':sm.dataset.smode;openS(sedit,true);return}
  const ow=e.target.closest('[data-own]');if(ow){const r=recipe(planOf(mWeek).slots?.[sedit]);openR(ow.dataset.own==='edit'&&r?.own?r:null,sedit);return}
  const v=e.target.closest('[data-var]');if(v){setSlot(sedit,null,sVar[+v.dataset.var].alt);openS(sedit);return}
  const b=e.target.closest('[data-pick]');if(!b)return;setSlot(sedit,b.dataset.pick);
@@ -905,7 +910,8 @@ const ingRow=(x={})=>{const f=foodOfLine(x);return`<div class="ingr"${f?` data-f
 const rowFood=row=>{try{return row.dataset.f?JSON.parse(row.dataset.f):null}catch{return null}};
 function rTot(){let e=0,pr=0,n=0,u=0;for(const row of $('rIng').querySelectorAll('.ingr')){const q=num(row.querySelector('[data-iq]').value),f=rowFood(row);
   if(!q||!row.querySelector('[data-in]').value.trim())continue;if(f){e+=kc({...f,q});pr+=pc({...f,q});n++}else u++}
- $('rTot').textContent=n?`Total d'une portion : ≈ ${Math.round(e/10)*10} kcal · ${Math.round(pr)} g de protéines${u?` (sans ${u} ingrédient${u>1?'s':''} inconnu${u>1?'s':''})`:''}.`:''}
+ const bar=(l,v,max,unit,c)=>`<div class="gg" style="--gc:${c}"><div class="gg-h"><span>${l}</span><b>${esc(Math.round(v).toLocaleString('fr-FR'))} <small>${unit}</small></b></div><div class="gg-t"><i style="width:${Math.min(100,v/max*100)}%"></i></div></div>`;
+ $('rTot').innerHTML=n?`<span class="rt-h">${rOwn?'Total du repas':'Total d\'une portion'}${u?` (sans ${u} ingrédient${u>1?'s':''} inconnu${u>1?'s':''})`:''}</span><div class="ggs">${bar('Calories',Math.round(e/10)*10,1200,'kcal','var(--orange)')}${bar('Protéines',pr,80,'g','var(--blue)')}</div>`:''}
 let rOwn=null;
 function openR(r,ownKey){redit=r?.id||null;rOwn=ownKey||null;const sl=ownKey&&SLOTS.find(x=>x.k===ownKey.split('-')[1]);
  $('rTitle').textContent=ownKey?'Mon repas':r?'Ma recette':'Nouvelle recette';$('rName').value=r?.name||(ownKey?'Mon '+sl.n.toLowerCase():'');$('rMeal').value=r?.meal||sl?.m||'repas';

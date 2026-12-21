@@ -196,7 +196,12 @@ function renderLog(){
   const d=parse(s.date),mk=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   if(mk!==m){m=mk;h+=`<div class="month">${esc(mk)}</div>`}
   const t=T[s.type]||TYPES[0],pl=s.status!=='done';
-  h+=`<button type="button" class="jrow${pl?' pl':''}" style="--c:${t.c}" data-open="${esc(s.id)}">${tic(t)}<span class="jt"><b>${esc(t.n)}</b><small>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${pl?' · prévue':''}</small></span><span class="jd">${s.dur?esc(s.dur)+' min':''}</span></button>`;
+  const det=detail(s).filter(x=>!/^\d+ min$/.test(x)),ex=(s.ex||[]).filter(e=>e.n);
+  h+=`<details class="jrow${pl?' pl':''}" style="--c:${t.c}"><summary>${tic(t)}<span class="jt"><b>${esc(t.n)}</b><small>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${pl?' · prévue':''}</small></span><span class="jd">${s.dur?esc(s.dur)+' min':''}</span></summary>
+   <div class="jb">${det.length?`<p class="jm">${esc(det.join(' · ').replace(/^./,c=>c.toUpperCase()))}</p>`:''}${s.theme?`<p class="jm">Thème : ${esc(s.theme)}</p>`:''}
+   ${ex.length?`<ul class="jex">${ex.map(e=>`<li><span>${esc(e.n)}</span><b>${esc(e.s||'?')} × ${esc(e.r||'?')}${e.kg?' · '+esc(e.kg)+' kg':''}</b>${e.done?`<small>Fait : ${esc(e.done)}</small>`:''}</li>`).join('')}</ul>`:''}
+   ${s.note?`<p class="jn">${esc(s.note)}</p>`:''}${!det.length&&!ex.length&&!s.note&&!s.theme?'<p class="jm">Pas d\'autre détail noté.</p>':''}
+   <button type="button" class="lk jedit" data-open="${esc(s.id)}">Modifier</button></div></details>`;
  }
  $('log').innerHTML=h;
 }

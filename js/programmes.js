@@ -156,8 +156,28 @@
     return { key, n: S.n, type: S.type, dur, day, club: false, ex };
   }
 
+  // Programme perso (program.custom) : ses séances deviennent des séances types dont chaque case
+  // est un exercice choisi (pick) avec séries et répétitions fixes ; sport virtuel 'perso'.
+  // program.custom = [{ k, n, type, dur?, ex: [{ k, id, s, r, rest? }] }]
+  function withCustom(program, data) {
+    if (!program || !Array.isArray(program.custom)) return data;
+    const SESSIONS = { ...data.SESSIONS }, keys = [];
+    program.custom.forEach((c, i) => {
+      const key = 'perso-' + (c.k ?? i);
+      keys.push(key);
+      SESSIONS[key] = { n: c.n || 'Séance ' + (i + 1), type: c.type || 'muscu', dur: Number(c.dur) || 45, auto: !Number(c.dur),
+        slots: (c.ex || []).filter(e => data.EXOS.some(x => x.id === e.id)).map((e, j) => {
+          const x = data.EXOS.find(y => y.id === e.id), r = Math.max(1, Number(e.r) || 10);
+          return { k: String(e.k ?? j), role: x.role, pick: [x.id], s: Math.max(1, Number(e.s) || 3), r: [r, r, r], fix: true, ...(Number(e.rest) ? { rest: Number(e.rest) } : {}) };
+        }) };
+    });
+    const sp = { id: 'perso', n: program.name || 'Mon programme', club: null, ind: ['poids'], postes: [{ id: 'perso', n: 'Perso', sessions: keys }] };
+    return { ...data, SESSIONS, SPORTS: [...data.SPORTS.filter(x => x.id !== 'perso'), sp] };
+  }
+
   // Semaine du programme qui contient `day`.
   function buildWeek(program, data, day) {
+    data = withCustom(program, data);
     const ci = cycleInfo(program.start, day), phase = program.phase || null;
     const { sp, po } = findPoste(program, data);
     if (!sp || !po) return { ...ci, phase, sessions: [] };
@@ -166,7 +186,7 @@
     const occ = md == null ? club : [...club, md];
     const n0 = Math.max(1, (program.perWeek || 3) - club.length);
     const keys = [];
-    for (let i = 0; i < n0; i++) keys.push(po.sessions[i % po.sessions.length]);
+    if (po.sessions.length) for (let i = 0; i < n0; i++) keys.push(po.sessions[i % po.sessions.length]);
     for (const k of program.removed || []) { const i = keys.indexOf(k); if (i >= 0) keys.splice(i, 1); }
     for (const k of program.added || []) if (data.SESSIONS[k]) keys.push(k);
     const days = keys.length ? placeWeek(keys.length + occ.length, occ, md).slice(0, keys.length) : [];
@@ -195,7 +215,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust };
+  const api = { cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, withCustom };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

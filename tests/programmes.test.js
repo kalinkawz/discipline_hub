@@ -179,3 +179,20 @@ test('exercices courants choisis d\'office, les « alt » seulement via Remplace
   const alts = P.alternatives('gainage', 1, REAL).map(x => x.id);
   assert.ok(alts.includes('roue-abdos'));
 });
+
+test('programme perso : séances et exercices choisis, séries et reps fixes', () => {
+  const prog = { sport: 'perso', poste: 'perso', name: 'Mon prog', equip: 2, level: 'reg', perWeek: 3, start: '2026-12-21',
+    custom: [{ k: 'a', n: 'Haut', type: 'muscu', ex: [{ k: 0, id: 'pompes', s: 4, r: 12 }, { k: 1, id: 'inconnu', s: 3, r: 8 }] },
+             { k: 'b', n: 'Bas', type: 'muscu', ex: [{ k: 0, id: 'squat', s: 3, r: 15, rest: 60 }] }] };
+  const w = P.buildWeek(prog, REAL, '2026-12-23');
+  assert.equal(w.sessions.length, 3);
+  assert.deepEqual(w.sessions.map(s => s.n), ['Haut', 'Bas', 'Haut']);
+  const h = w.sessions[0];
+  assert.equal(h.ex.length, 1);
+  assert.equal(h.ex[0].exo.id, 'pompes');
+  assert.equal(h.ex[0].s, 4);
+  assert.equal(h.ex[0].r, 12);
+  assert.equal(w.sessions[1].ex[0].rest, 60);
+  assert.deepEqual(P.buildWeek({ ...prog, custom: [] }, REAL, '2026-12-23').sessions, []);
+  assert.deepEqual(P.indicators('perso', 'perso', 2, P.withCustom(prog, REAL)).map(i => i.id), ['poids']);
+});

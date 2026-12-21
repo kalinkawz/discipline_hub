@@ -570,3 +570,22 @@ dialog#gsdlg[open]{animation:none}
 .hero-s p{margin-bottom:10px}
 .hero-s:not(:has(.btn)) p{margin-bottom:0}
 .btn.btn2{background:var(--card);color:var(--blue);box-shadow:0 3px 0 var(--line);min-height:48px;font-size:1rem}
+/* programme : blocs repliables */
+.pg-more{margin:14px 0 0}
+.pg-more>.pg-wk,.pg-more>.pg-tips{margin-top:10px}
+#pgTipsD{margin-top:22px}
+/* programme perso */
+.pc-new{background:var(--bluet);color:var(--blue)}
+.pc-new small{color:color-mix(in srgb,var(--blue) 70%,var(--ink))}
+.pc-l{display:grid;gap:6px;font-weight:800}
+.pc-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.pc-h .pc-n{flex:1 1 60%;min-width:180px;font-weight:900;font-size:1.0588rem}
+.pc-h select{flex:none;width:auto}
+.pc-s input,.pc-s select,.pc-l input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--fill);color:var(--ink);padding:0 10px;font:inherit}
+.pc-ex{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}
+.pc-ex li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pc-en{font-weight:800}
+.pc-d{display:flex;align-items:center;gap:4px}.pc-d input{width:3.2em;text-align:center;padding:0 4px}.pc-d i{font-style:normal;color:var(--mute)}.pc-d small{color:var(--mute);font-weight:700;min-width:2.6em}
+.pc-b{display:flex;gap:4px}.pc-b button{width:36px;height:36px;min-height:36px;border-radius:10px;background:var(--fill);color:var(--ink);font-weight:900}
+.pc-add{width:100%;color:var(--blue)!important;font-weight:800}
+@media(max-width:420px){.pc-ex li{grid-template-columns:1fr auto}.pc-en{grid-column:1/-1}}

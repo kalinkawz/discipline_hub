@@ -299,7 +299,7 @@ function seriesMax(){
  return o;
 }
 // Tests physiques (m 'perf') : répétitions, secondes, rounds… ; les indicateurs du programme apparaissent même sans valeur.
-function perfInds(){const c=typeof currentProgram==='function'&&currentProgram();return c?PE.indicators(c.sport,c.poste,c.equip,PD).filter(i=>i.m==='perf'):[]}
+function perfInds(){const c=typeof currentProgram==='function'&&currentProgram();return c?PE.indicators(c.sport,c.poste,c.equip,PE.withCustom(c,PD)).filter(i=>i.m==='perf'):[]}
 function seriesPerf(){
  const o={};
  for(const i of perfInds()){const k=i.label.toLowerCase().replace(/\s+/g,' ');o[k]??={n:i.label,p:[],unit:i.unit,better:i.better}}
@@ -395,7 +395,7 @@ function renderProgress(){
  metric('pPerf',pg?.p||[],{color:tc,fmt:v=>fmtNum(v)+(UNIT[pg?.unit]??''),tick:v=>fmtNum(v),minSpan:5,better:pg?.better||'up',aria:'Évolution du test',
   empty:'Pas encore de valeur. Fais le test (au même moment de la semaine, bien échauffé) et note le résultat avec « + Test ».'});
  // cartes selon le sport du programme en cours (sans programme : tout reste affiché)
- {const c=currentProgram(),ind=c?PE.indicators(c.sport,c.poste,c.equip,PD):null,has=m=>!ind||ind.some(i=>i.m===m);
+ {const c=currentProgram(),ind=c?PE.indicators(c.sport,c.poste,c.equip,PE.withCustom(c,PD)):null,has=m=>!ind||ind.some(i=>i.m===m);
   // une carte qui a déjà des valeurs reste visible
   $('cPoids').hidden=!has('poids')&&!seriesPoids().length;$('cTest').hidden=!has('test')&&!Object.keys(so).length;$('cMax').hidden=!has('max')&&!Object.keys(mo).length;
   $('cPerf').hidden=ind?!has('perf'):!Object.keys(po).length}
@@ -1033,7 +1033,7 @@ document.addEventListener('click',e=>{
 const PD=window.carnetProgData,PE=window.carnetProg;
 const programs=()=>Object.values(items).filter(x=>x.kind==='program');
 const currentProgram=()=>programs().filter(p=>!p.ended).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
-const pgSport=id=>PD.SPORTS.find(s=>s.id===id);
+const pgSport=id=>PD.SPORTS.find(s=>s.id===id)||(id==='perso'?{id:'perso',n:'Mon programme',club:null,ind:['poids'],postes:[{id:'perso',n:'Perso',sessions:[]}]}:undefined);
 const pgPoste=(sp,id)=>sp?.postes.find(p=>p.id===id)||sp?.postes[0];
 const DL=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 let wiz=null,pgWeek=null,pgRep=null,pgAddOpen=false,pgTag=null;const pgOpen=new Set();
@@ -1055,21 +1055,27 @@ function exRows(s,edit){return `<ul class="pg-ex">${s.ex.map(e=>`<li><span>${esc
   +(edit&&pgRep===e.slotKey?`<li class="pg-alt"><div class="chips">${(()=>{const al=PE.alternatives(e.exo.id,wiz.d.equip,PD);return al.length?al.map(a=>`<button type="button" class="gchip" data-wz="swap" data-v="${esc(e.slotKey)}|${esc(a.id)}">${esc(a.n)}</button>`).join(''):'<span class="note">Pas d\'autre exercice équivalent avec ce matériel.</span>'})()}</div></li>`:'')).join('')}</ul>`}
 
 /* parcours de choix */
-function wzStart(from,step){wiz={step:step||'sport',edit:step==='prop'&&from?from.id:null,d:{perWeek:4,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg',...(from?JSON.parse(JSON.stringify(from)):{})}};
+function wzStart(from,step){wiz={step:step||'sport',edit:(step==='prop'||step==='perso')&&from?from.id:null,d:{perWeek:4,weeks:8,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg',...(from?JSON.parse(JSON.stringify(from)):{})}};
  if(!step){delete wiz.d.ended;wiz.d.swaps={};wiz.d.removed=[];wiz.d.added=[];wiz.d.dur={}}
  pgRep=null;pgAddOpen=false;renderProg();scrollTo(0,0)}
 const WZ=['sport','poste','equip','level','week','prop'];
 function wzNext(){let i=WZ.indexOf(wiz.step)+1;if(WZ[i]==='poste'&&pgSport(wiz.d.sport).postes.length<2){wiz.d.poste=pgSport(wiz.d.sport).postes[0].id;i++}wiz.step=WZ[i];renderProg();scrollTo(0,0)}
-function wzBack(){if(wiz.edit||wiz.step==='sport'){wiz=null;renderProg();return}let i=WZ.indexOf(wiz.step)-1;if(WZ[i]==='poste'&&pgSport(wiz.d.sport).postes.length<2)i--;wiz.step=WZ[i];renderProg();scrollTo(0,0)}
+function wzBack(){if(wiz.edit||wiz.step==='sport'){wiz=null;renderProg();return}if(wiz.step==='perso0'||wiz.step==='perso'){wiz.step=wiz.step==='perso'?'perso0':'sport';renderProg();scrollTo(0,0);return}let i=WZ.indexOf(wiz.step)-1;if(WZ[i]==='poste'&&pgSport(wiz.d.sport).postes.length<2)i--;wiz.step=WZ[i];renderProg();scrollTo(0,0)}
 // Un programme démarre le lundi : aujourd'hui si c'est lundi, sinon lundi prochain.
 const pgStartDate=()=>{const d=new Date();return d.getDay()===1?today():ymd(addD(monday(d),7))};
 async function wzLaunch(){
  const d=wiz.d,cur=currentProgram(),t=today();
- if(wiz.edit){const base=items[wiz.edit];if(base){await put({...base,swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur});toast('Programme ajusté')}wiz=null;renderProg();return}
+ if(d.sport==='perso'){const cs=pcClean(d.custom);if(!cs.length){toast('Ajoute au moins une séance avec un exercice');return}
+  const pd={name:(d.name||'').trim()||'Mon programme',custom:cs,perWeek:d.perWeek||cs.length,weeks:d.weeks||null};
+  if(wiz.edit){const base=items[wiz.edit];if(base)await put({...base,...pd});toast('Programme enregistré')}
+  else{if(cur)await put({...cur,ended:t});await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:'perso',poste:'perso',equip:2,level:'reg',clubDays:[],matchDay:null,start:pgStartDate(),swaps:{},removed:[],added:[],dur:{},...pd,ts:Date.now()});
+   toast(pgStartDate()===t?'Programme lancé, bonne séance !':'Programme prêt, il démarre lundi')}
+  wiz=null;renderProg();scrollTo(0,0);return}
+ if(wiz.edit){const base=items[wiz.edit];if(base){await put({...base,swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur,weeks:d.weeks||null});toast('Programme ajusté')}wiz=null;renderProg();return}
  if(cur)await put({...cur,ended:t});
  const sp=pgSport(d.sport);
  await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:d.sport,poste:d.poste,equip:d.equip,level:d.level,perWeek:d.perWeek,
-  clubDays:sp.club?d.clubDays:[],matchDay:sp.match?d.matchDay??null:null,start:pgStartDate(),swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur,ts:Date.now()});
+  clubDays:sp.club?d.clubDays:[],matchDay:sp.match?d.matchDay??null:null,start:pgStartDate(),swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur,weeks:d.weeks||null,ts:Date.now()});
  wiz=null;renderProg();scrollTo(0,0);toast(pgStartDate()===t?'Programme lancé, bonne séance !':'Programme prêt, il démarre lundi')}
 function wzAct(a,v){
  const d=wiz?.d;if(!d)return;
@@ -1081,6 +1087,7 @@ function wzAct(a,v){
  if(a==='equip'){if(d.equip!==+v)d.swaps={};d.equip=+v;return wzNext()}
  if(a==='level'){d.level=v;return wzNext()}
  if(a==='pw'){d.perWeek=+v;d.removed=[];d.added=[]}
+ if(a==='weeks')d.weeks=+v||null;
  if(a==='club'){const n=+v,i=d.clubDays.indexOf(n);if(i>=0)d.clubDays.splice(i,1);else d.clubDays.push(n);d.clubDays.sort((x,y)=>x-y)}
  if(a==='match')d.matchDay=+v<0?null:+v;
  if(a==='next')return wzNext();
@@ -1090,7 +1097,49 @@ function wzAct(a,v){
  if(a==='addopen')pgAddOpen=!pgAddOpen;
  if(a==='add'){const i=d.removed.indexOf(v);if(i>=0)d.removed.splice(i,1);else d.added.push(v);pgAddOpen=false}
  if(a==='launch')return wzLaunch();
+ // programme perso
+ if(a==='perso0'){wiz.step='perso0';d.sport='perso';d.poste='perso';d.copyEq??=1;renderProg();scrollTo(0,0);return}
+ if(a==='copyeq')d.copyEq=+v;
+ if(a==='pzero'){d.custom=[pcNew(0)];d.name='';d.perWeek=3;wiz.step='perso';renderProg();scrollTo(0,0);return}
+ if(a==='pcopy'){const[spi,poi]=v.split('|'),sp=pgSport(spi),po=pgPoste(sp,poi),ks=[...new Set(po.sessions)];
+  const w=PE.buildWeek({sport:spi,poste:poi,equip:d.copyEq,level:d.level||'reg',perWeek:ks.length,start:today(),clubDays:[]},PD,today());
+  const seen=new Set();d.custom=w.sessions.filter(x=>!x.club&&x.ex.length&&!seen.has(x.key)&&seen.add(x.key)).map((x,i)=>({k:'c'+i,n:x.n,type:x.type,ex:x.ex.map((e,j)=>({k:j,id:e.exo.id,s:e.s,r:e.r,rest:e.rest}))}));
+  d.name=sp.n+(sp.postes.length>1?' · '+po.n:'')+' (perso)';d.perWeek=Math.min(6,d.custom.length);wiz.step='perso';renderProg();scrollTo(0,0);return}
+ if(a==='paddS'){d.custom.push(pcNew(d.custom.length))}
+ if(a==='prmS'){d.custom.splice(+v,1)}
+ if(a==='prmE'){const[i,j]=v.split('|').map(Number);d.custom[i]?.ex.splice(j,1)}
+ if(a==='pupE'){const[i,j]=v.split('|').map(Number),ex=d.custom[i]?.ex;if(ex&&j>0)[ex[j-1],ex[j]]=[ex[j],ex[j-1]]}
  renderProg()}
+const pcNew=i=>({k:'s'+Date.now().toString(36)+i,n:'Séance '+(i+1),type:'muscu',ex:[]});
+const pcClean=cs=>(cs||[]).map(c=>({...c,n:(c.n||'').trim()||'Séance',ex:(c.ex||[]).filter(e=>PD.EXOS.some(x=>x.id===e.id))})).filter(c=>c.ex.length);
+const ROLE_N={'force-haut':'Pousser (pectoraux, épaules)',tirage:'Tirer (dos)','force-bas':'Jambes',ischios:'Ischios et fessiers',mollets:'Mollets',biceps:'Biceps',triceps:'Triceps',gainage:'Gainage et abdos',prevention:'Épaules et dos',explo:'Explosivité','puissance-haut':'Puissance haut du corps',cardio:'Cardio',rounds:'Boxe',endurance:'Course',fractionne:'Course : fractionné','sortie-longue':'Course : sortie longue',seuil:'Course : seuil',mobilite:'Mobilité et étirements'};
+function pcExoSelect(i){const by={};for(const e of PD.EXOS)(by[e.role]??=[]).push(e);
+ const roles=Object.keys(ROLE_N).filter(r=>by[r]).concat(Object.keys(by).filter(r=>!ROLE_N[r]));
+ return `<select class="pc-add" data-pcadd="${i}" aria-label="Ajouter un exercice"><option value="">+ Ajouter un exercice</option>${roles.map(r=>`<optgroup label="${esc(ROLE_N[r]||'Autres')}">${by[r].map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</optgroup>`).join('')}</select>`}
+const UNIT_N={reps:'reps',s:'s',min:'min',rounds:'rounds'};
+function renderPerso(head){const d=wiz.d;
+ return head(wiz.edit?'Modifier mon programme':'Créer mon programme','Mes séances','Choisis les exercices de chaque séance, avec séries et répétitions. Le repos entre les séries est réglé tout seul.')
+  +`<div class="pcard"><label class="pc-l">Nom du programme<input data-pcn value="${esc(d.name||'')}" placeholder="Mon programme" maxlength="40"></label></div>`
+  +(d.custom||[]).map((c,i)=>`<div class="pcard pg-blk pc-s" style="--c:${(T[c.type]||TYPES[0]).c}">
+   <div class="pc-h"><input class="pc-n" data-pcs="${i}" value="${esc(c.n)}" aria-label="Nom de la séance" maxlength="40"><select data-pct="${i}" aria-label="Type de séance">${TYPES.filter(t=>['muscu','course','cardio','savate','mobilite'].includes(t.id)).map(t=>`<option value="${t.id}"${t.id===c.type?' selected':''}>${esc(t.n)}</option>`).join('')}</select></div>
+   ${c.ex.length?`<ul class="pc-ex">${c.ex.map((e,j)=>{const x=PD.EXOS.find(y=>y.id===e.id);if(!x)return'';return `<li><span class="pc-en">${esc(x.n)}</span>
+    <span class="pc-d"><input inputmode="numeric" data-pce="${i}|${j}|s" value="${esc(e.s)}" aria-label="Séries"><i>×</i><input inputmode="numeric" data-pce="${i}|${j}|r" value="${esc(e.r)}" aria-label="Répétitions"><small>${UNIT_N[x.unit]||''}</small></span>
+    <span class="pc-b">${j?`<button type="button" data-wz="pupE" data-v="${i}|${j}" aria-label="Monter">↑</button>`:''}<button type="button" data-wz="prmE" data-v="${i}|${j}" aria-label="Retirer ${esc(x.n)}">×</button></span></li>`}).join('')}</ul>`:'<p class="note">Aucun exercice pour l\'instant.</p>'}
+   ${pcExoSelect(i)}
+   <div class="pg-acts"><button type="button" data-wz="prmS" data-v="${i}">Supprimer la séance</button></div></div>`).join('')
+  +`<div class="pg-acts"><button type="button" data-wz="paddS">Ajouter une séance</button></div>`
+  +`<div class="pcard"><h3 class="pg-q" style="margin-top:0">Séances par semaine</h3><div class="seg" role="group" aria-label="Séances par semaine">${[1,2,3,4,5,6].map(n=>`<button type="button" data-wz="pw" data-v="${n}" aria-pressed="${(d.perWeek||0)===n}">${n}</button>`).join('')}</div>
+   <p class="note" style="margin:6px 0 0">Les séances s'enchaînent dans l'ordre, puis ça recommence.</p>
+   <h3 class="pg-q">Durée du programme</h3><div class="seg" role="group" aria-label="Durée du programme">${[[4,'4 sem.'],[8,'8 sem.'],[12,'12 sem.'],[0,'Sans fin']].map(([v,l])=>`<button type="button" data-wz="weeks" data-v="${v}" aria-pressed="${(d.weeks||0)===v}">${l}</button>`).join('')}</div></div>`
+  +`<div class="pg-acts"><button type="button" data-wz="back">${wiz.edit?'Annuler':'Retour'}</button><button type="button" class="go" data-wz="launch">${wiz.edit?'Enregistrer':'Lancer ce programme'}</button></div>`}
+document.addEventListener('input',e=>{if(!wiz||wiz.step!=='perso')return;const t=e.target,d=wiz.d;
+ if(t.matches('[data-pcn]'))d.name=t.value;
+ else if(t.matches('[data-pcs]'))d.custom[+t.dataset.pcs].n=t.value;
+ else if(t.matches('[data-pce]')){const[i,j,f]=t.dataset.pce.split('|');const e2=d.custom[+i]?.ex[+j];if(e2)e2[f]=Math.max(1,parseInt(t.value)||0)||''}});
+document.addEventListener('change',e=>{if(!wiz||wiz.step!=='perso')return;const t=e.target,d=wiz.d;
+ if(t.matches('[data-pct]')){d.custom[+t.dataset.pct].type=t.value;renderProg()}
+ else if(t.matches('[data-pcadd]')&&t.value){const x=PD.EXOS.find(y=>y.id===t.value),c=d.custom[+t.dataset.pcadd];
+  if(x&&c){const r=x.unit==='s'?30:x.unit==='min'?20:x.unit==='rounds'?5:10;c.ex.push({k:Date.now().toString(36),id:x.id,s:x.unit==='min'||x.unit==='rounds'?1:3,r})}renderProg()}});
 function wzTiles(list,a,sel){return `<div class="pg-tiles">${list.map(x=>`<button type="button" class="rpick" data-wz="${a}" data-v="${esc(x.id)}" aria-pressed="${sel===x.id}">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</button>`).join('')}</div>`}
 function renderWizard(){
  const d=wiz.d,sp=pgSport(d.sport),po=pgPoste(sp,d.poste);
@@ -1098,7 +1147,9 @@ function renderWizard(){
  const back=`<div class="pg-acts"><button type="button" data-wz="back">${wiz.edit||wiz.step==='sport'?'Annuler':'Retour'}</button></div>`;
  let h='';
  if(wiz.step==='sport'){const ids=[...(PD.SHOWN||PD.SPORTS.map(x=>x.id))];if(d.sport&&!ids.includes(d.sport))ids.push(d.sport);
-  h=head('Nouveau programme','Quel programme veux-tu suivre ?','Tu pourras l\'ajuster ensuite : exercices, séances, durée.')+wzTiles(ids.map(pgSport).filter(Boolean),'sport',d.sport)+(currentProgram()?back:'')}
+  h=head('Nouveau programme','Quel programme veux-tu suivre ?','Tu pourras l\'ajuster ensuite : exercices, séances, durée.')+wzTiles(ids.map(pgSport).filter(Boolean),'sport',d.sport)+`<div class="pg-tiles"><button type="button" class="rpick pc-new" data-wz="perso0">Créer mon programme<small>Tes séances, tes exercices.</small></button></div>`+(currentProgram()?back:'')}
+ else if(wiz.step==='perso0')h=head('Créer mon programme','Comment veux-tu commencer ?')+`<div class="pg-tiles"><button type="button" class="rpick" data-wz="pzero">Partir de zéro<small>Une séance vide, tu ajoutes tes exercices.</small></button></div><h2 class="nsec">Ou copier un programme proposé</h2><div class="pcard"><h3 class="pg-q" style="margin-top:0">Avec quel matériel ?</h3><div class="seg" role="group" aria-label="Matériel">${PD.EQUIP.map(q=>`<button type="button" data-wz="copyeq" data-v="${q.id}" aria-pressed="${d.copyEq===q.id}">${esc(q.n)}</button>`).join('')}</div></div><div class="pg-tiles">${(PD.SHOWN||[]).map(pgSport).filter(Boolean).flatMap(sp=>sp.postes.map(po=>`<button type="button" class="rpick" data-wz="pcopy" data-v="${esc(sp.id+'|'+po.id)}">${esc(sp.n)}${sp.postes.length>1?' · '+esc(po.n):''}<small>Tu pourras tout modifier.</small></button>`)).join('')}</div>`+back
+ else if(wiz.step==='perso')h=renderPerso(head)
  else if(wiz.step==='poste')h=head(sp.n,sp.id==='course'?'Quelle distance ?':sp.id==='muscu'?'Quel objectif ?':sp.id==='natation'?'Quelle spécialité ?':'Quel poste ?')+wzTiles(sp.postes,'poste',d.poste)+back;
  else if(wiz.step==='equip')h=head(sp.n,'Quel matériel as-tu ?','Les exercices s\'adaptent : sans matériel, rien qui demande une salle.')+wzTiles(PD.EQUIP,'equip',d.equip)+back;
  else if(wiz.step==='level')h=head(sp.n,'Quel est ton niveau ?','Il règle le volume des séances.')+wzTiles(PD.LEVELS,'level',d.level)+back;
@@ -1121,6 +1172,7 @@ function renderWizard(){
      <div class="pg-acts"><label class="pg-dur">Durée <select data-wzdur="${esc(s.key)}">${[20,25,30,35,40,45,50,60,75,90].concat(s.dur).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===s.dur?' selected':''}>${v} min</option>`).join('')}</select></label>
      <button type="button" data-wz="rm" data-v="${esc(s.key)}">Retirer</button></div></details>`).join('')
    +`<div class="pg-acts"><button type="button" data-wz="addopen">Ajouter une séance</button></div>`
+   +`<div class="pcard"><h3 class="pg-q" style="margin-top:0">Durée du programme</h3><div class="seg" role="group" aria-label="Durée du programme">${[[4,'4 sem.'],[8,'8 sem.'],[12,'12 sem.'],[0,'Sans fin']].map(([v,l])=>`<button type="button" data-wz="weeks" data-v="${v}" aria-pressed="${(d.weeks||0)===v}">${l}</button>`).join('')}</div><p class="note" style="margin:6px 0 0">${d.weeks?`Jusqu'au ${esc(fmtDay(addD(parse(wiz.edit?d.start:pgStartDate()),d.weeks*7-1)))}. À la fin, tu pourras continuer ou changer de programme.`:'Il continue tant que tu ne le changes pas.'}</p></div>`
    +(pgAddOpen?`<div class="pcard"><div class="chips">${keys.map(k=>`<button type="button" class="gchip" data-wz="add" data-v="${esc(k)}">${esc(PD.SESSIONS[k].n)}</button>`).join('')}</div></div>`:'')
    +`<div class="pg-acts"><button type="button" data-wz="back">${wiz.edit?'Annuler':'Retour'}</button><button type="button" class="go" data-wz="launch">${wiz.edit?'Enregistrer':'Lancer ce programme'}</button></div>`;
  }
@@ -1142,7 +1194,8 @@ function pgWeekState(cur){
 function pgAct(a,pid,d){
  const cur=currentProgram();
  if(a==='new')return wzStart(cur);
- if(a==='adjust')return cur&&wzStart(cur,'prop');
+ if(a==='adjust')return cur&&wzStart(cur,cur.custom?'perso':'prop');
+ if(a==='more4'){if(cur)put({...cur,weeks:(cur.weeks||0)+4}).then(()=>toast('C\'est reparti pour 4 semaines'));return}
  if(!cur||!pgWeek)return;const s=pgWeek.sessions[+d];if(!s)return;
  if(a==='go'&&!s.club&&s.ex?.length)return gsStart(cur,s,pgWeek.week);
  if(a==='do'||a==='go'){if(s.doneId){const x=items[s.doneId];if(x)openForm(x,false);return}
@@ -1158,26 +1211,30 @@ const PHN={aff:'Affûtage : volume réduit avant ton échéance.',recup:'Récup�
 function renderProg(){
  if(!PD||!PE)return;
  const cur=currentProgram();
- const showTips=!wiz&&!!cur;$('pgTipsH').hidden=$('pgTips').hidden=!showTips;
  if(cur&&wiz?.auto)wiz=null;
- if(!cur&&!wiz)wiz={auto:true,step:'sport',edit:null,d:{perWeek:4,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg'}};
+ $('pgTipsD').hidden=!(!wiz&&cur);
+ if(!cur&&!wiz)wiz={auto:true,step:'sport',edit:null,d:{perWeek:4,weeks:8,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg'}};
  if(wiz){pgWeek=null;$('pgToday').innerHTML='';$('todayProg').innerHTML='';renderWizard();return}
  const sp=pgSport(cur.sport),po=pgPoste(sp,cur.poste),t=today();
+ const wkN=Math.max(1,Math.floor((parse(t)-parse(cur.start))/(7*864e5))+1);
+ if(cur.weeks&&!(cur.start>t)&&wkN>cur.weeks){pgWeek=null;$('pgToday').innerHTML='';$('todayProg').innerHTML='';
+  $('pgHead').innerHTML=`<div class="hero"><span class="pill">Programme terminé</span><h2>Bravo, ${cur.weeks} semaines bouclées</h2><p>${cur.custom?esc(cur.name||'Mon programme'):esc(sp?.n||'')+(sp&&sp.postes.length>1?' · '+esc(po.n):'')}. Tu enchaînes ?</p><button type="button" class="btn" data-pg="more4">Continuer 4 semaines</button><button type="button" class="lk hero-lk" data-pg="new">Choisir un autre programme</button></div>`;
+  $('pgBody').innerHTML='';return}
  const w=pgWeek=pgWeekState(cur),nDone=w.sessions.filter(s=>s.doneId).length,n=w.sessions.length;
  // les jours sont indicatifs : la suggestion est la séance du jour, sinon la première pas encore faite
  const tdI=w.pending?-1:w.sessions.findIndex(s=>s.date===t&&!s.doneId),sugI=w.pending?-1:tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club);
- $('pgHead').innerHTML=`<div class="pcard"><div class="pg-k">${w.pending?'Programme à venir':'Programme en cours'} · ${esc(sp?.n||'')}${sp&&sp.postes.length>1?' · '+esc(po.n):''}</div>
-  <div class="pg-t">${w.pending?'Commence '+esc(parse(cur.start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):`Cycle ${w.cycle+1} · semaine ${w.week} sur 4`}</div>
-  <div class="note" style="font-size:0.8824rem">${esc(PD.EQUIP.find(x=>x.id===cur.equip)?.n||'')} · ${esc(PD.LEVELS.find(x=>x.id===cur.level)?.n||'')}${w.week===4?' · semaine plus légère pour récupérer':''}</div>
+ $('pgHead').innerHTML=`<div class="pcard"><div class="pg-k">${w.pending?'Programme à venir':'Programme en cours'} · ${cur.custom?esc(cur.name||'Mon programme'):esc(sp?.n||'')+(sp&&sp.postes.length>1?' · '+esc(po.n):'')}</div>
+  <div class="pg-t">${w.pending?'Commence '+esc(parse(cur.start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):(cur.weeks?`Semaine ${wkN} sur ${cur.weeks}`:`Semaine ${wkN}`)}</div>
+  <div class="note" style="font-size:0.8824rem">${cur.custom?'Programme perso':esc(PD.EQUIP.find(x=>x.id===cur.equip)?.n||'')+' · '+esc(PD.LEVELS.find(x=>x.id===cur.level)?.n||'')}${cur.weeks?(w.pending?` · ${cur.weeks} semaines`:''):' · sans fin'}${w.week===4?' · semaine plus légère pour récupérer':''}</div>
   ${w.phase?`<p class="pg-ph">${esc(PHN[w.phase])}</p>`:''}
   <div class="pg-bar" role="progressbar" aria-label="Séances faites cette semaine" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${nDone}"><i style="width:${n?nDone/n*100:0}%"></i></div>
   <div class="note">${w.pending?`${n} séance${n>1?'s':''} la première semaine. D'ici là, tu peux déjà les prévoir.`:`${nDone} sur ${n} faite${n>1?'s':''} cette semaine`}</div>
   <div class="pg-days">${DN.map((l,i)=>{const ss=w.sessions.filter(s=>s.day===i),k=ymd(addD(w.mon,i));return `<span class="${ss.length&&ss.every(s=>s.doneId)?'ok':''}${k===t?' td':''}" style="--c:${ss[0]?T[ss[0].type].c:'transparent'}">${l}<b>${ss.length?(ss.every(s=>s.doneId)?'✓':'•'):'–'}</b></span>`}).join('')}</div></div>`;
- $('pgBody').innerHTML=`<h2 class="nsec">${w.pending?'Première semaine':'Cette semaine'}</h2>`+w.sessions.map((s,i)=>{const fd=parse(s.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'});
+ $('pgBody').innerHTML=`<details class="more pg-more" data-pgk="wk"${pgOpen.has('wk')?' open':''}><summary>${w.pending?'Séances de la première semaine':'Séances de la semaine'} (${n})</summary><div class="pg-wk">`+w.sessions.map((s,i)=>{const fd=parse(s.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'});
   return `<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-hd"><h3>${esc(s.n)}</h3>${s.doneId?'<span class="pg-sug">Faite ✓</span>':i===sugI?'<span class="pg-sug">À faire</span>':''}</div>
    <div class="note" style="margin-top:2px">${esc(fd)} · environ ${s.dur} min</div>
    ${s.club?'':`<details data-pgk="c${i}"${pgOpen.has('c'+i)?' open':''}><summary>Voir les exercices</summary>${exRows(s,false)}</details>`}
-   <div class="pg-acts">${s.doneId?`<button type="button" data-pg="do" data-d="${i}">Voir la séance</button>`:w.pending?(s.club?'':`<button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`):(s.club?`<button type="button" class="go" data-pg="do" data-d="${i}">Je l\'ai fait</button>`:`<button type="button" class="go" data-pg="go" data-d="${i}">Commencer</button><button type="button" data-pg="do" data-d="${i}">Déjà faite</button><button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`)}</div></div>`}).join('')
+   <div class="pg-acts">${s.doneId?`<button type="button" data-pg="do" data-d="${i}">Voir la séance</button>`:w.pending?(s.club?'':`<button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`):(s.club?`<button type="button" class="go" data-pg="do" data-d="${i}">Je l\'ai fait</button>`:`<button type="button" class="go" data-pg="go" data-d="${i}">Commencer</button><button type="button" data-pg="do" data-d="${i}">Déjà faite</button><button type="button" data-pg="plan" data-d="${i}">Prévoir un jour</button>`)}</div></div>`}).join('')+'</div></details>'
   +`<div class="pg-acts"><button type="button" data-pg="adjust">Ajuster ce programme</button><button type="button" data-pg="new">Changer de programme</button></div>`;
  let td=w.pending?-1:tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club&&s.date<=t);
  // programme qui commence lundi : on peut déjà faire une séance de la semaine 1 aujourd'hui

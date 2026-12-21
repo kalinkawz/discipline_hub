@@ -136,6 +136,8 @@ function render(){
   :`<b>Encore ${goal-cw} séance${goal-cw>1?'s':''}</b> pour tenir ${n?`ta ${n+1}e semaine d'affilée`:'la semaine'}.`;
  renderWeek();renderLog();renderStats(n,best,wc);renderEvents();renderProgress();renderFood();renderProg();renderToday();renderMe();
  for(const b of document.querySelectorAll('#goalSeg button'))b.setAttribute('aria-pressed',+b.dataset.g===goal);
+ for(const b of document.querySelectorAll('#phSeg button'))b.setAttribute('aria-pressed',(b.dataset.ph==='1')===usePh());
+ $('phNote').textContent=usePh()?'Avant une échéance, ton programme passe en affûtage (moins de volume), puis en récupération juste après. Les conseils nutrition suivent aussi.':'Tes séances restent telles quelles, même à l\'approche d\'une échéance. Le compte à rebours reste affiché.';
 }
 let selDay=today();
 const DLW=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
@@ -422,9 +424,11 @@ function advice(e,p){
   recup:'Récupération : séances légères, mobilité, on écoute le corps avant de relancer.'}[p]||'';
 }
 const cdTxt=d=>d===0?'Jour J':d>0?`J-${d}`:`J+${-d}`;
+// préparation / affûtage / récupération : désactivable dans le profil (réglage phases:false)
+const usePh=()=>items.settings?.phases!==false;
 function focusEvent(){const ev=events();return ev.find(e=>daysTo(e.date)>=0)||ev.filter(e=>phase(e)==='recup').pop()||null}
 function evCard(e){
- const d=daysTo(e.date),p=phase(e),r=rule(e),ph=PH[p];
+ const d=daysTo(e.date),p=usePh()?phase(e):null,r=rule(e),ph=PH[p];
  const tot=r.prep+r.rec,pos=d>r.prep||d<-r.rec?null:(r.prep-d)/tot*100;
  const lastP=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)).pop();
  const w=e.etype==='combat'&&num(e.wlim)>0&&lastP&&d>=0?`<p class="m" style="margin:8px 0 0">Dernière pesée ${esc(fmtKg(lastP.v))} · limite ${esc(fmtKg(num(e.wlim)))} · ${lastP.v>num(e.wlim)?'encore '+esc(fmtKg(lastP.v-num(e.wlim)))+' à perdre':'sous la limite'}</p>`:'';
@@ -433,16 +437,16 @@ function evCard(e){
   <h3 style="font-size:1.65rem;margin:4px 0 8px">${esc(e.name)}</h3>
   <div class="cd">${esc(cdTxt(d))}${d>0?`<small> ${d>13?'soit '+Math.floor(d/7)+' semaines':d>1?'jours':'jour'}</small>`:''}</div>
   ${ph?`<p style="margin:10px 0 0"><span class="ph" style="--pc:${ph.c}">${esc(ph.n)}</span></p><p class="m" style="margin:6px 0 0">${esc(advice(e,p))}</p>`:''}${w}
-  <div class="tl" aria-hidden="true"><i style="flex:${r.prep-r.aff};background:${PH.prep.c}"></i><i style="flex:${r.aff};background:${PH.aff.c}"></i><i style="flex:${r.rec};background:${PH.recup.c}"></i>${pos!=null?`<span class="now" style="left:calc(${pos}% - 1px)"></span>`:''}</div>
+  ${usePh()?`<div class="tl" aria-hidden="true"><i style="flex:${r.prep-r.aff};background:${PH.prep.c}"></i><i style="flex:${r.aff};background:${PH.aff.c}"></i><i style="flex:${r.rec};background:${PH.recup.c}"></i>${pos!=null?`<span class="now" style="left:calc(${pos}% - 1px)"></span>`:''}</div>
   <div class="tll"><span style="left:0">J-${r.prep}</span><span style="left:${(r.prep-r.aff)/tot*100}%">J-${r.aff}</span><span style="left:${r.prep/tot*100}%">J</span><span style="left:100%">J+${r.rec}</span></div>
-  <p class="note" style="margin:2px 0 0"><span style="color:${PH.prep.c}">■</span> Préparation <span style="color:${PH.aff.c}">■</span> Affûtage <span style="color:${PH.recup.c}">■</span> Récupération</p>
+  <p class="note" style="margin:2px 0 0"><span style="color:${PH.prep.c}">■</span> Préparation <span style="color:${PH.aff.c}">■</span> Affûtage <span style="color:${PH.recup.c}">■</span> Récupération</p>`:''}
  </button>`;
 }
 function renderEvents(){
  const ev=events(),f=focusEvent();
  // tuile de l'accueil
  const he=$('hEv');
- if(f){const d=daysTo(f.date),p=PH[phase(f)];
+ if(f){const d=daysTo(f.date),p=usePh()?PH[phase(f)]:null;
   he.className='tile tl-ev';he.dataset.tab='echeances';
   he.innerHTML=`<small>${esc(f.name)}</small><b>${esc(cdTxt(d))}</b><span>${esc([p?.n?(p.n==='Fond'?'Phase de fond':p.n):'',f.cat||''].filter(Boolean).join(' · ')||ETYPE[f.etype]||'')}</span>`;
   he.setAttribute('aria-label',`${f.name}, ${cdTxt(d)}. Voir les échéances`)}
@@ -538,7 +542,7 @@ const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const dLong=k=>parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 function putFood(k,p){const o=foodOf(k)||{id:'food-'+k,kind:'food',date:k,water:0,h:{},note:'',ts:Date.now()};put({...o,...p,h:{...(o.h||{}),...(p.h||{})},m:{...(o.m||{}),...(p.m||{})}})}
 function nTips(){
- const f=focusEvent(),p=f?phase(f):null,c=f?.etype==='combat',t=[];
+ const f=focusEvent(),p=f&&usePh()?phase(f):null,c=f?.etype==='combat',t=[];
  if(hasSess(today()))t.push('Séance aujourd\'hui : bois un peu plus que d\'habitude (environ un demi-litre par heure d\'effort) et prévois un vrai repas ou une collation dans les 2 heures qui suivent.');
  const P={prep:'Phase de préparation : la charge monte, garde des féculents les jours de séance, c\'est ton carburant.',
   aff:c?'Affûtage : approche la limite de poids progressivement, sans régime brutal ni déshydratation volontaire. Rien de nouveau dans l\'assiette.':'Affûtage : repas habituels, un peu plus de féculents les 2 ou 3 derniers jours, rien de nouveau le jour J.',
@@ -704,7 +708,9 @@ const mOpen=new Set([today()]);document.addEventListener('toggle',e=>{const d=e.
 let mWeek=monday(new Date()),pedit=null,redit=null,sedit=null;
 const profiles=()=>Object.values(items).filter(x=>x.kind==='profile').sort((a,b)=>(b.me?1:0)-(a.me?1:0)||(a.ts||0)-(b.ts||0));
 const myRecipes=()=>Object.values(items).filter(x=>x.kind==='recipe'&&!x.own).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
-const allRecipes=()=>[...R0,...myRecipes()];
+// recettes de base (R0) retirées des choix pour l'instant : seules les recettes perso sont proposées
+// (R0 reste pour lire les plannings déjà faits)
+const allRecipes=()=>myRecipes();
 const recipe=id=>id?(String(id).startsWith('gen-')?genRecipe(id):items[id]?.kind==='recipe'?items[id]:R0.find(r=>r.id===id)):null;
 // recette d'une personne pour un repas : sa variante s'il y en a une, sinon le plat commun
 const recFor=(pl,key,p)=>recipe(pl.alt?.[key]?.[p.id]||pl.slots?.[key]);
@@ -803,7 +809,7 @@ function renderMeals(){
  // foyer
  $('mProf').innerHTML=ps.length?ps.map((p,i)=>{const w=pWeight(p),e=Math.round(dayKcal(p,k)/10)*10;
   const g=num(p.goal),gt=g<0?'Perdre '+sgnKg(g).slice(1)+'/sem':g>0?'Prendre '+sgnKg(g).slice(1)+'/sem':'Garder son poids';
-  return`<button type="button" class="prow" style="--c:${PCOL[i%PCOL.length]}" data-pe="${esc(p.id)}"><span class="av" aria-hidden="true">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}${p.me?' (moi)':''}</b><small>${w?esc(fmtKg(w)):'Poids manquant'} · ${esc(gt)}${p.taste?' · '+esc(tasteTxt(p)):''}${num(p.adj)&&num(p.adj)!==1?` · portions ${num(p.adj)>1?'+':'−'}${Math.round(Math.abs(num(p.adj)-1)*100)} %`:''}</small></span><span class="kc">${w?`≈ ${e.toLocaleString('fr-FR')} kcal<small>${dayProt(p)} g de protéines</small>`:''}</span></button>`}).join('')+`<div class="qd" style="margin-top:8px">${ps.map(p=>`<button type="button" data-gt="${esc(p.id)}">${p.me?'Mes goûts':'Goûts de '+esc(p.name)}</button>`).join('')}</div>`
+  return`<button type="button" class="prow" style="--c:${PCOL[i%PCOL.length]}" data-pe="${esc(p.id)}"><span class="av" aria-hidden="true">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}${p.me?' (moi)':''}</b><small>${w?esc(fmtKg(w)):'Poids manquant'} · ${esc(gt)}${p.taste?' · '+esc(tasteTxt(p)):''}${num(p.adj)&&num(p.adj)!==1?` · portions ${num(p.adj)>1?'+':'−'}${Math.round(Math.abs(num(p.adj)-1)*100)} %`:''}</small></span><span class="kc">${w?`≈ ${e.toLocaleString('fr-FR')} kcal<small>${dayProt(p)} g de protéines</small>`:''}</span></button>`}).join('')
   :'<p class="note">Commence par créer ton profil : les portions et les courses sont calculées pour chaque personne du foyer.</p><button type="button" class="prow" data-pe="new-me"><span class="av" aria-hidden="true">+</span><span><b>Créer mon profil</b><small>Taille, âge, objectif. Ton poids vient de tes pesées.</small></span></button>';
  // semaine
  const pl=planOf(mWeek),cw=ymd(mWeek)===ymd(monday(new Date()));
@@ -824,7 +830,7 @@ function renderMeals(){
  {const n=sh.filter(x=>!got[x.k]).length;$('nSegC').textContent=n&&ymd(mWeek)===ymd(monday(new Date()))?`Courses · ${n}`:'Courses'}
  // recettes perso
  const mr=myRecipes();
- $('mRec').innerHTML=`<p class="note">${R0.length} recettes de base incluses.${mr.length?' Les tiennes :':' Ajoute les tiennes pour les retrouver dans le planning.'}</p>`+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
+ $('mRec').innerHTML=(mr.length?'':`<p class="note">Ajoute tes recettes pour les retrouver dans le planning.</p>`)+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
 }
 // profil
 function openP(p){
@@ -872,7 +878,7 @@ function openS(key,keep){
  const ideas=(best.length?`<div class="ray">${ps.length>1?'Idées pour tout le monde':'Idées pour toi'}</div>`+best.map(({r:x})=>`<button type="button" class="rpick" data-pick="${esc(x.id)}">${esc(x.name)}<small>${x.gen?'Assiette composée avec vos goûts':esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join(''):(ps.some(p=>p.taste)?'<p class="note">Aucune recette ne convient à tout le monde : essaie « Chacun son plat ».</p>':''))
   +(sVar.length?`<div class="ray">Chacun son plat</div><p class="note">${sl.m==='repas'?'Même accompagnement, une protéine différente pour chacun.':'Chacun le sien, selon ses goûts.'}</p>`+sVar.map((v,j)=>`<button type="button" class="rpick" data-var="${j}">${esc(v.name)}</button>`).join(''):'')
   ;const allH=all.map(({x,w})=>`<button type="button" class="rpick${w?' no':''}" data-pick="${esc(x.id)}" aria-pressed="${!va&&x.id===r?.id}">${esc(x.name)}<small>${w?'Ne convient pas · '+esc(w):esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join('');
- $('sList').innerHTML=tabs+(sMode==='idees'?ideas||'<p class="note">Pas d\'idée pour ce repas pour l\'instant.</p>':sMode==='toutes'?allH:'');
+ $('sList').innerHTML=tabs+(sMode==='idees'?ideas||'<p class="note">Pas d\'idée pour ce repas pour l\'instant.</p>':sMode==='toutes'?allH||'<p class="note">Pas encore de recette perso pour ce repas. Ajoute-en dans Profil, rubrique Recettes.</p>':'');
  if(!$('sdlg').open)$('sdlg').showModal();
  $('sdlg').scrollTop=0;
 }
@@ -985,7 +991,7 @@ function ctxFor(pl,key){const[i,s]=key.split('-'),used={},prot={},avoid=new Set(
  for(const k of[`${i}-midi`,`${i}-soir`,`${+i-1}-${s}`])if(k!==key)for(const id of ids(k)){const r=recipe(id);if(r)avoid.add(mainProt(r))}
  return{used,prot,avoid}}
 // recettes qui conviennent à tous, des plus adaptées aux moins adaptées (un peu de hasard pour varier)
-function rank(ps,sl,ctx){const c=sl.m==='repas'?[...allRecipes().filter(r=>r.meal==='repas'),...(ps.some(p=>p.taste)?genAll():[])]:allRecipes().filter(r=>r.meal===sl.m);
+function rank(ps,sl,ctx){const c=sl.m==='repas'?[...allRecipes().filter(r=>r.meal==='repas'),...genAll()]:allRecipes().filter(r=>r.meal===sl.m);
  return c.filter(r=>ps.every(p=>!noWhy(p,r))).map(r=>({r,s:ps.reduce((a,p)=>a+likeScore(p,r),0)+(r.base||r.gen?0:.5)-(r.gen?.3:0)-2*(ctx.used[r.id]||0)-.4*(ctx.prot[mainProt(r)]||0)-(ctx.avoid.has(mainProt(r))?1.5:0)+Math.random()*.8}))
   .sort((a,b)=>b.s-a.s)}
 // variantes : même féculent et même légume pour tous, chacun sa protéine préférée
@@ -1056,7 +1062,7 @@ const pgPoste=(sp,id)=>sp?.postes.find(p=>p.id===id)||sp?.postes[0];
 const DL=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 let wiz=null,pgWeek=null,pgRep=null,pgAddOpen=false,pgTag=null;const pgOpen=new Set();
 document.addEventListener('toggle',e=>{const k=e.target?.dataset?.pgk;if(k){if(e.target.open)pgOpen.add(k);else pgOpen.delete(k)}},true);
-function pgPhase(){const ev=focusEvent();const ph=ev?phase(ev):null;return ph==='aff'||ph==='jour'?'aff':ph==='recup'?'recup':null}
+function pgPhase(){if(!usePh())return null;const ev=focusEvent();const ph=ev?phase(ev):null;return ph==='aff'||ph==='jour'?'aff':ph==='recup'?'recup':null}
 function fmtDose(e){const u=e.unit;
  if(u==='min')return `${e.s>1?e.s+' × ':''}${e.r} min`;if(u==='rounds')return `${e.r} rounds de 2 min`;if(u==='m')return `${e.r} m`;
  return `${e.s} × ${e.r}${u==='s'?' s':''}`}
@@ -1389,6 +1395,7 @@ document.addEventListener('click',e=>{
  const nd=e.target.closest('[data-nd]');if(nd){openN(nd.dataset.nd);return}
  const wg=e.target.closest('[data-wg]');if(wg){wGoal=+wg.dataset.wg;put({...(items.settings||{}),id:'settings',kind:'settings',goal,water:wGoal});return}
  const tb=e.target.closest('[data-tab]');if(tb){showTab(tb.dataset.tab);return}
+ const ph=e.target.closest('[data-ph]');if(ph){put({...(items.settings||{}),id:'settings',kind:'settings',goal,phases:ph.dataset.ph==='1'});return}
  const g=e.target.closest('[data-g]');if(g){goal=+g.dataset.g;put({...(items.settings||{}),id:'settings',kind:'settings',goal});return}
  const st=e.target.closest('[data-s]');if(st){setStatus(st.dataset.s);return}
  if(e.target.closest('.rmEx')){e.target.closest('.ex').remove();return}
@@ -1552,10 +1559,14 @@ async function importData(text){
  return true;
 }
 $('dExport').onclick=exportData;
-$('dImport').onclick=()=>$('dFile').click();
-$('dFile').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(f)importData(await f.text())};
-$('dPaste').onclick=()=>{$('dPasteBox').hidden=!$('dPasteBox').hidden;if(!$('dPasteBox').hidden)$('dText').focus()};
-$('dPasteGo').onclick=async()=>{const t=$('dText').value.trim();if(!t)return;if(await importData(t)){$('dText').value='';$('dPasteBox').hidden=true}};
+// thème : réglage propre à chaque appareil (gardé dans le navigateur)
+function setTheme(t){try{t?localStorage.setItem('carnet-theme',t):localStorage.removeItem('carnet-theme')}catch(e){}
+ if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+ const bg=getComputedStyle(document.body).backgroundColor;
+ for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=t?bg:m.media.includes('dark')?'#000000':'#f2f2f7';
+ for(const b of document.querySelectorAll('#thSeg button'))b.setAttribute('aria-pressed',b.dataset.th===(t||''))}
+setTheme((()=>{try{const t=localStorage.getItem('carnet-theme');return t==='light'||t==='dark'?t:''}catch(e){return''}})());
+$('thSeg').onclick=e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)};
 window.carnetCloud?.then?.(c=>{
  const who=c?.user?.email;
  $('acctWho').textContent=who?`Connecté : ${who}. Tes données sont synchronisées entre tes appareils.`:'Données gardées sur cet appareil seulement.';

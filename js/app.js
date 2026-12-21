@@ -1047,11 +1047,11 @@ function pgSessTpl(cur,s,date,status,week){
  if(s.club){b.note=s.n+'.';return b}
  const rd=s.ex.find(e=>e.unit==='rounds');
  if(s.type==='savate'&&rd){b.rounds=rd.r;b.roundMin=2;b.theme=s.ex.map(e=>e.exo.n).join(', ')}
- if(s.type==='course')b.sub=s.ex.some(e=>e.exo.role==='fractionne')?'Fractionné':s.ex.some(e=>e.exo.role==='sortie-longue')?'Sortie longue':'Footing';
+ if(s.type==='course')b.sub=s.ex.some(e=>e.exo.role==='fractionne'||e.exo.role==='seuil')?'Fractionné':s.ex.some(e=>e.exo.role==='sortie-longue')?'Sortie longue':'Footing';
  if(s.type==='muscu')b.ex=s.ex.map(e=>({n:e.exo.n,s:String(e.s),r:e.unit==='reps'?String(e.r):`${e.r} ${e.unit}`,kg:''}));
  b.note=`${s.n} · semaine ${week} sur 4.`+(s.type!=='muscu'?' '+s.ex.map(e=>`${e.exo.n} : ${fmtDose(e)}`).join(' ; ')+'.':'');
  return b}
-function exRows(s,edit){return `<ul class="pg-ex">${s.ex.map(e=>`<li><span>${esc(e.exo.n)}<small>${esc(e.exo.cons)}</small>${edit?`<button type="button" class="pg-rep" data-wz="rep" data-v="${esc(e.slotKey)}">Remplacer</button>`:''}</span><b>${esc(fmtDose(e))}</b></li>`
+function exRows(s,edit){return `<ul class="pg-ex">${s.ex.map(e=>`<li><span>${esc(e.exo.n)}<small>${esc(e.exo.cons)}</small>${edit&&!/^(echauffement|retour-calme)/.test(e.exo.role)?`<button type="button" class="pg-rep" data-wz="rep" data-v="${esc(e.slotKey)}">Remplacer</button>`:''}</span><b>${esc(fmtDose(e))}</b></li>`
   +(edit&&pgRep===e.slotKey?`<li class="pg-alt"><div class="chips">${(()=>{const al=PE.alternatives(e.exo.id,wiz.d.equip,PD);return al.length?al.map(a=>`<button type="button" class="gchip" data-wz="swap" data-v="${esc(e.slotKey)}|${esc(a.id)}">${esc(a.n)}</button>`).join(''):'<span class="note">Pas d\'autre exercice équivalent avec ce matériel.</span>'})()}</div></li>`:'')).join('')}</ul>`}
 
 /* parcours de choix */
@@ -1187,7 +1187,8 @@ function renderProg(){
  {const x=td>=0?w.sessions[td]:null;
  $('todayProg').innerHTML=x?`<div class="hero" style="--c:${T[x.type].c}"><span class="pill">${w.pending||x.date===t?'Séance du jour':'Séance à rattraper'}</span><h2>${esc(x.n)}</h2><p>${w.pending?'Semaine 1 de ton programme (il commence lundi) · ':''}${x.dur} min${x.ex?.length&&!x.club?` · ${x.ex.length} exercice${x.ex.length>1?'s':''}`:''}</p>${x.club?`<button type="button" class="btn" data-pg="do" data-d="${td}">Je l\'ai fait</button>`:`<button type="button" class="btn" data-pg="go" data-d="${td}">Commencer</button><button type="button" class="lk hero-lk" data-pg="do" data-d="${td}">Je l\'ai déjà faite</button>`}</div>`:''}
  $('pgTips').innerHTML=`<h4>Régularité</h4><p>Mieux vaut des séances un peu plus courtes que des séances sautées. Si tu rates un jour, fais la séance le lendemain.</p>
-  <h4>Progression</h4><p>Les répétitions et durées montent sur 3 semaines, la 4e est plus légère pour récupérer. Le cycle suivant repart un cran au-dessus. Avec des charges, ajoute un peu de poids dès que toutes les séries passent.</p>
+  <h4>Progression</h4><p>Avec des charges, les répétitions restent fixes : ajoute 2,5 kg dès que toutes les séries passent (la séance guidée te le propose). Au poids du corps et en course, répétitions et durées montent sur 3 semaines. La 4e semaine est plus légère pour récupérer, puis le cycle suivant repart un cran au-dessus.</p>
+  <h4>Repos</h4><p>Respecte les repos indiqués : 2 à 3 min sur les gros mouvements lourds, c'est ce qui permet de soulever lourd à chaque série.</p>
   <h4>Échéance</h4><p>Ajoute ton combat ou ta course dans Échéances : le programme passe tout seul en affûtage puis en récupération.</p>
   <h4>Sommeil et nutrition</h4><p>7 à 9 h de sommeil et assez de protéines (voir Nutrition), sinon tu récupères mal.</p>`;
 }

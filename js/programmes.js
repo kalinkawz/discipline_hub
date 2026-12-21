@@ -15,20 +15,50 @@
   }
 
   // Séries et répétitions (ou secondes, minutes…) pour une case de séance.
-  function dose(slot, level, week, cycle, phase) {
+  // slot.s : nombre de séries, ou [débutant, régulier, confirmé].
+  // slot.rx : répétitions propres à un exercice ({ id: [deb, reg, conf] }), sinon slot.r.
+  // Exercice avec charge (exo.load) ou case fixe (slot.fix) : les répétitions ne bougent pas,
+  // on progresse en ajoutant du poids ; la semaine 4 retire une série.
+  // slot.max : plafond (ex. minutes de sortie longue, répétitions de fractionné).
+  function dose(slot, level, week, cycle, phase, exo) {
     if (phase === 'recup') return null;
-    const base = slot.r[LEVELS[level] ?? 1];
-    const f = WEEK_F[(week || 1) - 1] * Math.min(1.3, 1 + 0.05 * (cycle || 0));
-    let s = slot.s || 1;
-    if (week === 4) s = Math.max(1, s - 1);
+    const li = LEVELS[level] ?? 1;
+    const reps = (exo && slot.rx && slot.rx[exo.id]) || slot.r;
+    const base = reps[li];
+    const fixed = !!(slot.fix || (exo && exo.load));
+    let s = Array.isArray(slot.s) ? slot.s[li] : (slot.s || 1);
+    let r = base;
+    if (!fixed) r = Math.max(1, Math.round(base * WEEK_F[(week || 1) - 1] * Math.min(1.3, 1 + 0.05 * (cycle || 0))));
+    if (slot.max) r = Math.min(slot.max, r);
+    // semaine 4 allégée : une série de moins ; pour la course et les rounds, seule la durée baisse
+    const endu = exo && (exo.unit === 'min' || exo.unit === 'rounds' || exo.t);
+    if (week === 4 && (fixed || !endu)) s = Math.max(1, s - 1);
     if (phase === 'aff') s = Math.max(1, Math.round(s * 0.6));
-    return { s, r: Math.max(1, Math.round(base * f)) };
+    return { s, r };
   }
 
   // Repos entre deux séries, en secondes, selon le rôle de l'exercice.
   const REST = { 'force-haut': 90, 'force-bas': 90, tirage: 90, explo: 90, 'puissance-haut': 90, fractionne: 90,
-    gainage: 45, prevention: 45, 'prevention-jambes': 45, cardio: 30, agilite: 60, vitesse: 90, reaction: 60, intermittent: 120, rounds: 60 };
-  function restFor(exo) { return (exo && REST[exo.role]) || 60; }
+    gainage: 45, prevention: 45, cou: 30, triceps: 75, biceps: 75, mollets: 60, ischios: 90, seuil: 120, 'prevention-jambes': 45, cardio: 30, agilite: 60, vitesse: 90, reaction: 60, intermittent: 120, rounds: 60 };
+  function restFor(exo, slot) {
+    if (slot && slot.rest && (!slot.rx || !exo || !slot.rx[exo.id])) return slot.rest;
+    return (exo && REST[exo.role]) || 60;
+  }
+
+  // Durée estimée d'une séance (minutes, arrondie à 5) : effort + repos + 1 min de mise en place
+  // par exercice. exo.t = secondes par répétition quand ce n'est pas un mouvement de musculation
+  // (fractionné, lignes droites) ; « par jambe / par côté » compte double, « par direction » × 4.
+  function estimate(ex) {
+    let t = 0;
+    for (const e of ex) {
+      const c = e.exo.cons || '', k = /par direction/.test(c) ? 4 : /par (jambe|côté|bras)/.test(c) ? 2 : 1;
+      if (e.unit === 'min') t += e.s * e.r * 60 + (e.s - 1) * e.rest;
+      else if (e.unit === 'rounds') t += e.r * 180;
+      else t += e.s * e.r * k * (e.unit === 's' ? 1 : e.exo.t || 4) + (e.s - 1) * e.rest;
+      t += 60;
+    }
+    return Math.max(5, Math.round(t / 300) * 5);
+  }
 
   // Séance guidée : ce qu'on change la prochaine fois, d'après ce qui a été fait à chaque série.
   // Toutes les séries réussies → on monte ; gros écart (plus de 2 reps, ou 10 s, manquées
@@ -74,16 +104,24 @@
     return best;
   }
 
-  // Exercice d'une case : le remplacement choisi s'il convient, sinon le meilleur
-  // exercice du rôle compatible avec le matériel (le plus équipé d'abord).
+  // Exercice d'une case : le remplacement choisi s'il convient, sinon le premier exercice
+  // de slot.pick compatible avec le matériel, sinon le meilleur exercice courant du rôle
+  // (le plus équipé d'abord).
   function fillSlot(slot, equip, data, swaps, key) {
+    let def = null;
+    for (const id of slot.pick || []) {
+      const e = data.EXOS.find(x => x.id === id);
+      if (e && e.eq <= equip) { def = e; break; }
+    }
+    if (!def) {
+      // exercices courants d'abord ; les « alt » seulement s'il n'y a rien d'autre
+      const all = data.EXOS.filter(e => e.role === slot.role && e.eq <= equip), main = all.filter(e => !e.alt);
+      const ok = main.length ? main : all;
+      if (ok.length) def = ok.reduce((a, b) => (b.eq > a.eq ? b : a));
+    }
     const sw = swaps && swaps[key] && data.EXOS.find(e => e.id === swaps[key]);
-    if (sw && sw.role === slot.role && sw.eq <= equip) return sw;
-    // exercices courants d'abord ; les « alt » seulement s'il n'y a rien d'autre
-    const all = data.EXOS.filter(e => e.role === slot.role && e.eq <= equip), main = all.filter(e => !e.alt);
-    const ok = main.length ? main : all;
-    if (!ok.length) return null;
-    return ok.reduce((a, b) => (b.eq > a.eq ? b : a));
+    if (sw && sw.eq <= equip && (sw.role === slot.role || (def && sw.role === def.role))) return sw;
+    return def;
   }
 
   function alternatives(exoId, equip, data) {
@@ -101,17 +139,21 @@
   function makeSession(key, S, program, data, ci, phase, day) {
     const ex = [];
     S.slots.forEach((sl, i) => {
-      const slotKey = key + '.' + i, exo = fillSlot(sl, program.equip, data, program.swaps, slotKey);
-      const d = dose(sl, program.level, ci.week, ci.cycle, phase);
+      // sl.k : identifiant stable de la case (les remplacements y sont rattachés)
+      const slotKey = key + '.' + (sl.k ?? i), exo = fillSlot(sl, program.equip, data, program.swaps, slotKey);
+      const d = exo && dose(sl, program.level, ci.week, ci.cycle, phase, exo);
       if (exo && d) {
         // réglage personnel venu des séances guidées (program.tune : écart en reps ou secondes)
         const t = (exo.unit === 'reps' || exo.unit === 's') && program.tune ? Number(program.tune[exo.id]) || 0 : 0;
         // case de gainage prévue en secondes mais exercice compté en répétitions : ~4 s par répétition
-        const r0 = sl.role === 'gainage' && exo.unit === 'reps' ? Math.max(1, Math.round(d.r / 4)) : d.r;
-        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, r0 + t), unit: exo.unit, rest: restFor(exo), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
+        const conv = sl.role === 'gainage' && exo.unit === 'reps' && !(sl.rx && sl.rx[exo.id]);
+        const r0 = conv ? Math.max(1, Math.round(d.r / 4)) : d.r;
+        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, r0 + t), unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
       }
     });
-    return { key, n: S.n, type: S.type, dur: (program.dur && program.dur[key]) || S.dur, day, club: false, ex };
+    // séances écrites case par case (S.auto) : durée calculée d'après le contenu du jour
+    const dur = (program.dur && program.dur[key]) || (S.auto && ex.length ? estimate(ex) : S.dur);
+    return { key, n: S.n, type: S.type, dur, day, club: false, ex };
   }
 
   // Semaine du programme qui contient `day`.
@@ -153,7 +195,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { cycleInfo, dose, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust };
+  const api = { cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

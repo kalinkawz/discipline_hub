@@ -589,3 +589,10 @@ dialog#gsdlg[open]{animation:none}
 .pc-b{display:flex;gap:4px}.pc-b button{width:36px;height:36px;min-height:36px;border-radius:10px;background:var(--fill);color:var(--ink);font-weight:900}
 .pc-add{width:100%;color:var(--blue)!important;font-weight:800}
 @media(max-width:420px){.pc-ex li{grid-template-columns:1fr auto}.pc-en{grid-column:1/-1}}
+/* journal : une ligne par séance (type, jour, durée) */
+.jrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px 10px 10px;margin-bottom:8px;color:var(--ink);min-height:64px}
+.jrow .jt{flex:1;display:flex;flex-direction:column;min-width:0}
+.jrow .jt b{font-weight:850}.jrow .jt small{color:var(--mute);font-weight:700;font-size:0.8235rem}
+.jrow .jd{flex:none;font-weight:900;font-size:1.0588rem;color:var(--ink)}
+.jrow::after{content:"›";color:var(--mute);font-size:1.3rem;margin-left:2px}
+.jrow.pl{background:transparent;border-style:dashed}

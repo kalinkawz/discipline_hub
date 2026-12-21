@@ -104,17 +104,9 @@ function renderSum(){
  const {n,best}=streaks(),ps=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lp=ps[ps.length-1];
  let pd='Touche pour ajouter une pesée';
  if(lp){const ref=[...ps].reverse().find(x=>x.d<=ymd(addD(parse(lp.d),-6)));pd=ref?`${lp.v-ref.v>0?'+':lp.v<ref.v?'−':'±'}${fmtNum(Math.abs(lp.v-ref.v))} kg en ${Math.max(1,Math.round((parse(lp.d)-parse(ref.d))/6048e5))} sem.`:`pesée ${agoTxt(lp.d)}`}
- const fv=(r,v)=>r.unit===''&&r.low?fmtT(v):fmtNum(v)+r.unit;
- const seen=new Set(),rec=records().filter(r=>{const k=r.n.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
- const last=done().sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)).slice(0,3);
- $('sumP').innerHTML=`<div class="tiles"><button type="button" class="tile tl-st" data-tab="journal"><small>Semaines tenues</small><b>${n}</b><span>Record : ${best} · objectif ${goal}/sem.</span></button>
+ $('sumP').innerHTML=`<div class="tiles"><button type="button" class="tile tl-st" data-tab="journal"><small>Semaines tenues</small><b>${n}</b><span>Record : ${best} · ${done().filter(s=>s.date>=ymd(addD(new Date(),-29))&&s.date<=today()).length} séances sur 30 jours</span></button>
   <button type="button" class="tile tl-po" data-addm="poids"><small>Poids</small><b>${lp?esc(fmtNum(lp.v))+' <span>kg</span>':'–'}</b><span>${esc(pd)}</span></button></div>
-  <div class="hw"><h2>Records récents</h2></div>
-  ${rec.length?rec.map(r=>`<div class="rec"><span class="rm" aria-hidden="true">🏆</span><span class="rt"><b>${esc(r.n)}</b><small>${esc(agoTxt(r.d))}</small></span><em>${esc(fv(r,r.v))}${r.prev!=null?` <small>(${r.low?'−':'+'}${esc(r.unit===''&&r.low?fmtT(Math.abs(r.v-r.prev)):fmtNum(Math.abs(r.v-r.prev)))})</small>`:''}</em></div>`).join('')
-   :'<p class="empty">Pas encore de record. Note tes charges dans tes séances de muscu ou ajoute un test dans « Courbes et détails » plus bas.</p>'}
-  <div class="hw"><h2>Dernières séances</h2><button type="button" class="lk" data-tab="journal">Tout voir</button></div>
-  ${last.length?last.map(x=>{const t=T[x.type]||TYPES[0];return `<button type="button" class="lrow" style="--c:${t.c}" data-open="${esc(x.id)}"><i aria-hidden="true"></i><span><b>${esc(t.n)}</b><small>${esc([parse(x.date).toLocaleDateString('fr-FR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase()),...detail(x).filter(y=>!/^(intensité|forme)/.test(y))].join(' · '))}</small></span></button>`}).join('')
-   :'<p class="empty">Aucune séance notée pour l\'instant.</p>'}`;
+`;
 }
 function weekCounts(){const m={};for(const s of done()){const k=ymd(monday(parse(s.date)));m[k]=(m[k]||0)+1}return m}
 function streaks(){
@@ -203,9 +195,8 @@ function renderLog(){
  for(const s of l){
   const d=parse(s.date),mk=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   if(mk!==m){m=mk;h+=`<div class="month">${esc(mk)}</div>`}
-  const t=T[s.type]||TYPES[0];
-  const ex=s.type==='muscu'&&s.ex?.length?s.ex.filter(e=>e.n).map(e=>`${esc(e.n)} ${esc(e.s||'?')}×${esc(e.r||'?')}${e.kg?' @ '+esc(e.kg)+' kg':''}`).join(' · '):'';
-  h+=`<button type="button" class="card ic" style="--c:${t.c}" data-open="${esc(s.id)}">${tic(t)}<div class="cb"><div class="t"><span>${esc(t.n)}${s.status!=='done'?' <span class="note">(prévue)</span>':''}</span><span class="note">${esc(d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))}</span></div><div class="m">${esc(detail(s).join(' · '))}</div>${s.theme?`<div class="m">Thème : ${esc(s.theme)}</div>`:''}${ex?`<div class="m">${ex}</div>`:''}${s.note?`<div class="m">${esc(s.note)}</div>`:''}</div></button>`;
+  const t=T[s.type]||TYPES[0],pl=s.status!=='done';
+  h+=`<button type="button" class="jrow${pl?' pl':''}" style="--c:${t.c}" data-open="${esc(s.id)}">${tic(t)}<span class="jt"><b>${esc(t.n)}</b><small>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${pl?' · prévue':''}</small></span><span class="jd">${s.dur?esc(s.dur)+' min':''}</span></button>`;
  }
  $('log').innerHTML=h;
 }
@@ -219,7 +210,7 @@ function renderStats(n,best,wc){
  $('weeksL').innerHTML=ws.map((w,i)=>`<span>${i%2?'':w.getDate()+'/'+(w.getMonth()+1)}</span>`).join('');
  const from=ymd(addD(cur,-21)),cnt={};for(const s of done())if(s.date>=from)cnt[s.type]=(cnt[s.type]||0)+1;
  const mx=Math.max(1,...Object.values(cnt));
- $('mix').innerHTML=TYPES.map(t=>`<div class="row" style="--c:${t.c}"><span>${esc(t.n)}</span><div class="tr"><i style="width:${(cnt[t.id]||0)/mx*100}%"></i></div><b>${cnt[t.id]||0}</b></div>`).join('');
+ $('mix').innerHTML=TYPES.filter(t=>cnt[t.id]).map(t=>`<div class="row" style="--c:${t.c}"><span>${esc(t.n)}</span><div class="tr"><i style="width:${(cnt[t.id]||0)/mx*100}%"></i></div><b>${cnt[t.id]||0}</b></div>`).join('')||'<p class="note">Aucune séance ces 4 dernières semaines.</p>';
 }
 
 /* ---------- formulaire ---------- */
@@ -397,8 +388,7 @@ function renderProgress(){
  // cartes selon le sport du programme en cours (sans programme : tout reste affiché)
  {const c=currentProgram(),ind=c?PE.indicators(c.sport,c.poste,c.equip,PE.withCustom(c,PD)):null,has=m=>!ind||ind.some(i=>i.m===m);
   // une carte qui a déjà des valeurs reste visible
-  $('cPoids').hidden=!has('poids')&&!seriesPoids().length;$('cTest').hidden=!has('test')&&!Object.keys(so).length;$('cMax').hidden=!has('max')&&!Object.keys(mo).length;
-  $('cPerf').hidden=ind?!has('perf'):!Object.keys(po).length}
+  $('cPoids').hidden=!has('poids')&&!seriesPoids().length}
  // régularité
  const wc=weekCounts(),cur=monday(new Date()),ks=Object.keys(wc).sort();
  let start=period?monday(addD(new Date(),-period)):(ks.length?parse(ks[0]):cur);
@@ -1478,7 +1468,7 @@ function tFinish(full){
  $('tRun').hidden=true;$('tEnd').hidden=false;
 }
 function tOpen(pre){tCleanup();run=null;if(pre)Object.assign(tc,pre);tShow();$('tSet').hidden=false;$('tRun').hidden=$('tEnd').hidden=true;if(!$('tdlg').open)$('tdlg').showModal()}
-$('pfTimer').onclick=()=>tOpen();$('moreP').addEventListener('toggle',()=>{if($('moreP').open)renderProgress()});$('addS').onclick=()=>openForm({date:selDay});
+$('pfTimer').onclick=()=>tOpen();$('addS').onclick=()=>openForm({date:selDay});
 $('tPre').onclick=e=>{const b=e.target.closest('[data-pre]');if(!b)return;const x=PRE[b.dataset.pre];Object.assign(tc,{r:x.r,w:x.w,p:x.p,t:x.t});tShow()};
 for(const i of['tR','tW','tP','tType'])$(i).addEventListener('input',tTot);
 $('tRm').onclick=()=>{$('tR').value=Math.max(1,(parseInt($('tR').value)||1)-1);tTot()};

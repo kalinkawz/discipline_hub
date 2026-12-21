@@ -607,3 +607,19 @@ dialog#gsdlg[open]{animation:none}
 .jedit{min-height:36px;padding:0}
 .jrow.pl{background:transparent;border-style:dashed}
 .hw h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#todayW{white-space:nowrap}
+/* nutrition : jauges prévu / besoin */
+.ggs{display:grid;gap:10px;margin:4px 0 12px}
+.ggs.sm{gap:4px;margin:0 2px 8px}
+.gg-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;font-size:0.8824rem}
+.gg-h b{font-weight:900}.gg-h b small{color:var(--mute);font-weight:700}
+.gg.big .gg-h{font-size:1rem}.gg.big .gg-h b{font-size:1.1765rem}
+.gg-t{position:relative;height:8px;border-radius:99px;background:var(--fill);margin-top:4px}
+.gg.big .gg-t{height:12px}
+.gg-t i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--gc)}
+.gg-t em{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:2px;background:var(--ink);opacity:.55}
+.gg-s{display:block;margin-top:4px;color:var(--mute);font-weight:700;font-size:0.8235rem}
+.gg.ok{--gc:var(--ok)}.gg.lo{--gc:var(--orange)}.gg.hi{--gc:var(--red)}
+.gg.ok .gg-s{color:color-mix(in srgb,var(--ok) 80%,var(--ink))}
+.ggs.sm .gg-h{font-size:0.7647rem}.ggs.sm .gg-t{height:6px;margin-top:2px}
+.rpick.own{background:var(--bluet);color:var(--blue)}
+.rpick.own small{color:color-mix(in srgb,var(--blue) 70%,var(--ink))}

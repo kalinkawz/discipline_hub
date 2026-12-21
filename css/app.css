@@ -568,7 +568,8 @@ dialog#gsdlg[open]{animation:none}
 .hero-s{padding:14px 16px}
 .hero-s h2{font-size:1.25rem}
 .hero-s p{margin-bottom:10px}
-.hero-s:not(:has(.btn)) p{margin-bottom:0}
+.hero-s:not(:has(.btn,.lk)) p{margin-bottom:0}
+.hero-s .hero-lk{margin:2px 0 0;padding:0}
 .btn.btn2{background:var(--card);color:var(--blue);box-shadow:0 3px 0 var(--line);min-height:48px;font-size:1rem}
 /* programme : blocs repliables */
 .pg-more{margin:14px 0 0}
@@ -605,3 +606,4 @@ dialog#gsdlg[open]{animation:none}
 .jn{margin:4px 0 8px;font-weight:600}
 .jedit{min-height:36px;padding:0}
 .jrow.pl{background:transparent;border-style:dashed}
+.hw h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#todayW{white-space:nowrap}

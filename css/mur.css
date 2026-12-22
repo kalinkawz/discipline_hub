@@ -1,0 +1,94 @@
+/* Style « Le mur » : règles dans docs/GUIDE-DESIGN.md.
+   En haut le mur (l'appli parle), une ligne jaune, en bas le sol vert (ce qu'on fait).
+   Écrans déjà refaits : Aujourd'hui. Les autres gardent app.css, avec les nouvelles couleurs. */
+@font-face{font-family:"Big Shoulders";font-weight:100 900;font-display:swap;src:url(../fonts/big-shoulders-latin.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-stretch:75% 100%;font-display:swap;src:url(../fonts/instrument-sans-latin.woff2) format("woff2")}
+:root{
+--wall:light-dark(#e6ebe7,#101a17);--encre:light-dark(#1d3b33,#e6ebe7);--encre2:light-dark(#456359,#a3b8b0);
+--sol:light-dark(#1d5c4a,#153f34);--sol2:light-dark(#184c3d,#0f3028);--sur:light-dark(#fff,#f3f7f5);--sur2:light-dark(#d3e4dc,#b5cdc3);
+--jaune:light-dark(#efb72e,#e8b02a);--noir:#1d3b33;--trait:rgba(255,255,255,.16);
+--titre:"Big Shoulders","Arial Narrow",system-ui,sans-serif;--texte:"Instrument Sans",-apple-system,system-ui,sans-serif;
+/* couleurs communes, reprises par les écrans pas encore refaits */
+--bg:var(--wall);--card:light-dark(#fff,#1b2a25);--seg:light-dark(#fff,#365046);--ink:var(--encre);--mute:var(--encre2);
+--line:light-dark(#d5ddd8,#2a3b35);--fill:light-dark(#dae2dd,#22332d);
+--blue:light-dark(#1d5c4a,#2f8a6e);--tx:light-dark(#1d5c4a,#7fcab0);--bluet:light-dark(#d3e4dc,#1d4438);--bar:light-dark(rgba(230,235,231,.92),rgba(16,26,23,.92))}
+.btn,.pg-acts .go,.btn.gs-w{box-shadow:none}
+.lk{color:var(--tx)}
+.me,.me[aria-pressed=true]{background:light-dark(#1d5c4a,#1f5647);color:#fff}
+.me[aria-pressed=true]{box-shadow:0 0 0 3px var(--jaune)}
+/* barre d'onglets */
+nav button{font:600 max(12px,.7059rem)/1.2 var(--texte)}
+nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:light-dark(#e0ebe5,#2b4038)}
+@media(max-width:380px){nav button{font-size:11.5px;letter-spacing:-.02em}}
+@media(min-width:900px){nav button{font-size:.9412rem}nav::before{content:"Discipline Hub";font:800 1.5rem/1 var(--titre);letter-spacing:0;text-transform:none;color:var(--encre);padding:0 10px 18px}
+ nav button svg.i{color:inherit}}
+
+/* ---------- Aujourd'hui ---------- */
+[data-tab=semaine] body{font-family:var(--texte);font-weight:400}
+[data-tab=semaine] .nb h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-tab=semaine] .nb .ttl small{font:400 1rem/1.3 var(--texte);color:var(--encre)}
+[data-tab=semaine] .nb .me{font-family:var(--texte);font-weight:700}
+[data-tab=semaine] body{min-height:100dvh;display:flex;flex-direction:column}
+[data-tab=semaine] main.wrap{flex:1;width:100%;display:flex;flex-direction:column;padding-bottom:0}
+[data-tab=semaine] #v-semaine{flex:1;display:flex;flex-direction:column}
+.mur,.sol{padding:0 6px}
+.mur{padding-top:6px;padding-bottom:22px;color:var(--encre)}
+.tally{display:block;height:auto;width:min(100%,calc(var(--g)*88px));overflow:visible}
+.tally path{fill:none;stroke:var(--encre);stroke-linecap:round}
+.tally .nx{stroke-width:3;stroke-dasharray:.5 8;opacity:.6}
+.mur-h{font:800 clamp(2.1rem,11.6vw,2.7rem)/.97 var(--titre);margin:14px 0 0;text-wrap:balance}
+.mur-p{margin:9px 0 0;font-size:.97rem;line-height:1.35;text-wrap:pretty}
+@media(prefers-reduced-motion:no-preference){.tally .draw{stroke-dasharray:1;animation:trace .45s .35s ease-out both}@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
+.sol{position:relative;isolation:isolate;flex:1;color:var(--sur);padding-top:28px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.sol::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--sol);border-top:9px solid var(--jaune)}
+.sol button:focus-visible,.sol summary:focus-visible{outline-color:var(--jaune)}
+.mh h2{font:750 1.95rem/1 var(--titre);text-wrap:balance}
+.mh p{margin:7px 0 0;color:var(--sur2);font-size:.9412rem}
+.mb1{display:block;width:100%;min-height:60px;margin-top:16px;border-radius:8px;background:var(--jaune);color:var(--noir);font-weight:700;font-size:1.1rem}
+.mb1:active,.mb2:active{opacity:1;transform:scale(.985)}
+.mb2{border-radius:8px;background:var(--sol2);color:var(--sur);font-weight:600;min-height:48px;padding:6px 16px}
+.mh>.mb2{margin-top:14px}
+.mb2 small{display:block;font-weight:400;font-size:.8235rem;color:var(--sur2)}
+.mlk{background:none;color:var(--sur);padding:0;font-weight:600}
+.mh-l{display:flex;flex-wrap:wrap;gap:0 24px}
+.mex{margin-top:4px}
+.mex+.mh-l{position:absolute;right:0;top:0}.mh-x{position:relative}
+.mex summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;cursor:pointer;list-style:none}
+.mex summary::-webkit-details-marker{display:none}
+.mex summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.75}
+.mex[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.mex ul{list-style:none;margin:0 0 6px;padding:0}
+.mex li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--trait);font-size:.9412rem}
+.mex li b{font-weight:500;color:var(--sur2);text-align:right;flex:none}
+.sol .hw{margin:8px 0 2px}
+.sol .hw h2{font:600 1rem var(--texte);letter-spacing:0}
+.sol .wnav button{background:none;color:var(--sur);min-width:44px;min-height:44px;font-size:1.15rem;border-radius:8px}
+.sol #todayW{font-size:.8824rem;padding:0 6px}
+.sol .wmsg{margin:10px 0 0;color:var(--sur2);font-weight:400;font-size:.9412rem}.sol .wmsg b{color:var(--sur);font-weight:600}
+.sol .strip{background:none;border:0;padding:0;margin:0;border-radius:0;gap:5px}
+.sol .sd{padding:0;gap:5px;min-height:0;color:var(--sur);border-radius:5px}
+.sol .sd .sd-n,.sol .sd.td .sd-n{color:var(--sur2);font:400 .7647rem/1.2 var(--texte)}
+.sol .sd .sd-d,.sol .sd.on .sd-d{width:100%;height:46px;border-radius:5px;background:var(--sol2);color:var(--sur);font:700 1.25rem/1 var(--titre);box-shadow:none}
+.sol .sd.pv .sd-d{box-shadow:inset 0 -5px 0 var(--jaune)}
+.sol .sd.td .sd-d,.sol .sd.on.td .sd-d{background:#fff;color:#1d5c4a}
+.sol .sd.dn .sd-d,.sol .sd.on.dn .sd-d,.sol .sd.on.dn:not(.td) .sd-d{background:var(--jaune);color:var(--noir);box-shadow:none}
+.sol .sd.on:not(.td) .sd-d{outline:2.5px solid #fff;outline-offset:1px}
+.sol .sd-o{height:7px}.sol .sd-o i{display:none}.sol .sd-o i.ev{display:block;background:#fff}
+.sol .dayp:not(:empty){margin:16px 0 -12px}.sol .dayp:empty{margin:0}
+.sol .dp-h{margin:0;align-items:center}.sol .dp-h h2{font:750 1.47rem/1 var(--titre)}
+.sol .dp-add{background:var(--sol2);color:var(--sur);border-radius:8px;min-height:44px;font-size:.9412rem}
+.sol .sess,.sol .dp-e,.mrw{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;margin:0;padding:0}
+.sol .sess-m{padding:10px 0;min-height:60px;color:var(--sur);border-radius:0}
+.sol .sess .sess-m .tic{width:38px;height:38px;border-radius:5px;background:var(--sol2);color:var(--sur)}.sol .sess:not(.plan) .sess-m .tic{background:var(--jaune);color:var(--noir)}
+.sol .sess-t b,.mrw b{font-weight:650;font-size:1rem;display:block}.sol .sess-t small,.mrw small,.sol .dp-e span{color:var(--sur2);font-size:.8529rem;font-weight:400}
+.mrw,.sol .dp-e{padding:12px 0}.sol .dp-e b{font-weight:650;font-size:1rem}
+.sol .dayp>:last-child{border-bottom:0}
+.sol .sess-a{padding:0 0 12px}.sol .sess-a button{background:var(--sol2);color:var(--sur);border-radius:8px;font-weight:600}
+.sol .chip.ev{color:var(--sur);border-color:var(--sur2);border-radius:8px;margin:6px 0;min-height:44px}
+.mfo{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--trait)}
+.mfo .mb2{flex:none;line-height:1.25}
+.mfd{flex:1;background:none;color:var(--sur);padding:0;text-align:left;font-weight:500;line-height:1.3;min-height:48px}
+.mfd small{display:block;color:var(--sur2);font-weight:400;font-size:.8529rem}
+.sol .itip{background:var(--sol2);border:0;border-radius:8px;margin-top:22px;flex-direction:column;align-items:stretch}
+.sol .itip button{background:var(--sol);color:var(--sur)}
+@media(min-width:900px){.sol{padding-bottom:48px}.sol::before{width:calc(100vw - 240px)}}

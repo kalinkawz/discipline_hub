@@ -21,8 +21,10 @@ Sans configuration Firebase, l'appli marche en **mode local** (données sur l'ap
 | --- | --- |
 | `index.html` | La page (tous les écrans et formulaires) |
 | `css/app.css` | Styles de l'appli (inspirés d'iOS, mode sombre auto) |
+| `css/mur.css` | Style « Le mur » (voir `docs/GUIDE-DESIGN.md`), écrans déjà refaits |
 | `css/cloud.css` | Écran de connexion, carte « Compte et données » |
 | `js/app.js` | Toute la logique de l'appli (séances, programme, progrès, nutrition…) |
+| `js/bilan.js` | Ce que l'appli « dit » : progrès, bâtons, phrases (testé) |
 | `js/cloud.js` | Connexion Firebase et accès à la base |
 | `js/firebase-config.js` | Les identifiants du projet Firebase (à remplir) |
 | `sw.js` | Cache hors ligne |

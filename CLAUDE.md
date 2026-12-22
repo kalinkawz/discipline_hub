@@ -9,6 +9,7 @@
 - `js/app.js` est enveloppé dans un bloc `{ }` (script classique, chargé en `defer` après
   le module `js/cloud.js`, qui définit `window.carnetCloud`).
 - UI « clair et coloré » (refonte 12/2026) : police Nunito (fonts/), couleurs pastel par bloc, bleu = action principale, rouge réservé au bouton + et aux échéances. Seule exception au « rien de flottant » : la barre d'onglets en bulle en bas (choix de Nico), le contenu garde une marge pour ne pas passer dessous.
+- Nouveau style « Le mur » (validé par Nico le 22/12/2026) : suivre `docs/GUIDE-DESIGN.md` pour tout écran refait. Il remplace la ligne « clair et coloré » ci-dessus, qui ne vaut plus que pour les écrans pas encore refaits.
 - Après un changement des fichiers de l'appli, changer `VERSION` dans `sw.js`
   (et ajouter tout nouveau fichier à `SHELL`).
 - Programmes : catalogue dans `js/programmes-data.js`, moteur pur dans `js/programmes.js`

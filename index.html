@@ -95,33 +95,37 @@
   </div></div>
  </section>
  <section id="v-profil" hidden>
-  <div class="who" id="pfWho"></div>
-  <h2 class="nsec">Mes objectifs</h2>
-  <div class="pcard">
-   <h3 class="pf-h">Séances par semaine</h3>
-   <div class="seg" id="goalSeg"><button data-g="3">3 séances / sem.</button><button data-g="4">4 séances / sem.</button></div>
-   <p class="note" style="margin:8px 0 0">Une semaine est « tenue » quand l'objectif est atteint. La semaine en cours ne casse pas la série tant qu'elle n'est pas finie.</p>
-   <h3 class="pf-h">Eau par jour</h3>
+  <div class="mur" id="pfHead"></div>
+  <div class="sol">
+  <div data-pfp="" id="pfHome"></div>
+  <div data-pfp="objectifs" hidden>
+   <h2 class="svh">Séances par semaine</h2>
+   <div class="seg" id="goalSeg"><button data-g="3">3 séances</button><button data-g="4">4 séances</button></div>
+   <p class="note">Une semaine est « tenue » quand l'objectif est atteint. La semaine en cours ne casse pas la série tant qu'elle n'est pas finie.</p>
+   <h2 class="svh">Eau par jour</h2>
    <div class="seg" id="wgSeg"><button type="button" data-wg="2">2 L</button><button type="button" data-wg="2.5">2,5 L</button><button type="button" data-wg="3">3 L</button></div>
   </div>
-  <div class="evb" id="evBlock"><div class="dp-h"><h2>Échéances</h2><button type="button" class="dp-add" id="addEv">Ajouter</button></div><div class="pcard"><h3 class="pf-h" style="margin-top:0">Adapter mes séances aux échéances</h3><div class="seg" id="phSeg"><button type="button" data-ph="1">Oui</button><button type="button" data-ph="0">Non</button></div><p class="note" id="phNote" style="margin:8px 0 0"></p></div><div id="evNext"></div><div id="evList"></div></div>
-  <h2 class="nsec">Repas</h2>
-  <div class="pcard"><div class="hd"><h3>Foyer</h3><button type="button" id="mAddP">+ Personne</button></div><div id="mProf"></div></div>
-  <div class="pcard"><div class="hd"><h3>Recettes</h3><button type="button" id="mAddR">+ Recette</button></div><div id="mRec"></div></div>
-  <div class="pcard"><div class="hd"><h3>Mes ingrédients</h3><button type="button" id="mAddI">+ Ingrédient</button></div><div id="mIng"></div></div>
-  <h2 class="nsec">Outils</h2>
-  <button type="button" class="prow tool" id="pfTimer"><span class="av" aria-hidden="true">⏱</span><span><b>Minuteur de rounds</b><small>Rounds, repos et bips pour la savate, la corde ou le fractionné</small></span></button>
-  <h2 class="nsec">Paramètres</h2>
-  <div class="pcard">
-   <h3 class="pf-h" style="margin-top:0">Thème</h3>
-   <div class="seg" id="thSeg"><button type="button" data-th="">Automatique</button><button type="button" data-th="light">Clair</button><button type="button" data-th="dark">Sombre</button></div>
-   <p class="note" style="margin:8px 0 0">Automatique suit le réglage clair ou sombre de ton téléphone ou de ton ordinateur.</p>
+  <div data-pfp="echeances" id="evBlock" hidden>
+   <div id="evNext"></div>
+   <button type="button" class="mb1" id="addEv">Ajouter une échéance</button>
+   <div id="evList"></div>
+   <h2 class="svh">Adapter mes séances aux échéances</h2><div class="seg" id="phSeg"><button type="button" data-ph="1">Oui</button><button type="button" data-ph="0">Non</button></div><p class="note" id="phNote"></p>
   </div>
-  <h2 class="nsec">Compte</h2>
-  <div class="pcard" id="acct"><div class="hd"><h3>Compte et données</h3></div>
-   <p class="note" id="acctWho" style="margin:6px 0 0"></p>
-   <div class="qd acct-b"><button type="button" id="aOut" hidden>Se déconnecter</button><button type="button" id="dExport">Exporter mes données</button></div>
-   <p class="note" style="margin:8px 0 0">L'export crée un fichier avec toutes tes données, pour en garder une sauvegarde.</p>
+  <div data-pfp="foyer" hidden><div id="mProf"></div><button type="button" class="mb2 mb2w" id="mAddP">Ajouter une personne</button></div>
+  <div data-pfp="recettes" hidden>
+   <h2 class="nsec">Mes recettes</h2><div id="mRec"></div><button type="button" class="mb2 mb2w" id="mAddR">Ajouter une recette</button>
+   <h2 class="nsec">Mes ingrédients</h2><div id="mIng"></div><button type="button" class="mb2 mb2w" id="mAddI">Ajouter un ingrédient</button>
+  </div>
+  <div data-pfp="reglages" hidden>
+   <h2 class="svh">Thème</h2>
+   <div class="seg" id="thSeg"><button type="button" data-th="">Automatique</button><button type="button" data-th="light">Clair</button><button type="button" data-th="dark">Sombre</button></div>
+   <p class="note">Automatique suit le réglage clair ou sombre de ton téléphone ou de ton ordinateur.</p>
+   <h2 class="svh">Mes données</h2>
+   <p class="note" id="acctWho"></p>
+   <button type="button" class="mb2 mb2w" id="dExport">Exporter mes données</button>
+   <p class="note">L'export crée un fichier avec toutes tes données, pour en garder une sauvegarde.</p>
+   <button type="button" class="mb2 mb2w" id="aOut" hidden>Se déconnecter</button>
+  </div>
   </div>
  </section>
 </main>

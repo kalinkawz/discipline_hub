@@ -1,9 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#c8102e"/>
-  <rect x="96" y="96" width="44" height="320" rx="14" fill="#fff"/>
-  <g stroke="#fff" stroke-width="22" stroke-linecap="round" fill="none" opacity=".92">
-    <path d="M140 170 H420"/>
-    <path d="M140 256 H420"/>
-    <path d="M140 342 H420"/>
+  <rect width="512" height="512" fill="#1d5c4a"/>
+  <g transform="translate(256 256) scale(1.14) translate(-256 -256)">
+  <g fill="none" stroke-width="34" stroke-linecap="round">
+    <g stroke="#fff">
+      <path d="M150 128Q143 255 152 386"/>
+      <path d="M222 122Q229 250 219 390"/>
+      <path d="M292 130Q286 258 295 384"/>
+      <path d="M363 124Q369 252 359 388"/>
+    </g>
+    <path d="M92 338Q250 262 420 172" stroke="#efb72e"/>
+  </g>
   </g>
 </svg>

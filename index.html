@@ -71,24 +71,28 @@
   <div id="pReg"></div></div></div>
  </section>
  <section id="v-nutrition" hidden>
-  <div class="seg nseg" id="nSeg" role="group" aria-label="Nutrition"><button type="button" data-nseg="jour">Aujourd'hui</button><button type="button" data-nseg="semaine">Semaine</button><button type="button" data-nseg="courses" id="nSegC">Courses</button></div>
+  <div class="mur"><div id="nHead"></div>
+   <div class="mtabs" id="nSeg" role="group" aria-label="Nutrition"><button type="button" data-nseg="jour">Aujourd'hui</button><button type="button" data-nseg="semaine">Semaine</button><button type="button" data-nseg="courses" id="nSegC">Courses</button></div></div>
+  <div class="sol">
   <div data-npane="jour">
-   <div class="pcard" id="nToday"></div>
+   <div id="nToday"></div>
    <div id="mCal"></div>
-   <details class="more nmore"><summary>Conseil du moment</summary><div class="pcard" id="nTips"></div></details>
+   <div id="nMore"></div>
+   <details class="mex mrow1"><summary>Conseil du moment</summary><div id="nTips"></div></details>
+   <div id="nNote"></div>
   </div>
   <div data-npane="courses" hidden>
-   <div class="pcard"><div class="hd"><h3>Liste de courses</h3><button type="button" id="mCopy">Copier</button></div><div id="mShop"></div></div>
+   <div id="mShop"></div><button type="button" class="mb2 mb2w" id="mCopy">Copier la liste</button>
   </div>
   <div data-npane="semaine" hidden>
-   <h2 class="nsec" id="mPlan">Repas de la semaine</h2>
-   <div class="wkn"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><b id="mWk"></b><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div>
-   <div class="qd" style="margin-bottom:10px"><button type="button" id="mFill">Remplir les cases vides</button><button type="button" id="mClear">Vider la semaine</button></div>
+   <button type="button" class="mb1" id="mFill">Remplir les cases vides</button>
+   <div class="hw" id="mPlan"><h2 id="mWk"></h2><div class="wnav"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div></div>
    <div id="mDays"></div>
-   <div class="pcard" id="nWeek"></div>
-   <div class="pcard" id="nWeight"></div>
-   <p class="note" style="margin-top:18px">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p>
-  </div>
+   <button type="button" class="mlk" id="mClear">Vider la semaine</button>
+   <details class="mex mrow1 mtop"><summary>Bilan de la semaine</summary><div id="nWeek"></div></details>
+   <details class="mex mrow1"><summary>Mon poids</summary><div id="nWeight"></div></details>
+   <details class="mex mrow1"><summary>D'où viennent ces chiffres</summary><p class="note">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p></details>
+  </div></div>
  </section>
  <section id="v-profil" hidden>
   <div class="who" id="pfWho"></div>

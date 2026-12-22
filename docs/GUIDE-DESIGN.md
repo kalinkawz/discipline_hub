@@ -48,6 +48,7 @@ Le mur d'une vieille salle de boxe, peint en deux tons.
 - Pas de cartes empilées : des lignes séparées par un trait fin.
 - Arrondis : 5 (cases), 8 (boutons, champs), rond complet (barre d'onglets, profil).
 - Marges de 22 sur les côtés. Ombre seulement sous la barre d'onglets et les fenêtres.
+- Icône de l'appli : cinq bâtons sur le vert, quatre blancs et la barre jaune (`icons/icon.svg`).
 - Icônes au trait, épaisseur 2, bouts ronds. Dessins : seulement bâtons et courbes, au trait épais. Pas d'emoji ni de photo.
 
 ## Animations

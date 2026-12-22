@@ -654,3 +654,7 @@ input,select,textarea{font-size:max(16px,1em)!important}
 .mac small{display:block;font-weight:600;font-size:0.7059rem}
 .ggs.sm .mac{font-size:0.7059rem}.ggs.sm .mac small{display:inline;margin-left:4px}
 .mac-w{margin:0;padding:8px 10px;border-radius:10px;background:var(--sunt);color:var(--ink);font-size:0.8235rem;font-weight:650}
+/* « Chercher dans » : catégorie d'abord, puis l'aliment */
+.rsrc{display:block;margin:0 0 10px;font-size:0.8235rem;font-weight:700;color:var(--mute)}
+.rsrc select{margin-top:4px}
+.icat-h .icdel{background:var(--redt);color:var(--red)}

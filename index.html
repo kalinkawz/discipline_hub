@@ -241,6 +241,7 @@
    <label class="full">Nom<input type="text" id="rName" required placeholder="Ex. Riz cantonais maison"></label>
    <label class="full" id="rMealL">Pour<select id="rMeal"><option value="repas">Déjeuner ou dîner</option><option value="pdj">Petit-déjeuner</option><option value="col">Collation</option></select></label>
    <fieldset class="full"><legend id="rLeg">Ingrédients pour 1 portion (cru)</legend>
+    <label class="rsrc">Chercher dans<select id="rSrc"></select></label>
     <div id="rIng"></div><button type="button" id="rAddI">+ Ingrédient</button>
     <p class="note" id="rTot"></p>
     <p class="note">Tape un aliment et choisis-le dans la liste : plus de 3 000 aliments de la table Ciqual (Anses), avec calories et protéines. Un ingrédient inconnu n'est pas calculé et va en « Divers » dans les courses.</p>
@@ -256,7 +257,8 @@
   <div class="sh"><button type="button" id="iCancel">Annuler</button><h2 id="iTitle">Mon ingrédient</h2><button type="submit">OK</button></div>
   <div class="f">
    <label class="full">Nom<input type="text" id="iName" required placeholder="Ex. Pain protéiné de la boulangerie"></label>
-   <label class="full">Catégorie<input type="text" id="iCat" list="iCats" placeholder="Facultatif, ex. Espagne" autocomplete="off"></label><datalist id="iCats"></datalist>
+   <label class="full">Catégorie<select id="iCat"></select></label>
+   <label class="full" id="iNewL" hidden>Nom de la nouvelle catégorie<input type="text" id="iNew" placeholder="Ex. Espagne" autocomplete="off"></label>
    <p class="note full" style="margin:0">Valeurs pour 100 g, à recopier de l'étiquette.</p>
    <label>Calories (kcal)<input type="number" id="iKc" inputmode="decimal" min="0" step="any" required></label>
    <label>Protéines (g)<input type="number" id="iPr" inputmode="decimal" min="0" step="any" required></label>

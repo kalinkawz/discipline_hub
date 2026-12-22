@@ -100,14 +100,69 @@ function records(){
  return out.sort((a,b)=>b.d.localeCompare(a.d));
 }
 const agoTxt=k=>{const n=-daysTo(k);return n<=0?"aujourd'hui":n===1?'hier':n<7?`il y a ${n} jours`:n<14?'il y a 1 semaine':n<60?`il y a ${Math.round(n/7)} semaines`:`le ${dShort(k)}`};
-function renderSum(){
- const {n,best}=streaks(),ps=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lp=ps[ps.length-1];
- let pd='Touche pour ajouter une pesée';
- if(lp){const ref=[...ps].reverse().find(x=>x.d<=ymd(addD(parse(lp.d),-6)));pd=ref?`${lp.v-ref.v>0?'+':lp.v<ref.v?'−':'±'}${fmtNum(Math.abs(lp.v-ref.v))} kg en ${Math.max(1,Math.round((parse(lp.d)-parse(ref.d))/6048e5))} sem.`:`pesée ${agoTxt(lp.d)}`}
- $('sumP').innerHTML=`<div class="tiles"><button type="button" class="tile tl-st" data-tab="journal"><small>Semaines tenues</small><b>${n}</b><span>Record : ${best} · ${done().filter(s=>s.date>=ymd(addD(new Date(),-29))&&s.date<=today()).length} séances sur 30 jours</span></button>
-  <button type="button" class="tile tl-po" data-addm="poids"><small>Poids</small><b>${lp?esc(fmtNum(lp.v))+' <span>kg</span>':'–'}</b><span>${esc(pd)}</span></button></div>
-`;
+// ---------- Suivi : une page d'accueil (« plus fort ? ») et des pages de détail
+let svPage='',svY=0,svBack=61;
+const svF=(u,v)=>u==='kg'?fmtKg(v):u==='temps'?fmtT(v):u==='s'?v+' s':u==='reps'?v+' rép.':String(v);
+// « 20 kg de plus », « 3 min de moins »
+function svDiff(u,c){const d=Math.abs(c.now-c.old),m=c.now>c.old?'de plus':'de moins';
+ if(!d)return 'pareil';
+ if(u==='temps'){const mn=Math.floor(d/60),x=Math.round(d%60);return `${mn?mn+' min'+(x?' '+pad(x):''):x+' s'} ${m}`}
+ return `${u==='kg'?fmtKg(d):u==='reps'?d+' répétition'+(d>1?'s':''):d+' s'} ${m}`}
+const svWk=c=>{const n=Math.max(1,Math.round((parse(c.nowDate)-parse(c.oldDate))/6048e5));return `${n} semaine${n>1?'s':''}`};
+const svMe=()=>(profiles().find(p=>p.me)?.name||'').trim();
+// l'adversaire : « le Nico d'octobre »
+function svRival(back){const k=ymd(addD(new Date(),-back)),mo=parse(k).toLocaleDateString('fr-FR',back>330?{month:'long',year:'numeric'}:{month:'long'});return `${svMe()||'toi'} ${/^[aeiouhéâ]/i.test(mo)?'d\'':'de '}${mo}`}
+function svDuel(back){const du=BL.duel(sessions(),today(),back),q=svRival(back),le=svMe()?'le '+q:q;
+ return {...du,t:!du.rows.length?'':du.win>du.lose?`Tu bats ${le}, ${du.win} à ${du.lose}.`:du.win<du.lose?`${le.replace(/^./,c=>c.toUpperCase())} mène ${du.lose} à ${du.win}.`:`Égalité avec ${le}, ${du.win} partout.`}}
+function svHot(l){const {n,best,wc}=streaks(),wk=wc[ymd(monday(new Date()))]||0,g=l.filter(p=>BL.compare(p,today(),28)?.up);
+ return {n,best,t:n>=3&&g.length?'Tu es chaud':n?'Tu es lancé':done().some(s=>s.date<=today()&&daysTo(s.date)>-7)?'C\'est parti':'On s\'y remet ?',d:[n?`${n} semaine${n>1?'s':''} tenue${n>1?'s':''} de suite`:`${wk} séance${wk>1?'s':''} sur ${goal} cette semaine`,g.length?`${g.length} exercice${g.length>1?'s':''} en progrès`:''].filter(Boolean).join(', ')}}
+function svGo(p){if(!svPage)svY=scrollY;svPage=p;history.pushState({sv:p},'');renderProgress();scrollTo(0,0)}
+addEventListener('popstate',e=>{if(tab!=='progres')return;svPage=e.state?.sv||'';renderProgress();scrollTo(0,svPage?0:svY)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b){svGo(b.dataset.sv);return}
+ if(e.target.closest('[data-svback]')){if(history.state?.sv)history.back();else{svPage='';renderProgress();scrollTo(0,0)}return}
+ const v=e.target.closest('[data-vs]');if(v){svBack=+v.dataset.vs;renderSuivi()}});
+const svLi=(p,t,d,v)=>`<button type="button" class="mli" data-sv="${esc(p)}"><span><b>${esc(t)}</b><small>${esc(d)}</small></span>${v?`<strong>${esc(v)}</strong>`:''}</button>`;
+function svCurve(p,c){const pts=c?p.pts.filter(x=>x.d>=c.oldDate):p.pts;if(pts.length<2)return'';const a=pts[0],b=pts[pts.length-1];
+ return `${BL.courbe(pts.map(x=>x.v))}<p class="svl"><span>${esc(svF(p.unit,a.v))} ${esc(BL.quand(a.d,today()))}</span><b>${esc(p.n)}, ${esc(svF(p.unit,b.v))}</b></p>`}
+function renderSuivi(){
+ const t=today(),l=BL.perfs(sessions(),t).map(p=>({...p,c:BL.compare(p,t),last:p.pts[p.pts.length-1]}));
+ const ratio=p=>p.c?(p.low?p.c.old/p.c.now:p.c.now/p.c.old):0;
+ // les comparables d'abord, le plus gros progrès en tête ; puis les plus récents
+ l.sort((a,b)=>ratio(b)-ratio(a)||b.last.d.localeCompare(a.last.d));
+ let pg=svPage,head='',body='';const ex=pg.startsWith('ex:')?l.find(p=>'ex:'+p.key===pg):null;if(pg.startsWith('ex:')&&!ex)pg=svPage='';
+ const mur=(h,p)=>`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`,dn=done().filter(s=>s.date<=t),hot=svHot(l);
+ const ps=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lp=ps[ps.length-1];
+ const pr=lp&&[...ps].reverse().find(x=>x.d<=ymd(addD(parse(lp.d),-27))),pd=pr?Math.round((lp.v-pr.v)*10)/10:0;
+ if(!pg){
+  const top=l.find(p=>p.c),first=dn.map(s=>s.date).sort()[0],du=svDuel(svBack);
+  if(!dn.length){head=BL.batons(0,true)+mur('Ici, tu verras si tu deviens plus fort.','Il me faut juste tes premières séances.');body=`<button type="button" class="mb1" data-tab="semaine">Voir ma séance du jour</button>`}
+  else if(top?.c.up)head=mur(`Tu es plus ${top.unit==='temps'?'rapide':'fort'}. ${svDiff(top.unit,top.c).replace(/^./,c=>c.toUpperCase())} en ${svWk(top.c)}.`)+svCurve(top,top.c);
+  else if(top?.c.same)head=mur('Tu tiens ton niveau.',`${top.n} : ${svF(top.unit,top.c.now)}, comme ${BL.quand(top.c.oldDate,t)}.`)+svCurve(top,top.c);
+  else if(top)head=mur(`Tu étais plus ${top.unit==='temps'?'rapide':'fort'} ${BL.quand(top.c.oldDate,t)}. On s'y remet ?`,`${top.n} : ${svF(top.unit,top.c.now)}, contre ${svF(top.unit,top.c.old)}.`)+svCurve(top,top.c);
+  else{const wait=l.length?21+daysTo(l.map(p=>p.pts[0].d).sort()[0]):0;
+   head=BL.batons(dn.filter(s=>s.date>=ymd(addD(new Date(),-29))).length,true)+mur(l.length?'Encore un peu de patience.':'Note tes charges, je te dirai si tu progresses.',l.length?(wait>0?`Je te dis si tu progresses dans ${wait} jour${wait>1?'s':''}, si tu refais les mêmes exercices.`:'Refais un exercice d\'il y a quelques semaines et je te dis si tu progresses.'):`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''} depuis le ${fmtDay(parse(first)).replace(/\.$/,'')}, sans charge, répétition ni temps.`)}
+  const sub=p=>p.c?svDiff(p.unit,p.c).replace(/^./,c=>c.toUpperCase())+(p.c.same?' qu\'':' depuis ')+(p.c.same?BL.quand(p.c.oldDate,t):BL.quand(p.c.oldDate,t).replace(/^en /,'').replace(/^il y a /,'')):daysTo(p.last.d)<-28?`Pas refait depuis ${agoTxt(p.last.d).replace(/^il y a /,'')}`:'Trop récent pour comparer';
+  const row=p=>svLi('ex:'+p.key,p.n,sub(p),svF(p.unit,p.c?p.c.now:p.last.v));
+  if(dn.length)body+=l.slice(0,4).map(row).join('')+(l.length>4?`<details class="mex svm"${svMore?' open':''}><summary>Voir les ${l.length-4} autres</summary>${l.slice(4).map(row).join('')}</details>`:'')
+   +svLi('chaud',hot.t,hot.d)+(du.rows.length?svLi('face','Face-à-face',du.t):svLi('face','Face-à-face','Toi contre toi d\'avant'));
+  body+=(sessions().length?svLi('seances','Toutes mes séances',`${dn.length} notée${dn.length>1?'s':''}`):'')+svLi('poids','Mon poids',lp?`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}`:'Aucune pesée pour l\'instant',lp?fmtKg(lp.v):'')}
+ else{
+  head='<button type="button" class="mbk" data-svback>Suivi</button>';
+  if(ex){const c=ex.c;head+=mur(`${ex.n} : ${svF(ex.unit,c?c.now:ex.last.v)}.`,c?(c.same?`Comme ${BL.quand(c.oldDate,t)}.`:`${svDiff(ex.unit,c).replace(/^./,x=>x.toUpperCase())} qu'${BL.quand(c.oldDate,t)}.`):'')+(ex.pts.length>1?svCurve(ex,null):'');
+   body=`<ul class="svt">${ex.pts.slice().reverse().map(x=>`<li><span>${esc(parse(x.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:x.d.slice(0,4)===t.slice(0,4)?undefined:'numeric'}).replace(/^./,q=>q.toUpperCase()))}</span><b>${ex.unit==='kg'&&x.s&&x.r?`${x.s} × ${x.r} à `:''}${esc(svF(ex.unit,x.v))}</b></li>`).join('')}</ul>`}
+  else if(pg==='chaud')head+=mur(hot.t+(hot.t.endsWith('?')?'':'.'),`${hot.d}. Record : ${hot.best}. Objectif : ${goal} séances par semaine.`);
+  else if(pg==='seances')head+=mur(`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''}.`,dn.length?`Depuis le ${parse(dn.map(s=>s.date).sort()[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'');
+  else if(pg==='poids')head+=mur(lp?`${fmtKg(lp.v)}.`:'Pas encore de pesée.',lp?(pr?(pd?`${fmtKg(Math.abs(pd))} de ${pd>0?'plus':'moins'} qu'${BL.quand(pr.d,t)}.`:`Comme ${BL.quand(pr.d,t)}.`):`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}.`):'Le matin, à jeun, une fois par semaine.');
+  else if(pg==='face'){const du=svDuel(svBack),mo=svRival(svBack).replace(/^.*?(?: de | d')/,'').replace(/^./,c=>c.toUpperCase());
+   head+=mur(du.t||'Pas encore d\'adversaire.',du.t?hot.t.replace(' ?','')+(hot.n?` : ${hot.d}.`:'.'):`Je n'ai pas de séance à comparer il y a ${svBack===30?'1 mois':svBack===61?'2 mois':'1 an'}.`);
+   body=(du.rows.length?`<div class="vsh"><span>${esc(mo)}</span><span>Aujourd'hui</span></div>`+du.rows.map(x=>`<div class="vs"><b${!x.up&&!x.same?' class="w"':''}>${esc(svF(x.unit,x.old))}</b><span>${esc(x.n)}</span><b${x.up?' class="w"':''}>${esc(svF(x.unit,x.now))}</b></div>`).join(''):'')
+    +`<h2 class="svh">Choisir l'adversaire</h2><div class="seg" role="group" aria-label="Toi, il y a">${[[30,'1 mois'],[61,'2 mois'],[365,'1 an']].map(([v,x])=>`<button type="button" data-vs="${v}" aria-pressed="${v===svBack}">Il y a ${x}</button>`).join('')}</div>`}
+ }
+ $('svHead').innerHTML=head;$('svBody').innerHTML=body;
+ for(const d of document.querySelectorAll('[data-svp]'))d.hidden=d.dataset.svp!==pg;
+ if(tab==='progres')$('hDate').textContent=pg?'':'Suivi';
 }
+let svMore=false;document.addEventListener('toggle',e=>{if(e.target?.classList?.contains('svm'))svMore=e.target.open},true);
 function weekCounts(){const m={};for(const s of done()){const k=ymd(monday(parse(s.date)));m[k]=(m[k]||0)+1}return m}
 function streaks(){
  const wc=weekCounts(),cur=monday(new Date());
@@ -235,9 +290,9 @@ function renderLog(){
   if(mk!==m){m=mk;h+=`<div class="month">${esc(mk)}</div>`}
   const t=T[s.type]||TYPES[0],pl=s.status!=='done';
   const det=detail(s).filter(x=>!/^\d+ min$/.test(x)),ex=(s.ex||[]).filter(e=>e.n);
-  h+=`<details class="jrow${pl?' pl':''}" style="--c:${t.c}"><summary>${tic(t)}<span class="jt"><b>${esc(t.n)}</b><small>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${pl?' · prévue':''}</small></span><span class="jd">${s.dur?esc(s.dur)+' min':''}</span></summary>
-   <div class="jb">${det.length?`<p class="jm">${esc(det.join(' · ').replace(/^./,c=>c.toUpperCase()))}</p>`:''}${s.theme?`<p class="jm">Thème : ${esc(s.theme)}</p>`:''}
-   ${ex.length?`<ul class="jex">${ex.map(e=>`<li><span>${esc(e.n)}</span><b>${esc(e.s||'?')} × ${esc(e.r||'?')}${e.kg?' · '+esc(e.kg)+' kg':''}</b>${e.done?`<small>Fait : ${esc(e.done)}</small>`:''}</li>`).join('')}</ul>`:''}
+  h+=`<details class="jrow${pl?' pl':''}" style="--c:${t.c}"><summary>${tic(t)}<span class="jt"><b>${esc(t.n)}</b><small>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${pl?', prévue':''}</small></span><span class="jd">${s.dur?esc(s.dur)+' min':''}</span></summary>
+   <div class="jb">${det.length?`<p class="jm">${esc(det.join(', ').replace(/^./,c=>c.toUpperCase()))}</p>`:''}${s.theme?`<p class="jm">Thème : ${esc(s.theme)}</p>`:''}
+   ${ex.length?`<ul class="jex">${ex.map(e=>`<li><span>${esc(e.n)}</span><b>${esc(e.s||'?')} × ${esc(e.r||'?')}${e.kg?' à '+esc(num(e.kg)?fmtKg(num(e.kg)):e.kg+' kg'):''}</b>${e.done?`<small>Fait : ${esc(e.done)}</small>`:''}</li>`).join('')}</ul>`:''}
    ${s.note?`<p class="jn">${esc(s.note)}</p>`:''}${!det.length&&!ex.length&&!s.note&&!s.theme?'<p class="jm">Pas d\'autre détail noté.</p>':''}
    <button type="button" class="lk jedit" data-open="${esc(s.id)}">Modifier</button></div></details>`;
  }
@@ -407,14 +462,14 @@ function pickSel(sel,o,cur){
  return cur;
 }
 function renderProgress(){
- renderSum();
+ renderSuivi();
  for(const b of document.querySelectorAll('#perSeg button'))b.setAttribute('aria-pressed',+b.dataset.p===period);
- const lc='light-dark(#007aff,#0a84ff)',tc='light-dark(#248a3d,#30d158)';
+ const lc='var(--jaune)',tc='light-dark(#248a3d,#30d158)';
  // poids
  const ne=focusEvent(),lim=ne&&ne.etype==='combat'&&num(ne.wlim)>0&&daysTo(ne.date)>=0?num(ne.wlim):0;
  const pp=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lastP=pp[pp.length-1];
  metric('pPoids',pp,{color:lc,fmt:fmtKg,tick:v=>fmtNum(v),minSpan:2,target:lim||0,tlabel:lim?`limite ${fmtKg(lim)}`:'',better:lim&&lastP&&lastP.v>lim?'down':null,aria:'Évolution du poids',
-  empty:'Pas encore de pesée. Ajoute-en une avec « + Pesée » (idéalement le matin, à jeun, une fois par semaine).',
+  empty:'Ta courbe apparaîtra ici.',
   extra:lim&&lastP?`<p class="note" style="margin:0">${lastP.v>lim?`Encore ${esc(fmtKg(lastP.v-lim))} à perdre`:'Sous la limite'} pour ${esc(ne.name)} (J-${daysTo(ne.date)}).</p>`:''});
  // chrono
  const so=seriesTest();selTest=pickSel('selTest',so,selTest);
@@ -428,10 +483,6 @@ function renderProgress(){
  const po=seriesPerf();selPerf=pickSel('selPerf',po,selPerf);const pg=po[selPerf];
  metric('pPerf',pg?.p||[],{color:tc,fmt:v=>fmtNum(v)+(UNIT[pg?.unit]??''),tick:v=>fmtNum(v),minSpan:5,better:pg?.better||'up',aria:'Évolution du test',
   empty:'Pas encore de valeur. Fais le test (au même moment de la semaine, bien échauffé) et note le résultat avec « + Test ».'});
- // cartes selon le sport du programme en cours (sans programme : tout reste affiché)
- {const c=currentProgram(),ind=c?PE.indicators(c.sport,c.poste,c.equip,PE.withCustom(c,PD)):null,has=m=>!ind||ind.some(i=>i.m===m);
-  // une carte qui a déjà des valeurs reste visible
-  $('cPoids').hidden=!has('poids')&&!seriesPoids().length}
  // régularité
  const wc=weekCounts(),cur=monday(new Date()),ks=Object.keys(wc).sort();
  let start=period?monday(addD(new Date(),-period)):(ks.length?parse(ks[0]):cur);
@@ -1549,25 +1600,24 @@ $('fType').onchange=()=>{filter=$('fType').value;renderLog()};
 function syncChips(){for(const b of $('fChips').children)b.setAttribute('aria-pressed',b.dataset.f===filter)}
 $('fChips').innerHTML=`<button type="button" data-f="">Tout</button>`+TYPES.map(t=>`<button type="button" data-f="${t.id}" style="--c:${t.c}">${tic(t,'sm')}${esc(t.n.split(' / ')[0])}</button>`).join('');syncChips();
 $('fChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;$('fType').value=filter;syncChips();renderLog()};
-const TABS=['semaine','programme','journal','progres','nutrition','profil'];
-const TT={profil:'Profil',semaine:"Aujourd'hui",programme:'Programme',journal:'Suivi',regularite:'Régularité',progres:'Suivi',echeances:'Échéances',nutrition:'Nutrition'};
+const TABS=['semaine','programme','progres','nutrition','profil'];
+const TT={profil:'Profil',semaine:"Aujourd'hui",programme:'Programme',regularite:'Régularité',progres:'Suivi',echeances:'Échéances',nutrition:'Nutrition'};
 const nbSync=()=>$('nb').classList.toggle('sc',scrollY>36);addEventListener('scroll',nbSync,{passive:true});
-let suiviSub='progres',nSeg='jour';
+let nSeg='jour';
 function setNSeg(v){nSeg=v;for(const b of $('nSeg').children)b.setAttribute('aria-pressed',b.dataset.nseg===v);for(const d of document.querySelectorAll('[data-npane]'))d.hidden=d.dataset.npane!==v}
 setNSeg('jour');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nseg]');if(b){setNSeg(b.dataset.nseg);scrollTo(0,0)}});
-function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';if(t==='suivi')t=suiviSub;if(t==='progres'||t==='journal')suiviSub=t;tab=t;document.documentElement.dataset.vue=t;
+function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(['regularite','suivi','journal','progres'].includes(t)){svPage=t==='journal'?'seances':'';t='progres'}tab=t;document.documentElement.dataset.vue=t;
  if(t!=='programme')pgMenu=false;
- const nt=t==='progres'||t==='journal'?'suivi':t;
+ const nt=t==='progres'?'suivi':t;
  for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===nt);for(const s of TABS)$('v-'+s).hidden=s!==t;
- $('suiviSeg').hidden=nt!=='suivi';for(const b of $('suiviSeg').children)b.setAttribute('aria-pressed',b.dataset.tab===t);
  $('meBtn').setAttribute('aria-pressed',t==='profil');
  $('lt').textContent=TT[t];$('hDate').textContent=t==='semaine'?new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):'';
  if(t==='programme')renderProg();else $('pgMod').hidden=true;
  scrollTo(0,0);
  if(t==='progres')renderProgress();
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='regularite'||h==='echeances'||h==='suivi'||TABS.includes(h))showTab(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='regularite'||h==='echeances'||h==='suivi'||h==='journal'||TABS.includes(h))showTab(h)});
 
 /* ---------- minuteur ---------- */
 const PRE=[{n:'Assaut 3 × 2 min',r:3,w:120,p:60,t:'sparring'},{n:'Technique 6 × 2 min',r:6,w:120,p:60,t:'savate'},{n:'5 × 3 min',r:5,w:180,p:60,t:'savate'},{n:'Fractionné 10 × 30 s',r:10,w:30,p:30,t:'course'},{n:'Tabata 8 × 20 s',r:8,w:20,p:10,t:'cardio'}];
@@ -1657,7 +1707,7 @@ $('fTimer').onclick=()=>{const r=parseInt($('fRounds').value),m=num($('fRoundMin
 const hot=null; // (rechargement à chaud propre au prototype Claude, inutile ici)
 hot?.snapshot?.(()=>({tab,form:$('dlg').open?{...readForm(),editing:edit}:null}));
 function start(d){
- const h=location.hash.slice(1).replace('regularite','progres');if(h==='echeances'){showTab('echeances')}else showTab(TABS.includes(h)?h:(TABS.includes(d?.tab)?d.tab:d?.tab==='regularite'?'progres':'semaine'));
+ const h=location.hash.slice(1).replace('regularite','progres');if(h==='echeances'){showTab('echeances')}else showTab(TABS.includes(h)||h==='journal'||h==='suivi'?h:(TABS.includes(d?.tab)?d.tab:d?.tab==='regularite'?'progres':'semaine'));
  render();initStore();
  if(d?.form){const f=d.form;openForm({...f,id:f.editing||''},false);setStatus(f.status)}
 }

@@ -67,3 +67,24 @@ test('semaines : pleines, entamée, à venir', () => {
   assert.equal(c(B.semaines(Array(5).fill(1), 0), 'class="b"'), 5);
   assert.equal(c(B.semaines(Array(30).fill(1), 0), 'class="b"'), 10);
 });
+
+test('perfs : répétitions et secondes sans charge, course par distance, échauffement ignoré', () => {
+  const l = B.perfs([
+    { date: '2026-11-01', status: 'done', type: 'muscu', ex: [{ n: 'Pompes', s: '3', r: '10', kg: '' }, { n: 'Gainage', s: '3', r: '30 s', kg: '' }, { n: 'Échauffement', s: '1', r: '8 min', kg: '' }] },
+    { date: '2026-12-20', status: 'done', type: 'muscu', ex: [{ n: 'pompes', s: '3', r: '12', kg: '', done: '15, 14, 12' }] },
+    { date: '2026-11-02', status: 'done', type: 'course', dist: '6', time: '36:10' },
+    { date: '2026-12-19', status: 'done', type: 'course', dist: '5,8', time: '33:10' }], T);
+  const by = Object.fromEntries(l.map(p => [p.key, p]));
+  assert.deepEqual(Object.keys(by).sort(), ['course-6', 'gainage', 'pompes']);
+  assert.equal(by.gainage.unit, 's');
+  const p = B.compare(by.pompes, T), c = B.compare(by['course-6'], T);
+  assert.deepEqual([p.old, p.now, p.up], [10, 15, true]);
+  assert.deepEqual([c.old, c.now, c.up], [2170, 1990, true]);
+});
+
+test('duel : score contre soi-même, sans adversaire si rien à comparer', () => {
+  const l = [s('2026-10-20', 'Squat', 70), s('2026-10-21', 'Rowing', 50), s('2026-12-15', 'Squat', 80), s('2026-12-16', 'Rowing', 45), s('2026-12-17', 'Dips', 5)];
+  const d = B.duel(l, T, 61);
+  assert.deepEqual([d.win, d.lose, d.rows.length], [2, 1, 3]);
+  assert.equal(B.duel(l, T, 365).rows.length, 0);
+});

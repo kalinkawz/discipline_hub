@@ -418,7 +418,6 @@ nav button{min-height:54px;border-radius:20px;font-size:0.6471rem;font-weight:80
 nav button[aria-selected=true]{color:var(--blue);background:var(--bluet)}
 main.wrap{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
-.suivi-seg{margin:0 0 14px}
 /* cartes */
 .pcard,.sess,.dp-e,.mday,.evc,.itip,.card,.kpi{border-radius:20px;border:1px solid var(--line)}
 .pcard{padding:16px}
@@ -501,7 +500,6 @@ label,legend{font-weight:800}
 .nwater .glass i{height:22px;border-radius:6px}
 .nwater .wh{font-size:0.7059rem;color:var(--mute);font-weight:750;margin-top:6px}
 .tl-po{background:var(--greent)}.tl-po small{color:var(--ok)}
-#sumP .tiles{margin-top:0}
 .rec,.lrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px;margin-bottom:8px;color:var(--ink);min-height:62px}
 .rec .rm{flex:none;width:40px;height:40px;border-radius:12px;background:var(--sunt);display:grid;place-items:center;font-size:1.2rem}
 .rec .rt{flex:1;display:flex;flex-direction:column;min-width:0}.rec b,.lrow b{font-weight:850}.rec small,.lrow small{color:var(--mute);font-weight:700;font-size:0.7647rem}

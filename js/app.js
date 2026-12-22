@@ -676,6 +676,13 @@ const PRO={poulet:23,dinde:24,boeuf:21,saumon:20,cabillaud:18,jambon:20,oeuf:12.
  riz:7,pates:12.5,quinoa:13,semoule:12,lentilles:24,pchiche:7,hrouge:7,thon:25,avoine:13,sauce:1.5,coco:1.6,huile:0,cacahuete:25,amandes:21,miel:.4,tortilla:8.5,
  pain:9,brocoli:2.8,courgette:1.2,poivron:.9,tomate:.9,epinards:2.9,carotte:.8,hverts:1.8,salade:1.3,oignon:1.2,champi:3,pdt:2,patate:1.6,avocat:2,banane:1.1,pomme:.3,frouges:1};
 for(const[k,v]of Object.entries(PRO))ING[k].pr=v;
+// glucides et lipides pour 100 g (cru, valeurs moyennes type Ciqual) : affichés en information seulement
+const GLI={poulet:[0,2],dinde:[0,1.5],boeuf:[0,5],saumon:[0,13],cabillaud:[0,.7],jambon:[1,3.5],oeuf:[.5,10],fblanc:[4,.2],skyr:[4,.2],ygrec:[4,8],lait:[4.8,1.6],
+ emmental:[0,29],feta:[1,21],mozza:[1,18],riz:[77,.7],pates:[71,1.5],quinoa:[64,6],semoule:[72,1.5],lentilles:[50,1.5],pchiche:[16,2.5],hrouge:[13,.5],thon:[0,1],
+ avoine:[59,7],sauce:[6,.5],coco:[3,18],huile:[0,100],cacahuete:[14,50],amandes:[8,53],miel:[80,0],tortilla:[50,7],pain:[41,3],brocoli:[3,.4],courgette:[2,.3],
+ poivron:[4.5,.3],tomate:[3,.2],epinards:[1.5,.4],carotte:[7.5,.2],hverts:[4,.2],salade:[1.5,.2],oignon:[7,.2],champi:[.5,.3],pdt:[16,.1],patate:[19,.1],
+ avocat:[2,15],banane:[20,.3],pomme:[12,.2],frouges:[7,.3]};
+for(const[k,[g,l]]of Object.entries(GLI)){ING[k].gl=g;ING[k].li=l}
 // ingrédient d'une ligne de recette : base intégrée, ou aliment Ciqual (ses valeurs sont recopiées dans la ligne, k = 'c:code')
 // ingrédient créé par l'utilisateur (doc kind 'ingredient', valeurs pour 100 g) : ligne k = 'u:<id>', valeurs à jour s'il est modifié
 const myIng=x=>{const i=String(x.k).startsWith('u:')&&items[x.k.slice(2)];return i?.kind==='ingredient'?{n:i.name,k:num(i.kc),pr:num(i.pr),gl:num(i.gl),li:num(i.li),r:'Divers'}:null};
@@ -686,6 +693,8 @@ const uLine=i=>({k:'u:'+i.id,c:1,n:i.name,kc:num(i.kc),pr:num(i.pr),gl:num(i.gl)
 const ingOf=x=>ING[x.k]||myIng(x)||(x.c?{n:x.n,k:num(x.kc),pr:num(x.pr),gl:num(x.gl),li:num(x.li),r:x.r||'Divers'}:null);
 const kc=x=>{const i=ingOf(x);return i?i.k*num(x.q)/100:0};
 const pc=x=>{const i=ingOf(x);return i?num(i.pr)*num(x.q)/100:0};
+const gc=x=>{const i=ingOf(x);return i?num(i.gl)*num(x.q)/100:0};
+const lc=x=>{const i=ingOf(x);return i?num(i.li)*num(x.q)/100:0};
 // rôle dans l'assiette : p protéine, v légume, f matière grasse, s féculent (complète l'énergie), u inconnu
 function cls(x){if(PROT.has(x.k))return'p';if(VEG.has(x.k))return'v';if(FAT.has(x.k))return'f';
  const i=ingOf(x);if(!i)return'u';if(ING[x.k])return's';
@@ -753,7 +762,7 @@ function portion1(p,r,d,slot){const t=slotKcal(p,d,slot);let ing;
  if(r.fix){const me=profiles().find(x=>x.me),f=!me||p.id===me.id||!slotKcal(me,d,slot)?1:clamp(t/slotKcal(me,d,slot),.5,2);ing=(r.ing||[]).map(x=>({...x,q:num(x.q)*f}))}
  else ing=scaleFor(r,t,pWeight(p),slotProt(p,d,slot));
  const known=ing.some(x=>ingOf(x));
- return{p,r,ing,e:known?ing.reduce((a,x)=>a+kc(x),0):t,pr:known?ing.reduce((a,x)=>a+pc(x),0):null}}
+ return{p,r,ing,e:known?ing.reduce((a,x)=>a+kc(x),0):t,pr:known?ing.reduce((a,x)=>a+pc(x),0):null,gl:known?ing.reduce((a,x)=>a+gc(x),0):0,li:known?ing.reduce((a,x)=>a+lc(x),0):0}}
 const eaters=slot=>profiles().filter(p=>slot!=='col'||p.me);
 function portions(r,d,slot){return eaters(slot).map(p=>portion1(p,r,d,slot))}
 // portions d'un repas du planning, chacun avec sa recette (plat commun ou variante)
@@ -788,14 +797,22 @@ function recal(p){
 }
 function mealsFor(d){const w=monday(parse(d)),i=Math.round((parse(d)-w)/864e5),pl=planOf(w),me=profiles().find(p=>p.me);
  return SLOTS.filter(s=>s.k!=='col'||hasCol(d)).map(s=>{const key=i+'-'+s.k;return{k:s.k,n:s.n,key,w,r:me?recFor(pl,key,me):recipe(pl.slots?.[key])}}).filter(x=>x.r)}
-function dayPlan(me,d){let e=0,pr=0,n=0;for(const m of mealsFor(d)){const po=portions(m.r,d,m.k).find(x=>x.p.id===me.id);if(po){e+=po.e;pr+=po.pr||0;n++}}return{e,pr,n}}
+function dayPlan(me,d){let e=0,pr=0,gl=0,li=0,n=0;for(const m of mealsFor(d)){const po=portions(m.r,d,m.k).find(x=>x.p.id===me.id);if(po){e+=po.e;pr+=po.pr||0;gl+=po.gl||0;li+=po.li||0;n++}}return{e,pr,gl,li,n}}
+// glucides et lipides : en information, avec des repères (ACSM / CIO) et une alerte seulement si c'est vraiment bas
+// lipides : 20 à 35 % des calories, au moins 0,8 g/kg ; glucides : 3 à 5 g/kg pour environ 1 h d'entraînement par jour
+function macroInfo(me,d,dp){const w=pWeight(me)||70,kcal=dayKcal(me,d),sess=sessOn(d).length>0;
+ const lMin=Math.round(Math.max(.8*w,.2*kcal/9)),lMax=Math.round(.35*kcal/9),gMin=Math.round(3*w),gMax=Math.round(5*w),f=v=>Math.round(v).toLocaleString('fr-FR');
+ // alertes seulement quand la journée est presque entièrement prévue (sinon il manque juste des repas)
+ const full=dp.e>=.8*kcal,warn=[];if(full&&dp.li<lMin*.9)warn.push(`Lipides un peu bas : ajoute une source de bonnes graisses (huile d'olive, avocat, oléagineux, poisson gras).`);
+ if(full&&sess&&dp.gl<gMin*.9)warn.push(`Jour de séance : glucides un peu justes pour t'entraîner, ajoute des féculents ou un fruit.`);
+ return`<div class="mac"><span>Glucides <b>${f(dp.gl)} g</b><small>repère ${f(gMin)} à ${f(gMax)} g</small></span><span>Lipides <b>${f(dp.li)} g</b><small>repère ${f(lMin)} à ${f(lMax)} g</small></span></div>${warn.map(t=>`<p class="mac-w">${esc(t)}</p>`).join('')}`}
 // jauge prévu / besoin : vert entre 90 et 110 %, orange en dessous, rouge au-dessus
 function gauge(lbl,v,need,unit,big){const r=need?v/need:0,cls=r>1.1?'hi':r>=.9?'ok':'lo',pct=Math.round(r*100);
  return`<div class="gg ${cls}${big?' big':''}"><div class="gg-h"><span>${lbl}</span><b>${esc(Math.round(v).toLocaleString('fr-FR'))}<small> / ${esc(Math.round(need).toLocaleString('fr-FR'))} ${unit}</small></b></div><div class="gg-t" role="meter" aria-label="${lbl}" aria-valuemin="0" aria-valuemax="${Math.round(need)}" aria-valuenow="${Math.round(v)}"><i style="width:${Math.min(100,r*100/1.25)}%"></i><em style="left:${100/1.25}%"></em></div>${big?`<small class="gg-s">${pct} % du besoin${cls==='ok'?' · c\'est bon':cls==='lo'?` · encore ≈ ${esc(Math.round(need-v).toLocaleString('fr-FR'))} ${unit} à prévoir`:` · ≈ ${esc(Math.round(v-need).toLocaleString('fr-FR'))} ${unit} de trop`}</small>`:''}</div>`}
 function todayMeals(k,f){const ms=mealsFor(k),me=profiles().find(p=>p.me);
  if(!ms.length)return`<div class="ray">Repas du jour</div><p class="note">Rien de prévu aujourd'hui.</p><button type="button" class="nplan" data-goplan>Planifier mes repas de la semaine</button>`;
- let tot='';if(me&&pWeight(me)){let e=0,pr=0;for(const m of ms){const po=portions(m.r,k,m.k).find(x=>x.p.id===me.id);if(po){e+=po.e;pr+=po.pr||0}}
-  tot=`<div class="ggs"><p class="note" style="margin:0 0 6px">Prévu pour toi aujourd'hui, face à tes besoins :</p>${gauge('Calories',e,dayKcal(me,k),'kcal',true)}${gauge('Protéines',pr,dayProt(me),'g',true)}</div>`}
+ let tot='';if(me&&pWeight(me)){const dp=dayPlan(me,k);
+  tot=`<div class="ggs"><p class="note" style="margin:0 0 6px">Prévu pour toi aujourd'hui, face à tes besoins :</p>${gauge('Calories',dp.e,dayKcal(me,k),'kcal',true)}${gauge('Protéines',dp.pr,dayProt(me),'g',true)}${macroInfo(me,k,dp)}</div>`}
  return'<div class="ray">Repas du jour</div>'+tot+ms.map(m=>{const po=me?portions(m.r,k,m.k).find(x=>x.p.id===me.id):null,v=f?.m?.[m.k]||'';
   return`<div class="mrow"><button type="button" class="rn" data-slotd="${m.key}">${esc(m.r.name)}<small>${esc(m.n)}${po?' · '+kcTxt(po)+' pour toi':''}</small></button><span class="yn"><button type="button" data-meal="${m.k}" data-mv="ok" aria-pressed="${v==='ok'}">Suivi</button><button type="button" data-meal="${m.k}" data-mv="ecart" aria-pressed="${v==='ecart'}">Écart</button></span></div>`}).join('')}
 function adherence(w){let n=0,ok=0;for(let i=0;i<7;i++){const d=ymd(addD(w,i));if(d>=today())break;for(const m of mealsFor(d)){n++;if(foodOf(d)?.m?.[m.k]==='ok')ok++}}return n?{n,ok,r:ok/n}:null}
@@ -826,7 +843,7 @@ function renderMeals(){
    return`<button type="button" class="slot${r?'':' empty'}" data-slot="${key}"><span class="sl">${s.n}</span><span class="rn">${r?(va?'Chacun son plat':esc(r.name)):'+ Choisir'}${r&&me?`<small><br>${esc(me)}</small>`:''}</span></button>`}).join('');
   const me=ps.find(p=>p.me),dp=me&&pWeight(me)?dayPlan(me,d):null;
   const nm=SLOTS.filter(x=>pl.slots?.[i+'-'+x.k]&&(x.k!=='col'||col)).length,open=mOpen.has(d);
-  return`<details class="mday${d===k?' today':''}" data-md="${d}"${open?' open':''}><summary><h4>${esc(dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${col?'<span class="tg">Séance</span>':''}</h4><small>${nm?`${nm} repas prévu${nm>1?'s':''}${dp&&dp.n?' · ≈ '+esc((Math.round(dp.e/10)*10).toLocaleString('fr-FR'))+' kcal · '+Math.round(dp.pr)+' g prot.':''}`:'Rien de prévu'}</small></summary>${dp&&dp.n?`<div class="ggs sm">${gauge('Calories',dp.e,dayKcal(me,d),'kcal')}${gauge('Protéines',dp.pr,dayProt(me),'g')}</div>`:''}${sl}</details>`}).join('');
+  return`<details class="mday${d===k?' today':''}" data-md="${d}"${open?' open':''}><summary><h4>${esc(dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${col?'<span class="tg">Séance</span>':''}</h4><small>${nm?`${nm} repas prévu${nm>1?'s':''}${dp&&dp.n?' · ≈ '+esc((Math.round(dp.e/10)*10).toLocaleString('fr-FR'))+' kcal · '+Math.round(dp.pr)+' g prot.':''}`:'Rien de prévu'}</small></summary>${dp&&dp.n?`<div class="ggs sm">${gauge('Calories',dp.e,dayKcal(me,d),'kcal')}${gauge('Protéines',dp.pr,dayProt(me),'g')}${macroInfo(me,d,dp)}</div>`:''}${sl}</details>`}).join('');
  // courses
  const sh=shopList(mWeek),got=pl.got||{};
  $('mShop').innerHTML=sh.length?(ps.length?'':'<p class="note">Ajoute au moins une personne au foyer pour calculer les quantités.</p>')+RAYS.map(r=>{const it=sh.filter(x=>x.r===r).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
@@ -927,10 +944,10 @@ const foodOfLine=x=>ING[x.k]?{k:x.k}:x.c?{k:x.k,c:1,n:x.n,kc:x.kc,pr:x.pr,gl:x.g
 const per100=f=>{const i=ingOf(f);return i?`${Math.round(i.k)} kcal · ${String(Math.round(num(i.pr)*10)/10).replace('.',',')} g prot. / 100 g`:''};
 const ingRow=(x={})=>{const f=foodOfLine(x);return`<div class="ingr"${f?` data-f="${esc(JSON.stringify(f))}"`:''}><input type="text" data-in value="${esc(ingOf(x)?.n||x.k||'')}" placeholder="Ingrédient (ex. poulet, lentilles…)" aria-label="Ingrédient" autocomplete="off"><input type="number" data-iq inputmode="decimal" min="0" value="${esc(x.q||'')}" placeholder="g" aria-label="Quantité en grammes"><button type="button" data-irm aria-label="Retirer">✕</button><small class="ii">${f?esc(per100(f)):''}</small><div class="sugg" hidden></div></div>`};
 const rowFood=row=>{try{return row.dataset.f?JSON.parse(row.dataset.f):null}catch{return null}};
-function rTot(){let e=0,pr=0,n=0,u=0;for(const row of $('rIng').querySelectorAll('.ingr')){const q=num(row.querySelector('[data-iq]').value),f=rowFood(row);
-  if(!q||!row.querySelector('[data-in]').value.trim())continue;if(f){e+=kc({...f,q});pr+=pc({...f,q});n++}else u++}
+function rTot(){let e=0,pr=0,gl=0,li=0,n=0,u=0;for(const row of $('rIng').querySelectorAll('.ingr')){const q=num(row.querySelector('[data-iq]').value),f=rowFood(row);
+  if(!q||!row.querySelector('[data-in]').value.trim())continue;if(f){e+=kc({...f,q});pr+=pc({...f,q});gl+=gc({...f,q});li+=lc({...f,q});n++}else u++}
  const bar=(l,v,max,unit,c)=>`<div class="gg" style="--gc:${c}"><div class="gg-h"><span>${l}</span><b>${esc(Math.round(v).toLocaleString('fr-FR'))} <small>${unit}</small></b></div><div class="gg-t"><i style="width:${Math.min(100,v/max*100)}%"></i></div></div>`;
- $('rTot').innerHTML=n?`<span class="rt-h">${rOwn?'Total du repas':'Total d\'une portion'}${u?` (sans ${u} ingrédient${u>1?'s':''} inconnu${u>1?'s':''})`:''}</span><div class="ggs">${bar('Calories',Math.round(e/10)*10,1200,'kcal','var(--orange)')}${bar('Protéines',pr,80,'g','var(--blue)')}</div>`:''}
+ $('rTot').innerHTML=n?`<span class="rt-h">${rOwn?'Total du repas':'Total d\'une portion'}${u?` (sans ${u} ingrédient${u>1?'s':''} inconnu${u>1?'s':''})`:''}</span><div class="ggs">${bar('Calories',Math.round(e/10)*10,1200,'kcal','var(--orange)')}${bar('Protéines',pr,80,'g','var(--blue)')}</div><div class="mac"><span>Glucides <b>${Math.round(gl)} g</b></span><span>Lipides <b>${Math.round(li)} g</b></span></div>`:''}
 let rOwn=null;
 function openR(r,ownKey){redit=r?.id||null;rOwn=ownKey||null;const sl=ownKey&&SLOTS.find(x=>x.k===ownKey.split('-')[1]);
  $('rTitle').textContent=ownKey?'Mon repas':r?'Ma recette':'Nouvelle recette';$('rName').value=r?.name||(ownKey?'Mon '+sl.n.toLowerCase():'');$('rMeal').value=r?.meal||sl?.m||'repas';

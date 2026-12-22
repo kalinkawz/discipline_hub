@@ -22,6 +22,7 @@
 <body>
 <header class="nb" id="nb"><div class="wrap">
  <div class="ttl"><small id="hDate"></small><h1 id="lt">Aujourd'hui</h1></div>
+ <button type="button" class="mod" id="pgMod" hidden>Modifier</button>
  <button type="button" class="me" id="meBtn" data-tab="profil" aria-label="Mon profil"><span id="meIni" aria-hidden="true"></span></button>
 </div></header>
 <nav><div class="wrap" role="tablist">
@@ -46,10 +47,9 @@
   </div>
  </section>
  <section id="v-programme" hidden>
-  <div id="pgHead"></div>
-  <div id="pgToday"></div>
-  <div id="pgBody"></div>
-  <details class="more pg-more" id="pgTipsD"><summary>Pour que ça marche</summary><div class="pcard pg-tips" id="pgTips"></div></details>
+  <div class="mur" id="pgHead"></div>
+  <div class="sol"><div id="pgToday"></div><div id="pgBody"></div>
+  <details class="mex mtp" id="pgTipsD"><summary>Pour que ça marche</summary><div class="pg-tips" id="pgTips"></div></details></div>
  </section>
  <section id="v-journal" hidden>
   <div class="fchips" id="fChips" role="group" aria-label="Filtrer par type"></div><select id="fType" aria-label="Filtrer par type" hidden></select>

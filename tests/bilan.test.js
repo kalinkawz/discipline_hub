@@ -56,3 +56,14 @@ test('batons : un trait par séance, le prochain en pointillés', () => {
   assert.equal(c(B.batons(47, true), 'class="b'), 30);
   assert.equal(B.batons(19, true), B.batons(19, true));
 });
+
+test('semaines : pleines, entamée, à venir', () => {
+  const c = (h, x) => h.split(x).length - 1;
+  const h = B.semaines([1, 1, 0.5], 8);
+  assert.equal(c(h, 'class="b"'), 3);
+  assert.equal(c(h, 'class="nx"'), 6);
+  assert.match(h, /2 semaines complètes sur 8/);
+  assert.equal(c(B.semaines([], 0), 'class="nx"'), 4);
+  assert.equal(c(B.semaines(Array(5).fill(1), 0), 'class="b"'), 5);
+  assert.equal(c(B.semaines(Array(30).fill(1), 0), 'class="b"'), 10);
+});

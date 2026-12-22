@@ -62,7 +62,22 @@
     return `<svg class="tally" viewBox="0 0 ${g * 86} 68" style="--g:${g}" aria-hidden="true">${h}</svg>`;
   }
 
-  const api = { gains, quand, phrase, batons };
+  // Un bâton par semaine de programme : plein si tout est fait, partiel sinon, pointillés pour la suite.
+  // parts : part faite de chaque semaine commencée (0 à 1). total : 0 pour un programme sans fin (blocs de 4).
+  function semaines(parts, total) {
+    const tot = total || Math.max(4, Math.ceil(parts.length / 4) * 4), from = Math.max(0, tot - 12);
+    const n = tot - from, W = 340, gap = n > 1 ? Math.min(46, (W - 12) / (n - 1)) : 0;
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      const x = (6 + i * gap).toFixed(1), v = Math.min(1, parts[from + i] || 0);
+      if (v < 1) h += `<path class="nx" d="M${x} 5V${(v ? 61 - 56 * v - 10 : 61).toFixed(1)}"/>`;
+      if (v > 0) h += `<path class="b" d="M${x} ${(61 - 56 * v).toFixed(1)}V61" stroke-width="9"/>`;
+    }
+    const full = parts.filter(v => v >= 1).length;
+    return `<svg class="tally wk" viewBox="0 0 ${W} 66" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</svg>`;
+  }
+
+  const api = { gains, quand, phrase, batons, semaines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetBilan = api;
 })();

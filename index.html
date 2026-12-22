@@ -33,7 +33,6 @@
 </div></nav>
 <main class="wrap">
   <p class="warn" id="localWarn" hidden>Mode local : tes données sont gardées sur cet appareil seulement (pas de synchronisation).</p>
- <div class="seg suivi-seg" id="suiviSeg" role="group" aria-label="Suivi" hidden><button type="button" data-tab="progres">Progrès</button><button type="button" data-tab="journal">Journal</button></div>
  <section id="v-semaine">
   <div class="mur" id="hWall"></div>
   <div class="sol">
@@ -51,31 +50,25 @@
   <div class="sol"><div id="pgToday"></div><div id="pgBody"></div>
   <details class="mex mtp" id="pgTipsD"><summary>Pour que ça marche</summary><div class="pg-tips" id="pgTips"></div></details></div>
  </section>
- <section id="v-journal" hidden>
-  <div class="fchips" id="fChips" role="group" aria-label="Filtrer par type"></div><select id="fType" aria-label="Filtrer par type" hidden></select>
-  <div id="log"></div>
- </section>
  <section id="v-progres" hidden>
-  <div id="sumP"></div>
-  <div class="pcard"><div class="hd"><h3>Régularité</h3></div>
-   <div class="kpis" hidden>
-    <div class="kpi"><div class="big" id="kStreak">0</div><div class="lbl">semaines d'affilée</div></div>
-    <div class="kpi"><div class="big" id="kBest">0</div><div class="lbl">meilleure série</div></div>
-    <div class="kpi"><div class="big" id="kMonth">0</div><div class="lbl">séances sur 30 jours</div></div>
-   </div>
-   
-   <div class="sub">12 dernières semaines</div>
+  <div class="mur" id="svHead"></div>
+  <div class="sol"><div id="svBody"></div>
+  <div data-svp="seances" hidden><div class="fchips" id="fChips" role="group" aria-label="Filtrer par type"></div><select id="fType" aria-label="Filtrer par type" hidden></select>
+   <div id="log"></div></div>
+  <div data-svp="chaud" hidden>
+   <div class="kpis" hidden><b id="kStreak"></b><b id="kBest"></b><b id="kMonth"></b></div>
+   <h2 class="svh">Séances par semaine</h2>
    <div class="weeks" id="weeks"></div><div class="wl" id="weeksL"></div>
-   <div class="sub">Répartition sur 4 semaines</div>
-   <div id="mix"></div>
-  </div>
-  <div class="bar"><div class="seg" id="perSeg"><button data-p="91">3 mois</button><button data-p="182">6 mois</button><button data-p="365">1 an</button><button data-p="0">Tout</button></div></div>
-  <div class="pcard" id="cPoids"><div class="hd"><h3>Poids</h3><button type="button" data-addm="poids">+ Pesée</button></div><div id="pPoids"></div></div>
+   <h2 class="svh">Répartition sur 4 semaines</h2>
+   <div id="mix"></div></div>
+  <div data-svp="poids" id="cPoids" hidden><button type="button" class="mb1" data-addm="poids">Ajouter une pesée</button>
+   <div class="seg" id="perSeg" role="group" aria-label="Période"><button data-p="91">3 mois</button><button data-p="182">6 mois</button><button data-p="365">1 an</button><button data-p="0">Tout</button></div>
+   <div id="pPoids"></div></div>
   <div hidden><!-- en réserve : tests, charges max, perfs (masqués pour l'instant, choix de Nico 21/12) -->
   <div class="pcard" id="cTest"><div class="hd"><h3>Chrono test</h3><select id="selTest" aria-label="Choisir le test"></select><button type="button" data-addm="test">+ Test</button></div><div id="pTest"></div></div>
   <div class="pcard" id="cMax"><div class="hd"><h3>Charges max</h3><select id="selEx" aria-label="Choisir l'exercice"></select><button type="button" data-addm="max">+ Record</button></div><div id="pMax"></div></div>
   <div class="pcard" id="cPerf"><div class="hd"><h3>Mes tests</h3><select id="selPerf" aria-label="Choisir le test"></select><button type="button" data-addm="perf">+ Test</button></div><div id="pPerf"></div></div>
-  <div id="pReg"></div></div>
+  <div id="pReg"></div></div></div>
  </section>
  <section id="v-nutrition" hidden>
   <div class="seg nseg" id="nSeg" role="group" aria-label="Nutrition"><button type="button" data-nseg="jour">Aujourd'hui</button><button type="button" data-nseg="semaine">Semaine</button><button type="button" data-nseg="courses" id="nSegC">Courses</button></div>

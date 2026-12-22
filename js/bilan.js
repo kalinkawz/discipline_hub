@@ -6,29 +6,75 @@
   const days = (a, b) => Math.round((toDate(b) - toDate(a)) / DAY);
   const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 
-  // « Plus fort » : meilleure charge des 4 dernières semaines, comparée à celle d'il y a 8 semaines
-  // (à défaut, la plus ancienne qui date d'au moins 3 semaines). Le plus gros progrès en premier.
-  function gains(sessions, today) {
+  const secs = t => { const p = String(t || '').trim().split(':').map(Number); return !t || p.some(isNaN) ? 0 : p.reduce((a, b) => a * 60 + b, 0); };
+  const better = (p, a, b) => (p.low ? a < b : a > b);
+
+  // Toutes les performances comparables, une par exercice (charge, sinon répétitions ou secondes)
+  // et une par distance de course (temps). low : plus petit = mieux. pts : la meilleure valeur de chaque jour.
+  function perfs(sessions, today) {
     const by = {};
+    const add = (key, n, unit, pt) => { const p = (by[key] ??= { key, n, all: [] }); p.n = n; p.all.push({ ...pt, unit }); };
     for (const s of sessions) {
       if (s.status !== 'done' || !s.date || s.date > today) continue;
       for (const e of s.ex || []) {
-        const n = String(e.n || '').trim().replace(/\s+/g, ' '), kg = num(e.kg);
-        if (n && kg > 0) (by[n.toLowerCase()] ??= []).push({ n, d: s.date, kg, r: parseInt(e.r) || 0 });
+        const n = String(e.n || '').trim().replace(/\s+/g, ' '), kg = num(e.kg), txt = String(e.r || '');
+        if (!n || /min|round/i.test(txt)) continue;
+        const reps = Math.max(0, ...String(e.done || '').split(',').map(num), num(txt));
+        const pt = { d: s.date, r: parseInt(txt) || 0, s: parseInt(e.s) || 0 };
+        if (kg > 0) add(n.toLowerCase(), n, 'kg', { ...pt, v: kg });
+        else if (reps > 0) add(n.toLowerCase(), n, /\bs/i.test(txt) ? 's' : 'reps', { ...pt, v: reps });
       }
+      const km = Math.round(num(s.dist)), t = secs(s.time);
+      if (s.type === 'course' && km > 0 && t > 0) add('course-' + km, `Course, ${km} km`, 'temps', { d: s.date, v: t });
     }
-    const out = [];
-    for (const l of Object.values(by)) {
-      const best = a => a.reduce((x, y) => (!x || y.kg > x.kg ? y : x), null);
-      const before = l.filter(x => days(x.d, today) >= 21).sort((a, b) => a.d.localeCompare(b.d));
-      if (!before.length) continue;
-      const ref = (before.filter(x => days(x.d, today) >= 56).pop() || before[0]).d;
-      const old = best(before.filter(x => x.d === ref));
-      // une charge soulevée bien moins de fois ne prouve pas un progrès
-      const now = best(l.filter(x => x.d > ref && days(x.d, today) <= 28 && (!old.r || !x.r || x.r >= old.r - 2)));
-      if (now && now.kg > old.kg) out.push({ n: now.n, old: old.kg, now: now.kg, oldDate: old.d, nowDate: now.d });
-    }
-    return out.sort((a, b) => b.now / b.old - a.now / a.old);
+    return Object.values(by).map(({ key, n, all }) => {
+      const last = all.reduce((x, y) => (y.d >= x.d ? y : x)), unit = all.some(x => x.unit === 'kg') ? 'kg' : last.unit;
+      const p = { key, n, unit, low: unit === 'temps' }, day = {};
+      p.all = all.filter(x => x.unit === unit).sort((a, b) => a.d.localeCompare(b.d));
+      for (const x of p.all) if (!day[x.d] || better(p, x.v, day[x.d].v)) day[x.d] = x;
+      p.pts = Object.values(day);
+      return p;
+    });
+  }
+
+  // Meilleure valeur des 4 dernières semaines, comparée à celle d'il y a `back` jours
+  // (à défaut la plus ancienne d'au moins `min` jours). null si on ne peut pas comparer.
+  function compare(p, today, back = 56, min = 21, max = Infinity) {
+    const age = x => days(x.d, today), before = p.all.filter(x => age(x) >= min && age(x) <= max);
+    if (!before.length) return null;
+    const best = a => a.reduce((x, y) => (!x || better(p, y.v, x.v) ? y : x), null);
+    const ref = (before.filter(x => age(x) >= back).pop() || before[0]).d, old = best(before.filter(x => x.d === ref));
+    // une charge soulevée bien moins de fois ne prouve pas un progrès
+    const now = best(p.all.filter(x => x.d > ref && age(x) <= 28 && (p.unit !== 'kg' || !old.r || !x.r || x.r >= old.r - 2)));
+    return now && { old: old.v, now: now.v, oldDate: old.d, nowDate: now.d, up: better(p, now.v, old.v), same: now.v === old.v };
+  }
+
+  // « Plus fort » : les charges en progrès, le plus gros progrès en premier
+  function gains(sessions, today) {
+    return perfs(sessions, today).filter(p => p.unit === 'kg').map(p => ({ n: p.n, ...compare(p, today) }))
+      .filter(g => g.up).sort((a, b) => b.now / b.old - a.now / a.old);
+  }
+
+  // Face-à-face : toi maintenant contre toi il y a `back` jours
+  function duel(sessions, today, back) {
+    const rows = perfs(sessions, today).map(p => { const c = compare(p, today, back, back, back + 60); return c && { n: p.n, unit: p.unit, ...c }; }).filter(Boolean);
+    const count = (a, b) => sessions.filter(s => s.status === 'done' && s.date && days(s.date, today) >= a && days(s.date, today) < b).length;
+    const old = count(back, back + 30), now = count(0, 30);
+    if (old) rows.push({ n: 'Séances en 30 jours', unit: '', old, now, up: now > old, same: now === old });
+    return { rows, win: rows.filter(x => x.up).length, lose: rows.filter(x => !x.up && !x.same).length };
+  }
+
+  // Courbe du mur : un trait épais, le dernier point en jaune
+  function courbe(vals) {
+    if (vals.length < 2) return '';
+    // 8 points au plus : on montre la tendance, pas chaque séance
+    if (vals.length > 8) vals = Array.from({ length: 8 }, (_, i) => vals[Math.round(i * (vals.length - 1) / 7)]);
+    const lo = Math.min(...vals), hi = Math.max(...vals), X = i => 6 + i / (vals.length - 1) * 316, Y = v => (hi === lo ? 45 : 78 - (v - lo) / (hi - lo) * 64);
+    const P = vals.map((v, i) => [X(i), Y(v)]);
+    let d = `M${P[0].map(v => v.toFixed(1)).join(' ')}`;
+    for (let i = 1; i < P.length; i++) { const m = ((P[i - 1][0] + P[i][0]) / 2).toFixed(1); d += `C${m} ${P[i - 1][1].toFixed(1)} ${m} ${P[i][1].toFixed(1)} ${P[i].map(v => v.toFixed(1)).join(' ')}`; }
+    const [x, y] = P[P.length - 1];
+    return `<svg class="courbe" viewBox="0 0 340 92" aria-hidden="true"><path d="${d}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"/></svg>`;
   }
 
   // « en octobre », ou « il y a 3 semaines » si c'est le mois en cours
@@ -77,7 +123,7 @@
     return `<svg class="tally wk" viewBox="0 0 ${W} 66" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</svg>`;
   }
 
-  const api = { gains, quand, phrase, batons, semaines };
+  const api = { perfs, compare, duel, courbe, gains, quand, phrase, batons, semaines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetBilan = api;
 })();

@@ -61,8 +61,8 @@ Le mur d'une vieille salle de boxe, peint en deux tons.
 - Jamais de score en pourcentage ni de rouge pour une journée pas finie.
 - Pas assez de données : le dire simplement (« Encore une séance et je te dis si tu progresses »).
 
-**« Plus fort »** : meilleure charge (ou temps, distance) d'un exercice, comparée à celle d'il y a 8 semaines.
-**« Chaud »** : 3 semaines tenues de suite ou plus, et au moins un exercice en progrès sur 4 semaines. Sinon « Tu es lancé » (1 ou 2 semaines tenues), sinon « On s'y remet ? ».
+**« Plus fort »** : meilleure charge d'un exercice (sinon répétitions ou secondes, et temps pour une même distance de course) sur 4 semaines, comparée à celle d'il y a 8 semaines, ou à la plus ancienne d'au moins 3 semaines.
+**« Chaud »** : 3 semaines tenues de suite ou plus, et au moins un exercice en progrès sur 4 semaines. Sinon « Tu es lancé » (au moins 1 semaine tenue), « C'est parti » (une séance dans les 7 jours), sinon « On s'y remet ? ».
 La part de séries réussies ne s'affiche que pour les séances où l'objectif a été gardé (les anciennes ne l'ont pas).
 
 # 2. L'utile

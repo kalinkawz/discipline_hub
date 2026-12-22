@@ -1528,7 +1528,7 @@ let suiviSub='progres',nSeg='jour';
 function setNSeg(v){nSeg=v;for(const b of $('nSeg').children)b.setAttribute('aria-pressed',b.dataset.nseg===v);for(const d of document.querySelectorAll('[data-npane]'))d.hidden=d.dataset.npane!==v}
 setNSeg('jour');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nseg]');if(b){setNSeg(b.dataset.nseg);scrollTo(0,0)}});
-function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';if(t==='suivi')t=suiviSub;if(t==='progres'||t==='journal')suiviSub=t;tab=t;document.documentElement.dataset.tab=t;
+function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';if(t==='suivi')t=suiviSub;if(t==='progres'||t==='journal')suiviSub=t;tab=t;document.documentElement.dataset.vue=t;
  const nt=t==='progres'||t==='journal'?'suivi':t;
  for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===nt);for(const s of TABS)$('v-'+s).hidden=s!==t;
  $('suiviSeg').hidden=nt!=='suivi';for(const b of $('suiviSeg').children)b.setAttribute('aria-pressed',b.dataset.tab===t);

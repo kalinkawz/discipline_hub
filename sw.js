@@ -2,11 +2,12 @@
 // Stratégie « réseau d'abord » : avec du réseau, on a toujours la dernière version ;
 // sans réseau (ou s'il met plus de 3 s à répondre), on sert la copie en cache.
 // Changer VERSION renouvelle le cache.
-const VERSION='carnet-2026-12-22-categories';
+const VERSION='hub-2026-12-22-mur-1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'css/cloud.css', 'fonts/nunito-latin.woff2',
-  'js/app.js', 'js/cloud.js', 'js/firebase-config.js', 'js/programmes.js', 'js/programmes-data.js',
+  'css/app.css', 'css/cloud.css', 'css/mur.css',
+  'fonts/nunito-latin.woff2', 'fonts/instrument-sans-latin.woff2', 'fonts/big-shoulders-latin.woff2',
+  'js/app.js', 'js/bilan.js', 'js/cloud.js', 'js/firebase-config.js', 'js/programmes.js', 'js/programmes-data.js',
   'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js',
   'data/ciqual.json',
   'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',

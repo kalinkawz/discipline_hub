@@ -128,10 +128,11 @@ function chip(s){
  const plan=s.status!=='done';
  return `<button type="button" class="chip${plan?' plan':''}" style="--c:${t.c}" data-open="${esc(s.id)}">${tic(t,'sm')}${esc(t.n)}${s.dur?` · ${esc(s.dur)} min`:''}${plan?'<span class="ck">Faite ?</span>':''}</button>`;
 }
+let weekT='';
 function render(){
  const {n,best,wc}=streaks();
  const curK=ymd(monday(new Date())),cw=wc[curK]||0;
- $('hWeekT').textContent=`Ma semaine · ${cw} sur ${goal}`;
+ weekT=`Ma semaine : ${cw} sur ${goal}`;
  $('hMsg').innerHTML=cw>=goal?`<b>${cw>goal?'Objectif dépassé, bravo.':'Objectif de la semaine atteint.'}</b> ${n?`Série : ${n} semaine${n>1?'s':''} d'affilée.`:''}`
   :`<b>Encore ${goal-cw} séance${goal-cw>1?'s':''}</b> pour tenir ${n?`ta ${n+1}e semaine d'affilée`:'la semaine'}.`;
  renderWeek();renderLog();renderStats(n,best,wc);renderEvents();renderProgress();renderFood();renderProg();renderToday();renderMe();
@@ -150,13 +151,46 @@ function sessCard(s){
 // en haut de l'accueil : la séance du jour (prévue à la main, sinon celle du programme)
 function renderToday(){
  const t=today(),el=$('todayProg'),pl=sessions().filter(x=>x.date===t&&x.status!=='done'&&!x.prog).sort((a,b)=>(a.ts||0)-(b.ts||0))[0];
- if(pl){const ty=T[pl.type]||TYPES[0],nx=(pl.ex||[]).filter(e=>e.n).length;
-  el.innerHTML=`<div class="hero" style="--c:${ty.c}"><span class="pill">Séance du jour</span><h2>${esc(ty.n)}</h2><p>${esc([pl.dur?pl.dur+' min':'',nx?nx+' exercice'+(nx>1?'s':''):'',pl.theme||''].filter(Boolean).join(' · '))||'Prévue aujourd\'hui'}</p><button type="button" class="btn" data-guide="${esc(pl.id)}">Commencer</button><button type="button" class="lk hero-lk" data-open="${esc(pl.id)}">Je l\'ai déjà faite</button></div>`;return}
- if(el.innerHTML)return;
  const dn=done().filter(x=>x.date===t);
- el.innerHTML=dn.length?`<div class="hero hero-s" style="--c:${(T[dn[0].type]||TYPES[0]).c}"><span class="pill">Séance du jour</span><h2>Faite, bien joué ✓</h2><p>${esc(dn.map(x=>(T[x.type]||TYPES[0]).n).join(' · '))}</p><button type="button" class="lk hero-lk" data-add="${t}">Noter une autre séance</button></div>`
-  :`<div class="hero hero-s"><span class="pill">Séance du jour</span><h2>Rien de prévu</h2><p>Jour de repos, ou prévois une séance.</p><button type="button" class="btn btn2" data-add="${t}">Prévoir une séance</button></div>`;
+ if(pl){const ty=T[pl.type]||TYPES[0],ex=(pl.ex||[]).filter(e=>e.n).map(e=>[e.n,e.s&&e.r?`${e.s} × ${e.r}`:'',num(e.kg)]);
+  el.innerHTML=heroHTML({t:ty.n,p:[pl.theme,pl.dur?pl.dur+' min':''],ex,btn:`data-guide="${esc(pl.id)}"`,l:'Commencer',lk:`data-open="${esc(pl.id)}"`})}
+ else if(!el.innerHTML){
+  el.innerHTML=dn.length?`<div class="mh"><h2>${esc([...new Set(dn.map(x=>(T[x.type]||TYPES[0]).n))].join(', '))}</h2><p>Séance du jour enregistrée.</p><div class="mh-l"><button type="button" class="mlk" data-open="${esc(dn[0].id)}">Voir ma séance</button><button type="button" class="mlk" data-add="${t}">Noter une autre séance</button></div></div>`
+  :currentProgram()?`<div class="mh"><h2>Rien de prévu</h2><p>Récupère bien, ou bouge si tu en as envie.</p><button type="button" class="mb2" data-add="${t}">Prévoir une séance</button></div>`
+  :`<div class="mh"><h2>Choisis ton programme</h2><p>Musculation, course ou sport de combat. Il remplit ta semaine tout seul.</p><button type="button" class="mb1" data-tab="programme">Choisir un programme</button><div class="mh-l"><button type="button" class="mlk" data-add="${t}">Prévoir une séance</button></div></div>`;
+ }
+ renderWall(dn.length>0,!!el.querySelector('.mb1:not([data-tab])'));
 }
+// séance à faire : titre, durée, exercices dépliables. ex : [nom, dose, charge]
+let hexOpen=false;document.addEventListener('toggle',e=>{if(e.target?.id==='hEx')hexOpen=e.target.open},true);
+function heroHTML(o){const ex=o.ex||[],k=ex.find(e=>e[2]>0);
+ const p=[...o.p,ex.length?`${ex.length} exercice${ex.length>1?'s':''}`:''].filter(Boolean).join(', ');
+ return `<div class="mh"><h2>${esc(o.t)}</h2><p>${esc((o.pre?o.pre+' ':'')+(p?p.replace(/^./,c=>c.toUpperCase())+'.':''))}${k?` Objectif : ${esc(k[0].toLowerCase())} à ${esc(fmtKg(k[2]))}.`:''}</p>
+  <button type="button" class="mb1" ${o.btn}>${esc(o.l)}</button>
+  <div class="mh-x">${ex.length?`<details class="mex" id="hEx"${hexOpen?' open':''}><summary>${ex.length>1?`Voir les ${ex.length} exercices`:'Voir l\'exercice'}</summary><ul>${ex.map(e=>`<li><span>${esc(e[0])}</span><b>${esc(e[1])}${e[2]>0?' à '+esc(fmtKg(e[2])):''}</b></li>`).join('')}</ul></details>`:''}
+  ${o.lk?`<div class="mh-l"><button type="button" class="mlk" ${o.lk}>Je l'ai déjà faite</button></div>`:''}</div></div>`}
+// le mur : un bâton par séance des 30 derniers jours, et ce que ça rapporte
+let wallN=null,wallT=0;
+function renderWall(doneToday,todo){
+ const t=today(),from=ymd(addD(new Date(),-29)),dn=done().filter(s=>s.date<=t),n=dn.filter(s=>s.date>=from).length;
+ const g=BL.gains(dn,t)[0],{n:sk}=streaks(),lt=dn.map(s=>s.date).sort().pop();
+ const sub=!dn.length?'Une séance faite, un bâton sur le mur.':!n?`Ta dernière séance date du ${parse(lt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}. Une seule suffit pour repartir.`
+  :(doneToday?'':'En 30 jours. ')+(g?`Et ça paie. ${g.n} : ${fmtKg(g.now)}, contre ${fmtNum(g.old)} ${BL.quand(g.oldDate,t)}.`:sk>1?`Et ${sk} semaines tenues de suite.`:'Chaque séance compte, garde le rythme.');
+ // le nouveau bâton se trace quand une séance vient d'être enregistrée
+ if(wallN!=null&&n===wallN+1&&doneToday)wallT=Date.now();
+ const draw=Date.now()-wallT<1200;wallN=n;
+ $('hWall').innerHTML=`${BL.batons(n,todo||!dn.length)}<p class="mur-h">${esc(BL.phrase({n,total:dn.length,doneToday,todo}))}</p><p class="mur-p">${esc(sub)}</p>`;
+ if(draw)$('hWall').querySelector('.last')?.classList.add('draw');
+}
+// séances du programme pas encore faites, par jour, pour la semaine affichée (rien pour les jours passés)
+function progDays(mon){
+ const cur=currentProgram(),o={},t=today();if(!cur||!PE||!PD)return o;
+ const k=ymd(mon),to=ymd(addD(mon,6));if(to<t||to<cur.start)return o;
+ const wk=Math.floor((parse(k)-monday(parse(cur.start)))/(7*864e5)+.01)+1;if(wk<1||cur.weeks&&wk>cur.weeks)return o;
+ const w=pgWeek&&ymd(pgWeek.mon)===k?pgWeek:PE.buildWeek({...cur,phase:null},PD,k<cur.start?cur.start:k);
+ const pl=sessions().filter(x=>x.status!=='done'&&x.prog===cur.id&&x.date>=k&&x.date<=to);
+ for(const s of w.sessions){const d=ymd(addD(mon,s.day));if(s.doneId||d<t||pl.some(x=>x.blk===s.key))continue;(o[d]??=[]).push(s)}
+ return o}
 // séance guidée d'une séance prévue : ses exercices, sinon ceux du programme, sinon ceux de la dernière fois
 function gsGuide(x){
  if(gsFree(x))return;
@@ -169,18 +203,19 @@ function gsGuide(x){
 function renderWeek(){
  const end=addD(wStart,6),t=today();
  if(selDay<ymd(wStart)||selDay>ymd(end))selDay=t>=ymd(wStart)&&t<=ymd(end)?t:ymd(wStart);
- $('wTitle').textContent='Du '+(wStart.getMonth()===end.getMonth()?`${wStart.getDate()} au ${fmtDay(end)}`:`${fmtDay(wStart)} au ${fmtDay(end)}`);
- $('todayW').hidden=t>=ymd(wStart)&&t<=ymd(end)&&selDay===t;$('wTitle').hidden=t>=ymd(wStart)&&t<=ymd(end);
- const by={},evd={};for(const s of sessions())(by[s.date]??=[]).push(s);for(const e of events())(evd[e.date]??=[]).push(e);
- $('strip').innerHTML=DN.map((dn,i)=>{const d=addD(wStart,i),k=ymd(d),l=by[k]||[];
+ const cur=t>=ymd(wStart)&&t<=ymd(end);
+ $('hWeekT').textContent=cur?weekT:(wStart.getMonth()===end.getMonth()?`${wStart.getDate()} au ${fmtDay(end)}`:`${fmtDay(wStart)} au ${fmtDay(end)}`);
+ $('todayW').hidden=cur;$('hMsg').hidden=!cur;
+ const pd=progDays(wStart),by={},evd={};for(const s of sessions())(by[s.date]??=[]).push(s);for(const e of events())(evd[e.date]??=[]).push(e);
+ $('strip').innerHTML=DN.map((dn,i)=>{const d=addD(wStart,i),k=ymd(d),l=by[k]||[],np=(pd[k]||[]).length;
   const dots=l.slice(0,3).map(s=>`<i class="${s.status==='done'?'':'p'}" style="--c:${(T[s.type]||TYPES[0]).c}"></i>`).join('')+(evd[k]?'<i class="ev"></i>':'');
   const dn1=l.find(s=>s.status==='done');
-  return `<button type="button" class="sd${k===t?' td':''}${k===selDay?' on':''}${dn1?' dn':''}"${dn1?` style="--dc:${(T[dn1.type]||TYPES[0]).c}"`:''} data-day="${k}" aria-pressed="${k===selDay}" aria-label="${esc(dayLabel(k))}, ${l.length} séance${l.length>1?'s':''}"><span class="sd-n">${dn.slice(0,1)}</span><span class="sd-d">${d.getDate()}</span><span class="sd-o">${dots}</span></button>`}).join('');
+  return `<button type="button" class="sd${k===t?' td':''}${k===selDay?' on':''}${dn1?' dn':l.length||np?' pv':''}" data-day="${k}" aria-pressed="${k===selDay}" aria-label="${esc(dayLabel(k))}, ${l.length+np} séance${l.length+np>1?'s':''}${dn1?', faite':''}"><span class="sd-n">${dn}</span><span class="sd-d">${d.getDate()}</span><span class="sd-o">${dots}</span></button>`}).join('');
  const k=selDay,l=(by[k]||[]).sort((a,b)=>(a.status==='done'?1:0)-(b.status==='done'?1:0)),ev=evd[k]||[];
  // aujourd'hui : déjà dans la carte « Séance du jour » en haut
  $('dayP').innerHTML=k===t?'':`<div class="dp-h"><h2>${esc(k===t?parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):dayLabel(k))}</h2><button type="button" class="dp-add" data-add="${k}">Ajouter</button></div>`+
   ev.map(e=>`<button type="button" class="chip ev" data-ev="${esc(e.id)}">★ ${esc(e.name)}</button>`).join('')+
-  (l.length?l.map(sessCard).join(''):k===t&&!ev.length?'':`<div class="dp-e"><b>${k<t?'Pas de séance notée':'Repos'}</b><span>${k<t?'Tu as oublié de noter une séance ? Touche « Ajouter ».':k===t?'Rien de prévu aujourd\'hui.':'Rien de prévu ce jour-là.'}</span></div>`);
+  (l.length||pd[k]?l.map(sessCard).join('')+(k===t?'':(pd[k]||[]).map(s=>`<div class="mrw"><b>${esc(s.n)}</b><small>Dans ton programme, ${s.dur} min</small></div>`).join('')):k===t&&!ev.length?'':`<div class="dp-e"><b>${k<t?'Pas de séance notée':'Repos'}</b><span>${k<t?'Tu as oublié de noter une séance ? Touche « Ajouter ».':k===t?'Rien de prévu aujourd\'hui.':'Rien de prévu ce jour-là.'}</span></div>`);
 }
 function detail(s){
  const p=[];
@@ -193,7 +228,7 @@ function detail(s){
 }
 function renderLog(){
  const l=sessions().filter(s=>!filter||s.type===filter).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
- if(!l.length){$('log').innerHTML='<p class="empty">Aucune séance pour l\'instant. Note ta première depuis l\'accueil avec « Noter une séance ».</p>';return}
+ if(!l.length){$('log').innerHTML='<p class="empty">Aucune séance pour l\'instant. Note ta première depuis Aujourd\'hui.</p>';return}
  let m='',h='';
  for(const s of l){
   const d=parse(s.date),mk=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -444,15 +479,6 @@ function evCard(e){
 }
 function renderEvents(){
  const ev=events(),f=focusEvent();
- // tuile de l'accueil
- const he=$('hEv');
- if(f){const d=daysTo(f.date),p=usePh()?PH[phase(f)]:null;
-  he.className='tile tl-ev';he.dataset.tab='echeances';
-  he.innerHTML=`<small>${esc(f.name)}</small><b>${esc(cdTxt(d))}</b><span>${esc([p?.n?(p.n==='Fond'?'Phase de fond':p.n):'',f.cat||''].filter(Boolean).join(' · ')||ETYPE[f.etype]||'')}</span>`;
-  he.setAttribute('aria-label',`${f.name}, ${cdTxt(d)}. Voir les échéances`)}
- else{const {n,best}=streaks();he.className='tile tl-st';he.dataset.tab='progres';
-  he.innerHTML=`<small>Semaines tenues</small><b>${n}</b><span>Record : ${best}</span>`;
-  he.setAttribute('aria-label',`Série : ${n} semaines d'affilée. Voir les progrès`)}
  if(!ev.length){$('evNext').innerHTML='';$('evList').innerHTML='<p class="empty">Aucune échéance pour l\'instant. Quand un combat, une course ou un événement se profile, ajoute-le avec le bouton « Ajouter » en haut à droite : le compte à rebours et les phases (préparation, affûtage, récupération) se calculent tout seuls.</p>';return}
  $('evNext').innerHTML=f?evCard(f):'';
  const up=ev.filter(e=>e!==f&&daysTo(e.date)>=0),past=ev.filter(e=>e!==f&&daysTo(e.date)<0).reverse();
@@ -529,6 +555,7 @@ const HAB=[{k:'prot',n:'Protéines à chaque repas',s:'Protéines',d:'Viande, po
 let wGoal=2.5,nedit=null;
 const foodOf=k=>items['food-'+k];
 const foods=()=>Object.values(items).filter(x=>x.kind==='food'&&x.date);
+const fmtNum2=v=>(Math.round(v*100)/100).toLocaleString('fr-FR');
 const fmtL=v=>(Math.round(v*100)/100).toLocaleString('fr-FR')+' L';
 const hasSess=k=>sessions().some(s=>s.date===k);
 const habsFor=k=>hasSess(k)||foodOf(k)?.h?.sport?HAB:HAB.filter(h=>h.k!=='sport');
@@ -595,17 +622,17 @@ function waterHTML(w){const n=Math.max(4,Math.round(wGoal/.25)),on=Math.min(n,Ma
  return `<button type="button" class="tl-wb" data-water="0.25" aria-label="Ajouter un verre d'eau (25 cl)"><small>Eau du jour</small><b>${esc(fmtNum(w))} <span>/ ${esc(fmtL(wGoal))}</span></b><span class="glass" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</span><span class="wh">Touche : +1 verre</span></button>${w>0?'<button type="button" class="tl-wm" data-water="-0.25" aria-label="Retirer un verre">−</button>':''}`}
 // accueil : eau et repas prévus aujourd'hui
 function renderHomeFood(k,f,w){
- $('hWater').innerHTML=waterHTML(w);
- const ms=mealsFor(k),me=profiles().find(p=>p.me);
- $('hMeals').innerHTML=ms.length?`<div class="hw"><h2>Au menu aujourd'hui</h2><button type="button" class="lk" data-tab="nutrition">Courses</button></div>`+ms.map(m=>{const po=me?portions(m.r,k,m.k).find(x=>x.p.id===me.id):null,v=f?.m?.[m.k]||'';
-  return `<button type="button" class="meal" data-tab="nutrition"><span class="ml">${esc(m.n.split(' ')[0])}</span><span class="mt"><b>${esc(m.r.name)}</b><small>${po?esc(kcTxt(po)):''}${v==='ok'?' · suivi ✓':v==='ecart'?' · écart':''}</small></span></button>`}).join('')
-  :'';
+ const h=new Date().getHours(),ms=mealsFor(k),L={pdj:['Ce matin',11],midi:['Ce midi',15],col:['Collation',18],soir:['Ce soir',24]};
+ const nx=['pdj','midi','col','soir'].map(x=>ms.find(m=>m.k===x)).find(m=>m&&!f?.m?.[m.k]&&h<L[m.k][1]);
+ $('hFood').innerHTML=(nx?`<button type="button" class="mfd" data-tab="nutrition"><small>${L[nx.k][0]}</small>${esc(nx.r.name)}</button>`
+   :ms.length?'<button type="button" class="mfd" data-tab="nutrition"><small>Repas</small>C\'est tout pour aujourd\'hui</button>'
+   :'<button type="button" class="mfd" data-goplan><small>Repas</small>Prévoir mes repas</button>')
+  +`<button type="button" class="mb2" data-water="0.25" aria-label="Ajouter un verre d'eau. ${esc(fmtNum2(w))} litres bus sur ${esc(fmtNum(wGoal))}">+ 1 verre d'eau<small>${esc(fmtNum2(w))} sur ${esc(fmtL(wGoal))}</small></button>`;
 }
 // profil : initiale et nom
 function renderMe(){
  const me=profiles().find(p=>p.me),nm=(me?.name||'').trim();
  $('meIni').textContent=nm?nm[0].toUpperCase():'';$('meBtn').classList.toggle('noname',!nm);
- if(tab==='semaine')$('lt').textContent=nm?`Salut ${nm} !`:'Salut !';
  const sp=typeof currentProgram==='function'&&currentProgram()?pgSport(currentProgram().sport):null;
  $('pfWho').innerHTML=`<span class="av" aria-hidden="true">${esc(nm?nm[0].toUpperCase():'?')}</span><span><b>${esc(nm||'Mon profil')}</b><small>${esc(sp?sp.n:me?'':'Crée ton profil dans « Repas » ci-dessous')}</small></span>`;
 }
@@ -1122,7 +1149,7 @@ document.addEventListener('click',e=>{
 /* ---------- programmes ---------- */
 /* Catalogue : js/programmes-data.js ; moteur (cycles, dosage, placement) : js/programmes.js.
    Le choix de l'utilisateur est un doc kind 'program' ; un seul en cours (sans `ended`). */
-const PD=window.carnetProgData,PE=window.carnetProg;
+const PD=window.carnetProgData,PE=window.carnetProg,BL=window.carnetBilan;
 const programs=()=>Object.values(items).filter(x=>x.kind==='program');
 const currentProgram=()=>programs().filter(p=>!p.ended).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
 const pgSport=id=>PD.SPORTS.find(s=>s.id===id)||(id==='perso'?{id:'perso',n:'Mon programme',club:null,ind:['poids'],postes:[{id:'perso',n:'Perso',sessions:[]}]}:undefined);
@@ -1334,7 +1361,9 @@ function renderProg(){
   td=w.sessions.findIndex(s=>!s.club&&s.ex?.length&&s.type===pt);if(td<0)td=w.sessions.findIndex(s=>!s.club&&s.ex?.length)}
  $('pgToday').innerHTML='';
  {const x=td>=0?w.sessions[td]:null;
- $('todayProg').innerHTML=x?`<div class="hero" style="--c:${T[x.type].c}"><span class="pill">${w.pending||x.date===t?'Séance du jour':'Séance à rattraper'}</span><h2>${esc(x.n)}</h2><p>${w.pending?'Semaine 1 de ton programme (il commence lundi) · ':''}${x.dur} min${x.ex?.length&&!x.club?` · ${x.ex.length} exercice${x.ex.length>1?'s':''}`:''}</p>${x.club?`<button type="button" class="btn" data-pg="do" data-d="${td}">Je l\'ai fait</button>`:`<button type="button" class="btn" data-pg="go" data-d="${td}">Commencer</button><button type="button" class="lk hero-lk" data-pg="do" data-d="${td}">Je l\'ai déjà faite</button>`}</div>`:''}
+ $('todayProg').innerHTML=x?heroHTML({t:x.n,pre:w.pending?'Semaine 1 de ton programme, qui commence lundi.':x.date===t?'':'À rattraper.',p:[x.dur+' min'],
+  ex:x.club?[]:(x.ex||[]).map(e=>[e.exo.n,fmtDose(e),e.kg||(e.unit==='reps'?num(lastEx()[e.exo.n.toLowerCase()]?.kg):0)]),
+  btn:x.club?`data-pg="do" data-d="${td}"`:`data-pg="go" data-d="${td}"`,l:x.club?'C\'est fait':'Commencer',lk:x.club?'':`data-pg="do" data-d="${td}"`}):''}
  $('pgTips').innerHTML=`<h4>Régularité</h4><p>Mieux vaut des séances un peu plus courtes que des séances sautées. Si tu rates un jour, fais la séance le lendemain.</p>
   <h4>Progression</h4><p>Avec des charges, les répétitions restent fixes : ajoute 2,5 kg dès que toutes les séries passent (la séance guidée te le propose). Au poids du corps et en course, répétitions et durées montent sur 3 semaines. La 4e semaine est plus légère pour récupérer, puis le cycle suivant repart un cran au-dessus.</p>
   <h4>Repos</h4><p>Respecte les repos indiqués : 2 à 3 min sur les gros mouvements lourds, c'est ce qui permet de soulever lourd à chaque série.</p>
@@ -1459,7 +1488,8 @@ document.addEventListener('click',e=>{
  const am=e.target.closest('[data-addm]');if(am){openM(null,am.dataset.addm);return}
  const pr=e.target.closest('[data-p]');if(pr){period=+pr.dataset.p;renderProgress();return}
  const hb=e.target.closest('[data-hab]');if(hb){const k=today();putFood(k,{h:{[hb.dataset.hab]:!foodOf(k)?.h?.[hb.dataset.hab]}});return}
- const wa=e.target.closest('[data-water]');if(wa){const k=today();putFood(k,{water:Math.max(0,Math.round((num(foodOf(k)?.water)+ +wa.dataset.water)*100)/100)});return}
+ const wa=e.target.closest('[data-water]');if(wa){const k=today(),w0=num(foodOf(k)?.water),w1=Math.max(0,Math.round((w0+ +wa.dataset.water)*100)/100);putFood(k,{water:w1});
+  if(tab==='semaine')toast(`Verre ajouté : ${fmtNum2(w1)} sur ${fmtL(wGoal)}`,()=>putFood(k,{water:w0}));return}
  const nd=e.target.closest('[data-nd]');if(nd){openN(nd.dataset.nd);return}
  const wg=e.target.closest('[data-wg]');if(wg){wGoal=+wg.dataset.wg;put({...(items.settings||{}),id:'settings',kind:'settings',goal,water:wGoal});return}
  const tb=e.target.closest('[data-tab]');if(tb){showTab(tb.dataset.tab);return}
@@ -1498,13 +1528,12 @@ let suiviSub='progres',nSeg='jour';
 function setNSeg(v){nSeg=v;for(const b of $('nSeg').children)b.setAttribute('aria-pressed',b.dataset.nseg===v);for(const d of document.querySelectorAll('[data-npane]'))d.hidden=d.dataset.npane!==v}
 setNSeg('jour');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nseg]');if(b){setNSeg(b.dataset.nseg);scrollTo(0,0)}});
-function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';if(t==='suivi')t=suiviSub;if(t==='progres'||t==='journal')suiviSub=t;tab=t;
+function showTab(t){if(t==='echeances'){showTab('profil');setTimeout(()=>$('evBlock').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}),60);return}if(t==='regularite')t='progres';if(t==='suivi')t=suiviSub;if(t==='progres'||t==='journal')suiviSub=t;tab=t;document.documentElement.dataset.tab=t;
  const nt=t==='progres'||t==='journal'?'suivi':t;
  for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===nt);for(const s of TABS)$('v-'+s).hidden=s!==t;
  $('suiviSeg').hidden=nt!=='suivi';for(const b of $('suiviSeg').children)b.setAttribute('aria-pressed',b.dataset.tab===t);
  $('meBtn').setAttribute('aria-pressed',t==='profil');
  $('lt').textContent=TT[t];$('hDate').textContent=t==='semaine'?new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):'';
- if(t==='semaine')renderMe();
  scrollTo(0,0);
  if(t==='progres')renderProgress();
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
@@ -1631,7 +1660,7 @@ $('dExport').onclick=exportData;
 function setTheme(t){try{t?localStorage.setItem('carnet-theme',t):localStorage.removeItem('carnet-theme')}catch(e){}
  if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
  const bg=getComputedStyle(document.body).backgroundColor;
- for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=t?bg:m.media.includes('dark')?'#000000':'#f2f2f7';
+ for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=t?bg:m.media.includes('dark')?'#101a17':'#e6ebe7';
  for(const b of document.querySelectorAll('#thSeg button'))b.setAttribute('aria-pressed',b.dataset.th===(t||''))}
 setTheme((()=>{try{const t=localStorage.getItem('carnet-theme');return t==='light'||t==='dark'?t:''}catch(e){return''}})());
 $('thSeg').onclick=e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)};

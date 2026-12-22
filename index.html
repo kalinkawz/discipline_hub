@@ -1,22 +1,23 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-tab="semaine">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e6ebe7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101a17" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Carnet">
-<meta name="description" content="Carnet d'entraînement : séances, programme, progrès, échéances et nutrition.">
-<title>Carnet d'entraînement</title>
+<meta name="apple-mobile-web-app-title" content="Discipline Hub">
+<meta name="description" content="Discipline Hub : séances, programme, progrès, échéances et nutrition.">
+<title>Discipline Hub</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>try{var t=localStorage.getItem('carnet-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/cloud.css">
+<link rel="stylesheet" href="css/mur.css">
 </head>
 <body>
 <header class="nb" id="nb"><div class="wrap">
@@ -33,15 +34,16 @@
   <p class="warn" id="localWarn" hidden>Mode local : tes données sont gardées sur cet appareil seulement (pas de synchronisation).</p>
  <div class="seg suivi-seg" id="suiviSeg" role="group" aria-label="Suivi" hidden><button type="button" data-tab="progres">Progrès</button><button type="button" data-tab="journal">Journal</button></div>
  <section id="v-semaine">
-  <div id="todayProg"></div>
-  <div class="hw"><h2 id="hWeekT">Ma semaine</h2><div class="wnav"><button type="button" id="prevW" aria-label="Semaine précédente">‹</button><button type="button" id="todayW">Cette semaine</button><button type="button" id="nextW" aria-label="Semaine suivante">›</button></div></div>
-  <p class="wsub" id="wTitle"></p>
-  <div class="strip" id="strip" role="group" aria-label="Jours de la semaine"></div>
-  <p class="wmsg" id="hMsg"></p>
-  <div class="dayp" id="dayP"></div>
-  <div class="tiles"><button type="button" class="tile" id="hEv"></button><div class="tile tl-wa" id="hWater"></div></div>
-  <div id="hMeals"></div>
-  <div class="itip" id="instTip" hidden><p><b>Sur iPhone :</b> ouvre cette page dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ». Le carnet s'ouvrira comme une appli. <b>Sur ordinateur :</b> ajoute-la à tes favoris.</p><button type="button" id="instOk">OK</button></div>
+  <div class="mur" id="hWall"></div>
+  <div class="sol">
+   <div id="todayProg"></div>
+   <div class="hw"><h2 id="hWeekT">Ma semaine</h2><div class="wnav"><button type="button" id="prevW" aria-label="Semaine précédente">‹</button><button type="button" id="todayW">Aujourd'hui</button><button type="button" id="nextW" aria-label="Semaine suivante">›</button></div></div>
+   <div class="strip" id="strip" role="group" aria-label="Jours de la semaine"></div>
+   <p class="wmsg" id="hMsg"></p>
+   <div class="dayp" id="dayP"></div>
+   <div class="mfo" id="hFood"></div>
+   <div class="itip" id="instTip" hidden><p><b>Sur iPhone :</b> ouvre cette page dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ». Discipline Hub s'ouvrira comme une appli. <b>Sur ordinateur :</b> ajoute-la à tes favoris.</p><button type="button" id="instOk">J'ai compris</button></div>
+  </div>
  </section>
  <section id="v-programme" hidden>
   <div id="pgHead"></div>
@@ -309,7 +311,7 @@
 <div class="auth" id="auth" hidden>
  <form class="auth-box" id="authForm" novalidate>
   <div class="auth-logo" aria-hidden="true"><img src="icons/icon.svg" alt="" width="72" height="72"></div>
-  <h1>Carnet d'entraînement</h1>
+  <h1>Discipline Hub</h1>
   <p class="note auth-sub" id="authSub">Connecte-toi pour retrouver tes séances sur l'iPhone et l'ordinateur.</p>
   <label>Email<input type="email" id="aEmail" autocomplete="username" inputmode="email" autocapitalize="off" required></label>
   <label>Mot de passe<input type="password" id="aPass" autocomplete="current-password" minlength="6" required></label>
@@ -324,6 +326,7 @@
 <script type="module" src="js/cloud.js"></script>
 <script defer src="js/programmes-data.js"></script>
 <script defer src="js/programmes.js"></script>
+<script defer src="js/bilan.js"></script>
 <script defer src="js/app.js"></script>
 </body>
 </html>

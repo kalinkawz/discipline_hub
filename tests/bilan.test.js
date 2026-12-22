@@ -1,0 +1,58 @@
+// Tests du bilan (« plus fort », phrase de l'accueil) : node --test tests/*.test.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const B = require('../js/bilan.js');
+
+const T = '2026-12-22';
+const s = (date, n, kg, r = '5') => ({ date, status: 'done', type: 'muscu', ex: [{ n, s: '5', r, kg: String(kg) }] });
+
+test('gains : charge récente comparée à celle d\'il y a 8 semaines', () => {
+  const g = B.gains([s('2026-10-20', 'Squat', 70), s('2026-11-20', 'Squat', 80), s('2026-12-15', 'squat ', 92.5)], T);
+  assert.equal(g.length, 1);
+  assert.deepEqual([g[0].old, g[0].now, g[0].oldDate], [70, 92.5, '2026-10-20']);
+});
+
+test('gains : pas assez de recul, baisse ou séance prévue ne comptent pas', () => {
+  assert.equal(B.gains([s('2026-12-10', 'Squat', 70), s('2026-12-20', 'Squat', 80)], T).length, 0);
+  assert.equal(B.gains([s('2026-10-20', 'Squat', 90), s('2026-12-20', 'Squat', 80)], T).length, 0);
+  assert.equal(B.gains([s('2026-10-20', 'Squat', 70), { ...s('2026-12-20', 'Squat', 80), status: 'planned' }], T).length, 0);
+});
+
+test('gains : une charge plus lourde avec bien moins de répétitions n\'est pas comparée', () => {
+  assert.equal(B.gains([s('2026-10-20', 'Squat', 70, '10'), s('2026-12-20', 'Squat', 90, '1')], T).length, 0);
+});
+
+test('gains : le plus gros progrès relatif en premier, virgule acceptée', () => {
+  const g = B.gains([s('2026-10-20', 'Squat', 70), s('2026-12-15', 'Squat', '72,5'), s('2026-10-21', 'Rowing', 40), s('2026-12-16', 'Rowing', 50)], T);
+  assert.deepEqual(g.map(x => x.n), ['Rowing', 'Squat']);
+  assert.equal(g[1].now, 72.5);
+});
+
+test('quand : mois, sinon semaines', () => {
+  assert.equal(B.quand('2026-10-20', T), 'en octobre');
+  assert.equal(B.quand('2026-12-01', T), 'il y a 3 semaines');
+  assert.equal(B.quand('2025-11-20', T), 'en novembre 2025');
+});
+
+test('phrase : chaque situation a sa phrase', () => {
+  const p = o => B.phrase({ n: 0, total: 0, doneToday: false, todo: true, ...o });
+  assert.equal(p({}), 'Ton premier bâton t\'attend.');
+  assert.equal(p({ total: 12 }), 'On s\'y remet ?');
+  assert.equal(p({ n: 1, total: 1 }), 'Une séance de faite. La 2e t\'attend.');
+  assert.equal(p({ n: 19, total: 40 }), 'Déjà 19 séances. La 20e t\'attend.');
+  assert.equal(p({ n: 20, total: 41, doneToday: true, todo: false }), 'C\'est fait. 20 séances en 30 jours.');
+  assert.equal(p({ n: 1, total: 1, doneToday: true, todo: false }), 'C\'est fait. Ton premier bâton est sur le mur.');
+  assert.equal(p({ n: 1, total: 9, doneToday: true, todo: false }), 'C\'est fait. Tu es reparti.');
+  assert.equal(p({ n: 19, total: 40, todo: false }), 'Déjà 19 séances. Aujourd\'hui, repos.');
+  assert.equal(p({ n: 1, total: 3, todo: false }), 'Une séance de faite. Aujourd\'hui, repos.');
+});
+
+test('batons : un trait par séance, le prochain en pointillés', () => {
+  const c = (h, x) => h.split(x).length - 1;
+  assert.equal(c(B.batons(19, true), 'class="b'), 19);
+  assert.equal(c(B.batons(19, true), 'class="nx'), 1);
+  assert.equal(c(B.batons(19, false), 'class="nx'), 0);
+  assert.equal(c(B.batons(0, true), 'class="nx'), 1);
+  assert.equal(c(B.batons(47, true), 'class="b'), 30);
+  assert.equal(B.batons(19, true), B.batons(19, true));
+});

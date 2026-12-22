@@ -677,7 +677,13 @@ const PRO={poulet:23,dinde:24,boeuf:21,saumon:20,cabillaud:18,jambon:20,oeuf:12.
  pain:9,brocoli:2.8,courgette:1.2,poivron:.9,tomate:.9,epinards:2.9,carotte:.8,hverts:1.8,salade:1.3,oignon:1.2,champi:3,pdt:2,patate:1.6,avocat:2,banane:1.1,pomme:.3,frouges:1};
 for(const[k,v]of Object.entries(PRO))ING[k].pr=v;
 // ingrédient d'une ligne de recette : base intégrée, ou aliment Ciqual (ses valeurs sont recopiées dans la ligne, k = 'c:code')
-const ingOf=x=>ING[x.k]||(x.c?{n:x.n,k:num(x.kc),pr:num(x.pr),gl:num(x.gl),li:num(x.li),r:x.r||'Divers'}:null);
+// ingrédient créé par l'utilisateur (doc kind 'ingredient', valeurs pour 100 g) : ligne k = 'u:<id>', valeurs à jour s'il est modifié
+const myIng=x=>{const i=String(x.k).startsWith('u:')&&items[x.k.slice(2)];return i?.kind==='ingredient'?{n:i.name,k:num(i.kc),pr:num(i.pr),gl:num(i.gl),li:num(i.li),r:'Divers'}:null};
+// catégories d'ingrédients mises en pause (ex. « Espagne » au retour en France) : réglage settings.ingOff, leurs ingrédients ne sont plus proposés
+const ingOff=()=>items.settings?.ingOff||[];
+const myIngs=()=>Object.values(items).filter(x=>x.kind==='ingredient').sort((a,b)=>String(a.name).localeCompare(b.name,'fr'));
+const uLine=i=>({k:'u:'+i.id,c:1,n:i.name,kc:num(i.kc),pr:num(i.pr),gl:num(i.gl),li:num(i.li),r:'Divers'});
+const ingOf=x=>ING[x.k]||myIng(x)||(x.c?{n:x.n,k:num(x.kc),pr:num(x.pr),gl:num(x.gl),li:num(x.li),r:x.r||'Divers'}:null);
 const kc=x=>{const i=ingOf(x);return i?i.k*num(x.q)/100:0};
 const pc=x=>{const i=ingOf(x);return i?num(i.pr)*num(x.q)/100:0};
 // rôle dans l'assiette : p protéine, v légume, f matière grasse, s féculent (complète l'énergie), u inconnu
@@ -830,6 +836,12 @@ function renderMeals(){
  {const n=sh.filter(x=>!got[x.k]).length;$('nSegC').textContent=n&&ymd(mWeek)===ymd(monday(new Date()))?`Courses · ${n}`:'Courses'}
  // recettes perso
  const mr=myRecipes();
+ const mi=myIngs();
+ const cats=[...new Set(mi.map(i=>i.cat||''))].sort((a,b)=>(a?0:1)-(b?0:1)||a.localeCompare(b,'fr')),off=ingOff();
+ const ingBtn=i=>`<button type="button" class="rpick" data-ie="${esc(i.id)}">${esc(i.name)}<small>${esc(per100(uLine(i)))}</small></button>`;
+ $('mIng').innerHTML=(mi.length?'':`<p class="note">Un aliment introuvable dans la liste ? Crée-le ici avec ses valeurs pour 100 g (sur l'étiquette), et range-le dans une catégorie si tu veux.</p>`)
+  +cats.map(c=>{const L=mi.filter(i=>(i.cat||'')===c),o=off.includes(c);
+   return cats.length===1&&!c?L.map(ingBtn).join(''):`<div class="icat${o?' off':''}"><div class="icat-h"><b>${esc(c||'Sans catégorie')}</b><small>${L.length}</small>${c?`<button type="button" data-icoff="${esc(c)}" aria-pressed="${!o}">${o?'En pause':'Proposés'}</button>`:''}</div>${o?'<p class="note">En pause : ces ingrédients ne sont plus proposés quand tu composes un repas.</p>':''}${L.map(ingBtn).join('')}</div>`}).join('');
  $('mRec').innerHTML=(mr.length?'':`<p class="note">Ajoute tes recettes pour les retrouver dans le planning.</p>`)+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
 }
 // profil
@@ -904,7 +916,8 @@ const loadCQ=()=>CQ||(CQ=fetch('data/ciqual.json').then(r=>{if(!r.ok)throw 0;ret
 async function findFoods(q){
  const w=norm(q).split(/[\s,]+/).filter(Boolean);if(!w.length||norm(q).trim().length<2)return[];
  const hit=t=>w.every(x=>t.includes(x));
- const base=Object.entries(ING).filter(([,i])=>hit(norm(i.n))).slice(0,3).map(([k,i])=>({k,n:i.n,kc:i.k,pr:i.pr}));
+ const mine=myIngs().filter(i=>!ingOff().includes(i.cat||'')&&hit(norm(i.name))).slice(0,3).map(uLine);
+ const base=[...mine,...Object.entries(ING).filter(([,i])=>hit(norm(i.n))).slice(0,3).map(([k,i])=>({k,n:i.n,kc:i.k,pr:i.pr}))];
  const d=await loadCQ();if(!d)return base;
  const cq=d.f.filter(a=>hit(a.s)).sort((a,b)=>(a.s.startsWith(w[0])?0:1)-(b.s.startsWith(w[0])?0:1)||a[1].length-b[1].length).slice(0,8-base.length)
   .map(a=>({k:'c:'+a[0],c:1,n:a[1],kc:a[2],pr:a[3],gl:a[4],li:a[5],r:d.rays[a[6]]||'Divers'}));
@@ -928,14 +941,16 @@ let sgSeq=0;
 async function suggest(row){const inp=row.querySelector('[data-in]'),box=row.querySelector('.sugg'),q=inp.value,seq=++sgSeq;
  const res=await findFoods(q);if(seq!==sgSeq||inp.value!==q)return;
  row._res=res;box.hidden=!res.length;
- box.innerHTML=res.map((f,i)=>`<button type="button" class="sg" data-sg="${i}">${esc(f.n)}<small>${esc(per100(f))}</small></button>`).join('');
- if(!res.length&&q.trim().length>=2){box.hidden=false;box.innerHTML='<p class="note">Aucun aliment trouvé : il sera gardé tel quel, sans calcul.</p>'}}
+ const nw=q.trim().length>=2?`<button type="button" class="sg" data-sgnew>+ Créer l'ingrédient « ${esc(q.trim())} »<small>Avec ses calories et protéines pour 100 g</small></button>`:'';
+ box.innerHTML=res.map((f,i)=>`<button type="button" class="sg" data-sg="${i}">${esc(f.n)}<small>${esc(String(f.k).startsWith('u:')?'Mon ingrédient · ':'')}${esc(per100(f))}</small></button>`).join('')+nw;
+ if(!res.length&&nw){box.hidden=false;box.innerHTML='<p class="note">Aucun aliment trouvé. Crée-le avec ses valeurs, sinon il sera gardé tel quel, sans calcul.</p>'+nw}}
 function pickFood(row,f){row.dataset.f=JSON.stringify(foodOfLine({...f,kc:f.kc}));row.querySelector('[data-in]').value=f.n;row.querySelector('.ii').textContent=per100(f);
  const box=row.querySelector('.sugg');box.hidden=true;box.innerHTML='';const q=row.querySelector('[data-iq]');if(!q.value)q.focus();rTot()}
 $('rIng').addEventListener('input',e=>{const row=e.target.closest('.ingr');if(!row)return;
  if(e.target.matches('[data-in]')){delete row.dataset.f;row.querySelector('.ii').textContent='';suggest(row)}rTot()});
 $('rIng').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('[data-in]'))return;e.preventDefault();const row=e.target.closest('.ingr');if(row._res?.length&&!row.querySelector('.sugg').hidden)pickFood(row,row._res[0])});
 $('rIng').onclick=e=>{const b=e.target.closest('[data-irm]');if(b){b.parentElement.remove();rTot();return}
+ const nw=e.target.closest('[data-sgnew]');if(nw){const row=nw.closest('.ingr');openI(null,row,row.querySelector('[data-in]').value.trim());return}
  const s=e.target.closest('[data-sg]');if(s){const row=s.closest('.ingr');pickFood(row,row._res[+s.dataset.sg])}};
 $('rCancel').onclick=()=>$('rdlg').close();
 $('rfrm').addEventListener('submit',e=>{e.preventDefault();const o=redit?items[redit]:null;
@@ -949,6 +964,20 @@ $('rfrm').addEventListener('submit',e=>{e.preventDefault();const o=redit?items[r
  if(own){setSlot(own,r.id);openS(own);toast('Repas enregistré')}else toast(o?'Recette mise à jour':'Recette ajoutée')});
 $('rDel').onclick=()=>{const b=$('rDel');if(b.dataset.sure){const id=redit;$('rdlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};
 $('rdlg').addEventListener('close',()=>{const b=$('rDel');b.dataset.sure='';b.textContent='Supprimer la recette';redit=null;rOwn=null});
+// mes ingrédients : création depuis l'éditeur de recette (choisi aussitôt dans la ligne) ou depuis le profil
+let iedit=null,iRow=null;
+function openI(i,row,name){iedit=i?.id||null;iRow=row||null;$('iTitle').textContent=i?'Mon ingrédient':'Nouvel ingrédient';
+ $('iName').value=i?.name||name||'';$('iCat').value=i?.cat||'';
+ $('iCats').innerHTML=[...new Set(myIngs().map(x=>x.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');for(const[f,k]of[['iKc','kc'],['iPr','pr'],['iGl','gl'],['iLi','li']])$(f).value=i?.[k]??'';
+ $('iDelB').hidden=!i;$('idlg').showModal();if(!i&&name)$('iKc').focus()}
+$('iCancel').onclick=()=>$('idlg').close();
+$('mAddI').onclick=()=>openI(null);
+$('ifrm').addEventListener('submit',e=>{e.preventDefault();const o=iedit?items[iedit]:null,name=$('iName').value.trim();if(!name)return;
+ const v=f=>{const x=$(f).value;return x===''?'':Math.max(0,num(x))};
+ const it={...(o||{}),id:o?.id||'ing-'+uid(),kind:'ingredient',name,cat:$('iCat').value.trim(),kc:v('iKc'),pr:v('iPr'),gl:v('iGl'),li:v('iLi'),ts:o?.ts||Date.now()};
+ const row=iRow;$('idlg').close();put(it);if(row&&row.isConnected)pickFood(row,uLine(it));toast(o?'Ingrédient mis à jour':'Ingrédient ajouté')});
+$('iDel').onclick=()=>{const b=$('iDel');if(b.dataset.sure){const id=iedit;$('idlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};
+$('idlg').addEventListener('close',()=>{const b=$('iDel');b.dataset.sure='';b.textContent="Supprimer l'ingrédient";iedit=null;iRow=null});
 /* ---------- goûts et propositions de repas ---------- */
 const DIETS={tout:'Je mange de tout',sansporc:'Sans porc (ou halal)',pesco:'Pas de viande, poisson oui',vege:'Végétarien'};
 const ALLERG={gluten:'Gluten',lactose:'Lactose',oeuf:'Œufs',poisson:'Poisson',coque:'Fruits à coque',arachide:'Arachide'};
@@ -1046,6 +1075,8 @@ document.addEventListener('click',e=>{
  const gp=e.target.closest('[data-goplan]');if(gp){if(tab!=='nutrition')showTab('nutrition');setNSeg('semaine');mWeek=monday(new Date());renderMeals();$('mPlan').scrollIntoView({behavior:'smooth'});return}
  const g=e.target.closest('[data-got]');if(g){const pl=planOf(mWeek);put({...pl,got:{...(pl.got||{}),[g.dataset.got]:!pl.got?.[g.dataset.got]},ts:pl.ts||Date.now()});return}
  const re=e.target.closest('[data-re]');if(re){openR(items[re.dataset.re]);return}
+ const io=e.target.closest('[data-icoff]');if(io){const c=io.dataset.icoff,off=ingOff();put({...(items.settings||{}),id:'settings',kind:'settings',goal,ingOff:off.includes(c)?off.filter(x=>x!==c):[...off,c]});return}
+ const ie=e.target.closest('[data-ie]');if(ie){const i=items[ie.dataset.ie];if(i)openI(i);return}
  const ok=e.target.closest('[data-calok]');if(ok){const p=items[ok.dataset.calok];if(p)put({...p,cal:ymd(monday(new Date()))});return}
  const ap=e.target.closest('[data-calapp]');if(ap){const p=items[ap.dataset.calapp];if(p){const old={...p};put({...p,adj:+ap.dataset.adj,cal:ymd(monday(new Date()))});toast('Portions ajustées',()=>put(old))}return}
 });

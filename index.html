@@ -109,6 +109,7 @@
   <h2 class="nsec">Repas</h2>
   <div class="pcard"><div class="hd"><h3>Foyer</h3><button type="button" id="mAddP">+ Personne</button></div><div id="mProf"></div></div>
   <div class="pcard"><div class="hd"><h3>Recettes</h3><button type="button" id="mAddR">+ Recette</button></div><div id="mRec"></div></div>
+  <div class="pcard"><div class="hd"><h3>Mes ingrédients</h3><button type="button" id="mAddI">+ Ingrédient</button></div><div id="mIng"></div></div>
   <h2 class="nsec">Outils</h2>
   <button type="button" class="prow tool" id="pfTimer"><span class="av" aria-hidden="true">⏱</span><span><b>Minuteur de rounds</b><small>Rounds, repos et bips pour la savate, la corde ou le fractionné</small></span></button>
   <h2 class="nsec">Paramètres</h2>
@@ -247,6 +248,22 @@
    <label class="full" id="rKcalL">Énergie d'une portion (kcal, facultatif)<input type="number" id="rKcal" inputmode="numeric" min="0" placeholder="Calculé automatiquement"></label>
   </div>
   <div class="acts" id="rDelB"><button type="button" class="del" id="rDel">Supprimer la recette</button></div>
+ </form>
+</dialog>
+
+<dialog id="idlg">
+ <form id="ifrm" method="dialog">
+  <div class="sh"><button type="button" id="iCancel">Annuler</button><h2 id="iTitle">Mon ingrédient</h2><button type="submit">OK</button></div>
+  <div class="f">
+   <label class="full">Nom<input type="text" id="iName" required placeholder="Ex. Pain protéiné de la boulangerie"></label>
+   <label class="full">Catégorie<input type="text" id="iCat" list="iCats" placeholder="Facultatif, ex. Espagne" autocomplete="off"></label><datalist id="iCats"></datalist>
+   <p class="note full" style="margin:0">Valeurs pour 100 g, à recopier de l'étiquette.</p>
+   <label>Calories (kcal)<input type="number" id="iKc" inputmode="decimal" min="0" step="any" required></label>
+   <label>Protéines (g)<input type="number" id="iPr" inputmode="decimal" min="0" step="any" required></label>
+   <label>Glucides (g)<input type="number" id="iGl" inputmode="decimal" min="0" step="any" placeholder="Facultatif"></label>
+   <label>Lipides (g)<input type="number" id="iLi" inputmode="decimal" min="0" step="any" placeholder="Facultatif"></label>
+  </div>
+  <div class="acts" id="iDelB"><button type="button" class="del" id="iDel">Supprimer l'ingrédient</button></div>
  </form>
 </dialog>
 

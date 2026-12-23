@@ -9,6 +9,13 @@
   const secs = t => { const p = String(t || '').trim().split(':').map(Number); return !t || p.some(isNaN) ? 0 : p.reduce((a, b) => a * 60 + b, 0); };
   const better = (p, a, b) => (p.low ? a < b : a > b);
 
+  // « 5 × 5 », ou « 4 × 7-8 » si les séries faites diffèrent. Ce qui a été fait passe avant ce qui était prévu.
+  function format(e) {
+    const txt = String(e.r || '').trim(), dn = String(e.done || '').split(',').map(num).filter(v => v > 0);
+    if (dn.length) { const lo = Math.min(...dn), hi = Math.max(...dn); return `${dn.length} × ${lo === hi ? hi : lo + '-' + hi}${/\d\s*s/i.test(txt) ? ' s' : ''}`; }
+    return parseInt(e.s) > 0 && num(txt) > 0 ? `${parseInt(e.s)} × ${txt}` : '';
+  }
+
   // Toutes les performances comparables, une par exercice (charge, sinon répétitions ou secondes)
   // et une par distance de course (temps). low : plus petit = mieux. pts : la meilleure valeur de chaque jour.
   function perfs(sessions, today) {
@@ -20,7 +27,7 @@
         const n = String(e.n || '').trim().replace(/\s+/g, ' '), kg = num(e.kg), txt = String(e.r || '');
         if (!n || /min|round/i.test(txt)) continue;
         const reps = Math.max(0, ...String(e.done || '').split(',').map(num), num(txt));
-        const pt = { d: s.date, r: parseInt(txt) || 0, s: parseInt(e.s) || 0 };
+        const pt = { d: s.date, r: parseInt(txt) || 0, s: parseInt(e.s) || 0, f: format(e) };
         if (kg > 0) add(n.toLowerCase(), n, 'kg', { ...pt, v: kg });
         else if (reps > 0) add(n.toLowerCase(), n, /\bs/i.test(txt) ? 's' : 'reps', { ...pt, v: reps });
       }
@@ -46,7 +53,7 @@
     const ref = (before.filter(x => age(x) >= back).pop() || before[0]).d, old = best(before.filter(x => x.d === ref));
     // une charge soulevée bien moins de fois ne prouve pas un progrès
     const now = best(p.all.filter(x => x.d > ref && age(x) <= 28 && (p.unit !== 'kg' || !old.r || !x.r || x.r >= old.r - 2)));
-    return now && { old: old.v, now: now.v, oldDate: old.d, nowDate: now.d, up: better(p, now.v, old.v), same: now.v === old.v };
+    return now && { old: old.v, now: now.v, oldDate: old.d, nowDate: now.d, f: now.f || '', up: better(p, now.v, old.v), same: now.v === old.v };
   }
 
   // « Plus fort » : les charges en progrès, le plus gros progrès en premier

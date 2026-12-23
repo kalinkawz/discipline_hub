@@ -102,13 +102,15 @@ function records(){
 }
 const agoTxt=k=>{const n=-daysTo(k);return n<=0?"aujourd'hui":n===1?'hier':n<7?`il y a ${n} jours`:n<14?'il y a 1 semaine':n<60?`il y a ${Math.round(n/7)} semaines`:`le ${dShort(k)}`};
 // ---------- Suivi : une page d'accueil (« plus fort ? ») et des pages de détail
-let svPage='',svY=0,svBack=61;
+let svPage='',svBack=61;const svY={};
 const svF=(u,v)=>u==='kg'?fmtKg(v):u==='temps'?fmtT(v):u==='s'?v+' s':u==='reps'?v+' rép.':String(v);
 // « 20 kg de plus », « 3 min de moins »
 function svDiff(u,c){const d=Math.abs(c.now-c.old),m=c.now>c.old?'de plus':'de moins';
  if(!d)return 'pareil';
  if(u==='temps'){const mn=Math.floor(d/60),x=Math.round(d%60);return `${mn?mn+' min'+(x?' '+pad(x):''):x+' s'} ${m}`}
  return `${u==='kg'?fmtKg(d):u==='reps'?d+' répétition'+(d>1?'s':''):d+' s'} ${m}`}
+// séries × reps et charge vont ensemble : « 5 × 5 à 95 kg »
+const svBest=(u,v,f)=>!f?svF(u,v):u==='kg'?`${f} à ${fmtKg(v)}`:u==='reps'?`${f} rép.`:f;
 const svWk=c=>{const n=Math.max(1,Math.round((parse(c.nowDate)-parse(c.oldDate))/6048e5));return `${n} semaine${n>1?'s':''}`};
 const svMe=()=>(profiles().find(p=>p.me)?.name||'').trim();
 // l'adversaire : « le Nico d'octobre »
@@ -117,14 +119,16 @@ function svDuel(back){const du=BL.duel(sessions(),today(),back),q=svRival(back),
  return {...du,t:!du.rows.length?'':du.win>du.lose?`Tu bats ${le}, ${du.win} à ${du.lose}.`:du.win<du.lose?`${le.replace(/^./,c=>c.toUpperCase())} mène ${du.lose} à ${du.win}.`:`Égalité avec ${le}, ${du.win} partout.`}}
 function svHot(l){const {n,best,wc}=streaks(),wk=wc[ymd(monday(new Date()))]||0,g=l.filter(p=>BL.compare(p,today(),28)?.up);
  return {n,best,t:n>=3&&g.length?'Tu es chaud':n?'Tu es lancé':done().some(s=>s.date<=today()&&daysTo(s.date)>-7)?'C\'est parti':'On s\'y remet ?',d:[n?`${n} semaine${n>1?'s':''} tenue${n>1?'s':''} de suite`:`${wk} séance${wk>1?'s':''} sur ${goal} cette semaine`,g.length?`${g.length} exercice${g.length>1?'s':''} en progrès`:''].filter(Boolean).join(', ')}}
-function svGo(p){if(!svPage)svY=scrollY;svPage=p;history.pushState({sv:p},'');renderProgress();scrollTo(0,0)}
-addEventListener('popstate',e=>{if(tab!=='progres')return;svPage=e.state?.sv||'';renderProgress();scrollTo(0,svPage?0:svY)});
+function svGo(p){const from=svPage;svY[from]=scrollY;svPage=p;history.pushState({sv:p,from},'');renderProgress();scrollTo(0,0)}
+addEventListener('popstate',e=>{if(tab!=='progres')return;svPage=e.state?.sv||'';renderProgress();scrollTo(0,svY[svPage]||0)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(b){svGo(b.dataset.sv);return}
  if(e.target.closest('[data-svback]')){if(history.state?.sv)history.back();else{svPage='';renderProgress();scrollTo(0,0)}return}
  const v=e.target.closest('[data-vs]');if(v){svBack=+v.dataset.vs;renderSuivi()}});
-const svLi=(p,t,d,v)=>`<button type="button" class="mli" data-sv="${esc(p)}"><span><b>${esc(t)}</b><small>${esc(d)}</small></span>${v?`<strong>${esc(v)}</strong>`:''}</button>`;
+// le dessin du mur, toujours calé au même endroit au-dessus de la ligne jaune
+const svDraw=(g,a,b)=>g?`<div class="svd">${g}${a||b?`<p class="svl"><span>${esc(a)}</span><b>${esc(b)}</b></p>`:''}</div>`:'';
+const svLi=(p,t,d,v)=>`<button type="button" class="mli" data-sv="${esc(p)}"><span><b>${esc(t)}</b>${d?`<small>${esc(d)}</small>`:''}</span>${v?`<strong>${esc(v)}</strong>`:''}</button>`;
 function svCurve(p,c){const pts=c?p.pts.filter(x=>x.d>=c.oldDate):p.pts;if(pts.length<2)return'';const a=pts[0],b=pts[pts.length-1];
- return `${BL.courbe(pts.map(x=>x.v))}<p class="svl"><span>${esc(svF(p.unit,a.v))} ${esc(BL.quand(a.d,today()))}</span><b>${esc(p.n)}, ${esc(svF(p.unit,b.v))}</b></p>`}
+ return svDraw(BL.courbe(pts.map(x=>x.v)),`${svF(p.unit,a.v)} ${BL.quand(a.d,today())}`,(c?p.n+', ':'')+svF(p.unit,b.v))}
 function renderSuivi(){
  const t=today(),l=BL.perfs(sessions(),t).map(p=>({...p,c:BL.compare(p,t),last:p.pts[p.pts.length-1]}));
  const ratio=p=>p.c?(p.low?p.c.old/p.c.now:p.c.now/p.c.old):0;
@@ -134,36 +138,38 @@ function renderSuivi(){
  const mur=(h,p)=>`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`,dn=done().filter(s=>s.date<=t),hot=svHot(l);
  const ps=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lp=ps[ps.length-1];
  const pr=lp&&[...ps].reverse().find(x=>x.d<=ymd(addD(parse(lp.d),-27))),pd=pr?Math.round((lp.v-pr.v)*10)/10:0;
+ const p30=ps.filter(x=>x.d>=ymd(addD(new Date(),-29))).length,n30=dn.filter(s=>s.date>=ymd(addD(new Date(),-29))).length;
+ const sub=p=>p.c?svDiff(p.unit,p.c).replace(/^./,c=>c.toUpperCase())+(p.c.same?' qu\'':' depuis ')+(p.c.same?BL.quand(p.c.oldDate,t):BL.quand(p.c.oldDate,t).replace(/^en /,'').replace(/^il y a /,'')):daysTo(p.last.d)<-28?`Pas refait depuis ${agoTxt(p.last.d).replace(/^il y a /,'')}`:'Trop récent pour comparer';
+ const best=p=>p.c?svBest(p.unit,p.c.now,p.c.f):svBest(p.unit,p.last.v,p.last.f),row=(p,d)=>svLi('ex:'+p.key,p.n,d,best(p));
  if(!pg){
-  const top=l.find(p=>p.c),first=dn.map(s=>s.date).sort()[0],du=svDuel(svBack);
-  if(!dn.length){head=BL.batons(0,true)+mur('Ici, tu verras si tu deviens plus fort.','Il me faut juste tes premières séances.');body=`<button type="button" class="mb1" data-tab="semaine">Voir ma séance du jour</button>`}
+  const top=l.find(p=>p.c),first=dn.map(s=>s.date).sort()[0];
+  if(!dn.length){head=mur('Ici, tu verras si tu deviens plus fort.','Il me faut juste tes premières séances.')+svDraw(BL.batons(0,true));body=`<button type="button" class="mb1" data-tab="semaine">Voir ma séance du jour</button>`}
   else if(top?.c.up)head=mur(`Tu es plus ${top.unit==='temps'?'rapide':'fort'}. ${svDiff(top.unit,top.c).replace(/^./,c=>c.toUpperCase())} en ${svWk(top.c)}.`)+svCurve(top,top.c);
-  else if(top?.c.same)head=mur('Tu tiens ton niveau.',`${top.n} : ${svF(top.unit,top.c.now)}, comme ${BL.quand(top.c.oldDate,t)}.`)+svCurve(top,top.c);
-  else if(top)head=mur(`Tu étais plus ${top.unit==='temps'?'rapide':'fort'} ${BL.quand(top.c.oldDate,t)}. On s'y remet ?`,`${top.n} : ${svF(top.unit,top.c.now)}, contre ${svF(top.unit,top.c.old)}.`)+svCurve(top,top.c);
+  else if(top?.c.same)head=mur('Tu tiens ton niveau.')+svCurve(top,top.c);
+  else if(top)head=mur(`Tu étais plus ${top.unit==='temps'?'rapide':'fort'} ${BL.quand(top.c.oldDate,t)}. On s'y remet ?`)+svCurve(top,top.c);
   else{const wait=l.length?21+daysTo(l.map(p=>p.pts[0].d).sort()[0]):0;
-   head=BL.batons(dn.filter(s=>s.date>=ymd(addD(new Date(),-29))).length,true)+mur(l.length?'Encore un peu de patience.':'Note tes charges, je te dirai si tu progresses.',l.length?(wait>0?`Je te dis si tu progresses dans ${wait} jour${wait>1?'s':''}, si tu refais les mêmes exercices.`:'Refais un exercice d\'il y a quelques semaines et je te dis si tu progresses.'):`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''} depuis le ${fmtDay(parse(first)).replace(/\.$/,'')}, sans charge, répétition ni temps.`)}
-  const sub=p=>p.c?svDiff(p.unit,p.c).replace(/^./,c=>c.toUpperCase())+(p.c.same?' qu\'':' depuis ')+(p.c.same?BL.quand(p.c.oldDate,t):BL.quand(p.c.oldDate,t).replace(/^en /,'').replace(/^il y a /,'')):daysTo(p.last.d)<-28?`Pas refait depuis ${agoTxt(p.last.d).replace(/^il y a /,'')}`:'Trop récent pour comparer';
-  const row=p=>svLi('ex:'+p.key,p.n,sub(p),svF(p.unit,p.c?p.c.now:p.last.v));
-  if(dn.length)body+=l.slice(0,4).map(row).join('')+(l.length>4?`<details class="mex svm"${svMore?' open':''}><summary>Voir les ${l.length-4} autres</summary>${l.slice(4).map(row).join('')}</details>`:'')
-   +svLi('chaud',hot.t,hot.d)+(du.rows.length?svLi('face','Face-à-face',du.t):svLi('face','Face-à-face','Toi contre toi d\'avant'));
-  body+=(sessions().length?svLi('seances','Toutes mes séances',`${dn.length} notée${dn.length>1?'s':''}`):'')+svLi('poids','Mon poids',lp?`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}`:'Aucune pesée pour l\'instant',lp?fmtKg(lp.v):'')}
+   head=mur(l.length?'Encore un peu de patience.':'Note tes charges, je te dirai si tu progresses.',l.length?(wait>0?`Je te dis si tu progresses dans ${wait} jour${wait>1?'s':''}, si tu refais les mêmes exercices.`:'Refais un exercice d\'il y a quelques semaines et je te dis si tu progresses.'):`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''} depuis le ${fmtDay(parse(first)).replace(/\.$/,'')}, sans charge, répétition ni temps.`)+svDraw(BL.batons(n30,true))}
+  // la page d'accueil reste courte : les 3 meilleurs, puis 4 portes d'entrée
+  if(l.length)body+=`<div class="svtop">${l.slice(0,3).map(p=>row(p)).join('')}${l.length>3?svLi('tous','Tous mes exercices','',String(l.length)):''}</div>`;
+  const door=(p,x)=>`<button type="button" class="mb2" data-sv="${p}">${esc(x)}</button>`;
+  body+=`<div class="svn">${dn.length?door('chaud',hot.t)+door('face','Face-à-face'):''}${sessions().length?door('seances','Mes séances'):''}${door('poids','Mon poids')}</div>`}
  else{
-  head='<button type="button" class="mbk" data-svback>Suivi</button>';
-  if(ex){const c=ex.c;head+=mur(`${ex.n} : ${svF(ex.unit,c?c.now:ex.last.v)}.`,c?(c.same?`Comme ${BL.quand(c.oldDate,t)}.`:`${svDiff(ex.unit,c).replace(/^./,x=>x.toUpperCase())} qu'${BL.quand(c.oldDate,t)}.`):'')+(ex.pts.length>1?svCurve(ex,null):'');
-   body=`<ul class="svt">${ex.pts.slice().reverse().map(x=>`<li><span>${esc(parse(x.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:x.d.slice(0,4)===t.slice(0,4)?undefined:'numeric'}).replace(/^./,q=>q.toUpperCase()))}</span><b>${ex.unit==='kg'&&x.s&&x.r?`${x.s} × ${x.r} à `:''}${esc(svF(ex.unit,x.v))}</b></li>`).join('')}</ul>`}
-  else if(pg==='chaud')head+=mur(hot.t+(hot.t.endsWith('?')?'':'.'),`${hot.d}. Record : ${hot.best}. Objectif : ${goal} séances par semaine.`);
-  else if(pg==='seances')head+=mur(`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''}.`,dn.length?`Depuis le ${parse(dn.map(s=>s.date).sort()[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'');
-  else if(pg==='poids')head+=mur(lp?`${fmtKg(lp.v)}.`:'Pas encore de pesée.',lp?(pr?(pd?`${fmtKg(Math.abs(pd))} de ${pd>0?'plus':'moins'} qu'${BL.quand(pr.d,t)}.`:`Comme ${BL.quand(pr.d,t)}.`):`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}.`):'Le matin, à jeun, une fois par semaine.');
+  if(ex){const c=ex.c;head=mur(ex.n,`${best(ex)}.${c?(c.same?` Comme ${BL.quand(c.oldDate,t)}.`:` ${svDiff(ex.unit,c).replace(/^./,x=>x.toUpperCase())} qu'${BL.quand(c.oldDate,t)}.`):''}`)+(svCurve(ex,null)||svDraw(BL.batons(ex.pts.length,true)));
+   body=`<ul class="svt">${ex.pts.slice().reverse().map(x=>`<li><span>${esc(parse(x.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:x.d.slice(0,4)===t.slice(0,4)?undefined:'numeric'}).replace(/^./,q=>q.toUpperCase()))}</span><b>${esc(svBest(ex.unit,x.v,x.f))}</b></li>`).join('')}</ul>`}
+  else if(pg==='tous'){const g=l.filter(p=>p.c?.up).length;head=mur(g?`${g} exercice${g>1?'s':''} en progrès.`:'Tous tes exercices.',g?`Sur ${l.length} que tu as notés.`:'')+svDraw(BL.batons(g||l.length));body=l.map(p=>row(p,sub(p))).join('')}
+  else if(pg==='chaud')head=mur(hot.t+(hot.t.endsWith('?')?'':'.'),`${hot.d}. Record : ${hot.best}. Objectif : ${goal} séances par semaine.`)+svDraw(BL.semaines(Array.from({length:8},(_,i)=>(weekCounts()[ymd(addD(monday(new Date()),(i-7)*7))]||0)/goal),8),'8 dernières semaines','');
+  else if(pg==='seances')head=mur(`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''}.`,dn.length?`Depuis le ${parse(dn.map(s=>s.date).sort()[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'')+svDraw(BL.batons(n30,true),'Ces 30 derniers jours',`${n30} séance${n30>1?'s':''}`);
+  else if(pg==='poids')head=mur(lp?`${fmtKg(lp.v)}.`:'Pas encore de pesée.',lp?(pr?(pd?`${fmtKg(Math.abs(pd))} de ${pd>0?'plus':'moins'} qu'${BL.quand(pr.d,t)}.`:`Comme ${BL.quand(pr.d,t)}.`):`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}.`):'Le matin, à jeun, une fois par semaine.')+svDraw(BL.batons(p30,true),lp?'Ces 30 derniers jours':'',lp?`${p30} pesée${p30>1?'s':''}`:'');
   else if(pg==='face'){const du=svDuel(svBack),mo=svRival(svBack).replace(/^.*?(?: de | d')/,'').replace(/^./,c=>c.toUpperCase());
-   head+=mur(du.t||'Pas encore d\'adversaire.',du.t?hot.t.replace(' ?','')+(hot.n?` : ${hot.d}.`:'.'):`Je n'ai pas de séance à comparer il y a ${svBack===30?'1 mois':svBack===61?'2 mois':'1 an'}.`);
+   head=mur(du.t||'Pas encore d\'adversaire.',du.t?hot.t.replace(' ?','')+(hot.n?` : ${hot.d}.`:'.'):`Je n'ai pas de séance à comparer il y a ${svBack===30?'1 mois':svBack===61?'2 mois':'1 an'}.`)+svDraw(BL.batons(du.win,!du.win));
    body=(du.rows.length?`<div class="vsh"><span>${esc(mo)}</span><span>Aujourd'hui</span></div>`+du.rows.map(x=>`<div class="vs"><b${!x.up&&!x.same?' class="w"':''}>${esc(svF(x.unit,x.old))}</b><span>${esc(x.n)}</span><b${x.up?' class="w"':''}>${esc(svF(x.unit,x.now))}</b></div>`).join(''):'')
     +`<h2 class="svh">Choisir l'adversaire</h2><div class="seg" role="group" aria-label="Toi, il y a">${[[30,'1 mois'],[61,'2 mois'],[365,'1 an']].map(([v,x])=>`<button type="button" data-vs="${v}" aria-pressed="${v===svBack}">Il y a ${x}</button>`).join('')}</div>`}
  }
  $('svHead').innerHTML=head;$('svBody').innerHTML=body;
  for(const d of document.querySelectorAll('[data-svp]'))d.hidden=d.dataset.svp!==pg;
- if(tab==='progres')$('hDate').textContent=pg?'':'Suivi';
+ // le retour prend la place du titre : rien ne bouge en haut d'une page à l'autre
+ if(tab==='progres')$('hDate').innerHTML=pg?`<button type="button" class="mbk" data-svback>${history.state?.from==='tous'?'Tous mes exercices':'Suivi'}</button>`:'Suivi';
 }
-let svMore=false;document.addEventListener('toggle',e=>{if(e.target?.classList?.contains('svm'))svMore=e.target.open},true);
 function weekCounts(){const m={};for(const s of done()){const k=ymd(monday(parse(s.date)));m[k]=(m[k]||0)+1}return m}
 function streaks(){
  const wc=weekCounts(),cur=monday(new Date());

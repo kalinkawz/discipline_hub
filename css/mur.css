@@ -137,12 +137,20 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .mtp summary{min-height:68px;font-weight:650}.pg-tips{padding-bottom:16px}.pg-tips p{color:var(--sur2)}
 
 /* ---------- Suivi ---------- */
+/* mur de même hauteur sur toutes les pages : la ligne jaune ne bouge pas quand on en ouvre une.
+   Le texte prend sa place, le dessin occupe le reste (et rétrécit s'il le faut). */
+#svHead{display:flex;flex-direction:column;flex:none;height:17.5rem}
+#svHead>p{flex:none}
+.svd{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-top:2px}
+.svd svg{flex:0 1 auto;min-height:0;margin:0}
+.svd .svl{flex:none;width:100%}
+.svn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.svtop .mli{min-height:54px;padding:6px 0}
+.nb .ttl .mbk{align-self:flex-start;font-size:1rem;font-family:var(--texte)}
 .courbe{display:block;width:100%;max-width:420px;height:auto;margin-top:16px;overflow:visible}
 .courbe path{fill:none;stroke:light-dark(#1d5c4a,#7fcab0);stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
 .courbe circle{fill:var(--jaune);stroke:var(--encre);stroke-width:3}
 .svl{display:flex;justify-content:space-between;gap:16px;max-width:420px;margin:10px 0 0;font-size:.8824rem;color:var(--encre2)}.svl b{color:var(--encre);font-weight:650;text-align:right}
 .mli>span:first-child{flex:1;min-width:0}.mli strong{flex:none;font:700 1.47rem/1 var(--titre)}
-.svm summary{border-bottom:1px solid var(--trait);min-height:56px}
 .svh{font:650 1rem var(--texte);margin:20px 0 10px}
 .svt{list-style:none;margin:0;padding:0}.svt li{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:52px;border-bottom:1px solid var(--trait);font-size:.9412rem}.svt b{font-weight:500;color:var(--sur2);text-align:right}
 .vsh{display:flex;justify-content:space-between;padding:10px 0 2px;color:var(--sur2);font-weight:600;font-size:.8824rem}

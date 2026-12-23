@@ -88,3 +88,14 @@ test('duel : score contre soi-même, sans adversaire si rien à comparer', () =>
   assert.deepEqual([d.win, d.lose, d.rows.length], [2, 1, 3]);
   assert.equal(B.duel(l, T, 365).rows.length, 0);
 });
+
+test('perfs : séries et reps faites accompagnent la charge', () => {
+  const s = (date, ex) => ({ status: 'done', date, ex: [ex] }), f = e => B.perfs([s('2026-12-01', { n: 'Squat', ...e })], '2026-12-02')[0].pts[0].f;
+  assert.equal(f({ s: '5', r: '5', kg: '95' }), '5 × 5');
+  assert.equal(f({ s: '4', r: '8', kg: '65', done: '8,8,8,7' }), '4 × 7-8');
+  assert.equal(f({ s: '4', r: '8', kg: '65', done: '8,8,8' }), '3 × 8');
+  assert.equal(f({ s: '3', r: '40 s', done: '40,40,40' }), '3 × 40 s');
+  assert.equal(f({ kg: '95' }), '');
+  const p = B.perfs([s('2026-11-01', { n: 'Squat', s: '5', r: '5', kg: '80' }), s('2026-12-01', { n: 'Squat', s: '5', r: '5', kg: '95' })], '2026-12-02')[0];
+  assert.equal(B.compare(p, '2026-12-02').f, '5 × 5');
+});

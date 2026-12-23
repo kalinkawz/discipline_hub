@@ -99,8 +99,8 @@ La part de séries réussies ne s'affiche que pour les séances où l'objectif a
   - Une performance s'écrit toujours avec ses séries et ses reps : « 5 × 5 à 95 kg » (ce qui a été fait, sinon ce qui était prévu).
   - Le mur garde la même hauteur sur toutes les pages du Suivi, et le retour prend la place du titre : la ligne jaune ne bouge pas.
 - **Face-à-face :** page ouverte depuis le Suivi, toi contre toi d'avant. On choisit l'adversaire (1 mois, 2 mois, 1 an).
-- **Nutrition :** repas du jour à cocher, eau en bâtons ; sous-onglets Semaine et Courses. En haut de Semaine, « Bilan de la semaine » : gras perdu estimé (7 700 kcal par kilo), seulement sur les jours entièrement cochés, avec la balance à côté. Toucher un repas ouvre les idées, « Écart » et le détail.
-- **Profil :** 6 lignes : objectifs, échéances, foyer et goûts, recettes et ingrédients, minuteur, réglages et compte. L'échéance la plus proche est la phrase du haut.
+- **Nutrition :** repas du jour à cocher, eau en bâtons ; sous-onglets Semaine et Courses. En haut de Semaine, « Bilan de la semaine » : gras perdu estimé (7 700 kcal par kilo), sur les repas cochés et les écarts notés (petit-déjeuner facultatif), avec la balance à côté. Un jour où moins de la moitié des besoins est coché, ou avec un écart sans calories, est laissé de côté et proposé dans « Jours à compléter ». Toucher un repas ouvre les idées, « Écart » et le détail.
+- **Profil :** 6 lignes : objectifs, échéances, foyer et goûts, recettes et ingrédients, minuteur, réglages et compte. L'échéance la plus proche est la phrase du haut. Le mur garde la même hauteur sur toutes les pages.
 - **Première ouverture :** 4 questions (sport, objectif, matériel, niveau), puis Aujourd'hui avec la première séance prête.
 - **Sur PC :** même contenu, colonne centrée de 760 px maximum ; le mur et le vert vont jusqu'aux bords.
 

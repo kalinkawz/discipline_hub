@@ -78,6 +78,23 @@
     return { n: l.length, kcal: Math.round(kcal), kg: Math.round(kcal / 770) / 10 };
   }
 
+  // Poids si on ne perdait que le gras estimé : part d'une pesée, puis suit les jours comptés (jours : [{ d, eaten, need }]).
+  // Un jour pas compté laisse la courbe plate. pesees : [{ d, v }] triées.
+  function poidsGras(pesees, jours) {
+    const l = jours.filter(x => x && x.need).sort((a, b) => a.d.localeCompare(b.d));
+    if (!l.length || !pesees.length) return [];
+    const p0 = pesees.filter(p => p.d <= l[0].d).pop() || pesees[0], next = d => new Date(toDate(d).getTime() + DAY).toISOString().slice(0, 10);
+    const pts = [{ d: p0.d, v: p0.v }];
+    let v = p0.v;
+    for (const x of l) {
+      if (x.d < p0.d) continue;
+      if (x.d > pts[pts.length - 1].d) pts.push({ d: x.d, v });
+      v -= (x.need - x.eaten) / 7700;
+      pts.push({ d: next(x.d), v });
+    }
+    return pts.length > 1 ? pts : [];
+  }
+
   // Courbe du mur : un trait épais, le dernier point en jaune
   function courbe(vals) {
     if (vals.length < 2) return '';
@@ -137,7 +154,7 @@
     return `<svg class="tally wk" viewBox="0 0 ${W} 66" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</svg>`;
   }
 
-  const api = { perfs, compare, duel, gras, courbe, gains, quand, phrase, batons, semaines };
+  const api = { perfs, compare, duel, gras, poidsGras, courbe, gains, quand, phrase, batons, semaines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetBilan = api;
 })();

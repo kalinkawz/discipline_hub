@@ -170,6 +170,9 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 #v-progres .weeks{margin-top:26px}#v-progres .weeks .col b{border-radius:4px 4px 0 0}#v-progres .weeks .col b.ok{background:var(--jaune)}#v-progres .weeks .col b.cur:not(.ok){background:var(--sur)}
 #v-progres .weeks span,#v-progres .wl span,#v-progres .goal em{font-size:.7059rem;font-weight:500}
 #v-progres .row{--c:var(--jaune)!important}#v-progres .row b{font-weight:600}
+/* deux courbes : trait plein jaune = pesées, pointillés = estimation */
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-size:.8824rem}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:22px;border-top:3px solid var(--c)}.lg .d{border-top:3px dashed var(--sur)}
+.chart .l2{fill:none;stroke:var(--sur);stroke-width:2;stroke-dasharray:5 5;stroke-linejoin:round}
 #v-progres .big{font:750 1.95rem/1 var(--titre);letter-spacing:0}#v-progres .chart .tip{background:#fff;color:#1d5c4a}#v-progres .chart .ax{font:.7059rem var(--texte)}#v-progres .chart .none{background:none}
 #v-progres .goal em,#v-progres #pPoids .stat .big,#v-progres #pPoids .stat .note{display:none}#v-progres .delta{color:var(--sur);font-weight:600}
 #v-progres .tbl{font-size:.9412rem}#v-progres .tbl summary{min-height:48px;font-weight:600}#v-progres .mrow{min-height:48px;background:none;padding:0;border-radius:0;border-bottom:1px solid var(--trait);color:var(--sur);font-weight:400;align-items:center}

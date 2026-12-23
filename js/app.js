@@ -415,9 +415,10 @@ function draw(box,pts,o){
  const W=box.clientWidth,H=box.clientHeight;if(!W)return;
  const L=48,R=14,Tp=16,B=24,iw=W-L-R,ih=H-Tp-B;
  const ts=pts.map(p=>parse(p.d).getTime()),now=parse(today()).getTime();
- let x0=period?addD(new Date(now),-period).getTime():Math.min(...ts),x1=Math.max(now,...ts);
+ // on part du premier point : pas de vide à gauche quand les données sont récentes
+ let x0=Math.min(...ts),x1=Math.max(now,...ts);
  if(x1-x0<864e5*7){x0-=864e5*3;x1+=864e5*3}
- const vs=pts.map(p=>p.v);if(o.target)vs.push(o.target);
+ const l2=o.line2||[],vs=[...pts,...l2].map(p=>p.v);if(o.target)vs.push(o.target);
  let lo=Math.min(...vs),hi=Math.max(...vs);
  const span=Math.max(hi-lo,o.minSpan||1),mid=(lo+hi)/2;
  lo=mid-span*.6;hi=mid+span*.6;
@@ -434,6 +435,8 @@ function draw(box,pts,o){
  else{g+=`<text class="ax" x="${L}" y="${H-4}">${svgEsc(new Date(x0).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</text><text class="ax" x="${W-R}" y="${H-4}" text-anchor="end">${svgEsc(new Date(x1).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}</text>`}
  if(o.target)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(o.target)}" y2="${Y(o.target)}" style="stroke:var(--red);stroke-width:2;stroke-dasharray:6 4"/><text x="${W-R}" y="${Y(o.target)-6}" text-anchor="end" style="font:600 12px var(--font);fill:var(--red)">${svgEsc(o.tlabel)}</text>`;
  const P=pts.map((p,i)=>[X(ts[i]),Y(p.v)]);
+ if(l2.length)g+=`<path class="l2" d="${l2.map((p,i)=>(i?'L':'M')+X(parse(p.d).getTime()).toFixed(1)+' '+Y(p.v).toFixed(1)).join('')}"/>`;
+ const at2=d=>{const q=l2.filter(p=>p.d<=d).pop();return q&&d>l2[0].d?`, gras seul ${o.fmt(Math.round(q.v*10)/10)}`:''};
  g+=`<path d="${P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('')}" style="fill:none;stroke:${o.color};stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>`;
  if(pts.length<=60)g+=P.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" style="fill:${o.color};stroke:var(--card);stroke-width:2"/>`).join('');
  g+=`<line class="hx" y1="${Tp}" y2="${Tp+ih}" style="stroke:var(--mute);stroke-width:1;visibility:hidden"/><circle class="hc" r="6" style="fill:${o.color};stroke:var(--card);stroke-width:2;visibility:hidden"/><rect x="${L}" y="0" width="${iw}" height="${H}" fill="transparent" class="hit"/>`;
@@ -441,7 +444,7 @@ function draw(box,pts,o){
  const svg=box.querySelector('svg'),tip=box.querySelector('.tip'),hx=svg.querySelector('.hx'),hc=svg.querySelector('.hc');
  const show=e=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left;let bi=0;P.forEach((q,i)=>{if(Math.abs(q[0]-x)<Math.abs(P[bi][0]-x))bi=i});const[q0,q1]=P[bi];
   hx.setAttribute('x1',q0);hx.setAttribute('x2',q0);hx.style.visibility='visible';hc.setAttribute('cx',q0);hc.setAttribute('cy',q1);hc.style.visibility='visible';
-  tip.hidden=false;tip.textContent=`${dShort(pts[bi].d)} · ${o.fmt(pts[bi].v)}`;tip.style.left=Math.min(Math.max(q0,60),W-60)+'px';tip.style.top=q1+'px'};
+  tip.hidden=false;tip.textContent=`${dShort(pts[bi].d)} · ${o.fmt(pts[bi].v)}${at2(pts[bi].d)}`;const tw=tip.offsetWidth/2;tip.style.left=Math.min(Math.max(q0,tw),W-tw)+'px';tip.style.top=q1+'px'};
  const hide=()=>{tip.hidden=true;hx.style.visibility=hc.style.visibility='hidden'};
  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',hide);
 }
@@ -459,7 +462,8 @@ function metric(id,pts,o){
   h+=`<div class="stat"><span class="big">${esc(o.fmt(last.v))}</span><span class="note">le ${esc(dShort(last.d))}</span>${dl}</div>`;
  }
  if(o.extra)h+=o.extra;
- h+=`<div class="chart"></div>`;
+ if(o.line2?.length)h+=`<div class="lg"><span><i style="--c:${o.color}"></i>${esc(o.names[0])}</span><span><i class="d"></i>${esc(o.names[1])}</span></div>`;
+ h+=`<div class="chart"></div>`;if(o.hint)h+=`<p class="note">${esc(o.hint)}</p>`;
  if(pts.length&&!o.noRows)h+=`<details class="tbl"${o.openRows?' open':''}><summary>Voir les valeurs (${pts.length})</summary>${pts.slice().reverse().map(p=>`<button type="button" class="mrow" ${p.id?`data-m="${esc(p.id)}"`:`data-open="${esc(p.sid)}"`}><span>${esc(parse(p.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}))}</span><span>${esc(o.fmt(p.v))}${p.sid?' <span class="note">(séance)</span>':''}</span></button>`).join('')}</details>`;
  const wasOpen=el.querySelector('details.tbl')?.open;
  el.innerHTML=h;
@@ -480,8 +484,11 @@ function renderProgress(){
  // poids
  const ne=focusEvent(),lim=ne&&ne.etype==='combat'&&num(ne.wlim)>0&&daysTo(ne.date)>=0?num(ne.wlim):0;
  const pp=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lastP=pp[pp.length-1];
- metric('pPoids',pp,{color:lc,fmt:fmtKg,tick:v=>fmtNum(v),minSpan:2,target:lim||0,tlabel:lim?`limite ${fmtKg(lim)}`:'',better:lim&&lastP&&lastP.v>lim?'down':null,aria:'Évolution du poids',
+ const me=profiles().find(p=>p.me),from=period?ymd(addD(new Date(),-period)):'';
+ const fat=me&&pWeight(me)?BL.poidsGras(pp.filter(p=>p.d>=from),foods().filter(f=>f.date>=from).map(f=>dayBal(me,f.date))):[];
+ metric('pPoids',pp,{color:lc,line2:fat,names:['Ton poids','Si tu ne perdais que du gras'],fmt:fmtKg,tick:v=>fmtNum(v),minSpan:2,target:lim||0,tlabel:lim?`limite ${fmtKg(lim)}`:'',better:lim&&lastP&&lastP.v>lim?'down':null,aria:'Évolution du poids',
   empty:'Ta courbe apparaîtra ici.',
+  hint:pp.length&&!fat.length?'Coche tes repas dans Nutrition : une deuxième courbe montrera le gras perdu estimé.':'',
   extra:lim&&lastP?`<p class="note" style="margin:0">${lastP.v>lim?`Encore ${esc(fmtKg(lastP.v-lim))} à perdre`:'Sous la limite'} pour ${esc(ne.name)} (J-${daysTo(ne.date)}).</p>`:''});
  // chrono
  const so=seriesTest();selTest=pickSel('selTest',so,selTest);

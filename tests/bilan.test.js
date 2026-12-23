@@ -105,3 +105,11 @@ test('gras : 7 700 kcal par kilo, jours inconnus pas comptés', () => {
   assert.equal(B.gras([{ eaten: 2900, need: 2130 }]).kg, -0.1);
   assert.deepEqual(B.gras([null]), { n: 0, kcal: 0, kg: 0 });
 });
+
+test('poidsGras : part de la pesée, plate les jours pas comptés', () => {
+  const P = [{ d: '2026-12-01', v: 72 }], J = d => ({ d, need: 2770, eaten: 2000 });
+  const r = B.poidsGras(P, [J('2026-12-04'), { d: '2026-12-03', why: 'x' }, J('2026-12-01')]);
+  assert.deepEqual(r.map(x => [x.d, Math.round(x.v * 10) / 10]), [['2026-12-01', 72], ['2026-12-02', 71.9], ['2026-12-04', 71.9], ['2026-12-05', 71.8]]);
+  assert.deepEqual(B.poidsGras(P, [null]), []);
+  assert.deepEqual(B.poidsGras([], [J('2026-12-01')]), []);
+});

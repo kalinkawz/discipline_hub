@@ -88,7 +88,7 @@ La part de séries réussies ne s'affiche que pour les séances où l'objectif a
 - **Fenêtre :** seulement pour une saisie courte. Titre, « Annuler » à gauche, bouton jaune en bas nommé d'après l'action (jamais « OK »).
 - **Confirmation :** seulement si on ne peut pas annuler. Sinon on agit et on propose « Annuler ».
 - **Message court :** en bas, au-dessus des onglets, avec le même verbe que le bouton (« Enregistrer » donne « Séance enregistrée »).
-- **Jauge :** barre droite avec le chiffre et l'objectif écrits. **Graphique :** une seule courbe, premier et dernier point nommés, valeurs au toucher.
+- **Jauge :** barre droite avec le chiffre et l'objectif écrits. **Graphique :** une seule courbe (sauf « Mon poids » : pesées en trait plein, gras seul estimé en pointillés, avec légende), premier et dernier point nommés, valeurs au toucher.
 - **Écran vide :** un bâton en pointillés, une phrase, un bouton qui remplit l'écran.
 
 # 3. Les écrans

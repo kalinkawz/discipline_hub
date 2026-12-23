@@ -99,3 +99,9 @@ test('perfs : séries et reps faites accompagnent la charge', () => {
   const p = B.perfs([s('2026-11-01', { n: 'Squat', s: '5', r: '5', kg: '80' }), s('2026-12-01', { n: 'Squat', s: '5', r: '5', kg: '95' })], '2026-12-02')[0];
   assert.equal(B.compare(p, '2026-12-02').f, '5 × 5');
 });
+
+test('gras : 7 700 kcal par kilo, jours inconnus pas comptés', () => {
+  assert.deepEqual(B.gras([{ eaten: 2000, need: 2550 }, null, ...Array(6).fill({ eaten: 2000, need: 2550 })]), { n: 7, kcal: 3850, kg: 0.5 });
+  assert.equal(B.gras([{ eaten: 2900, need: 2130 }]).kg, -0.1);
+  assert.deepEqual(B.gras([null]), { n: 0, kcal: 0, kg: 0 });
+});

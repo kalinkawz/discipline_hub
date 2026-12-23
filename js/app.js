@@ -653,6 +653,7 @@ function renderFood(){
  const lavg=avgOf(Array.from({length:7},(_,i)=>fScore(ymd(addD(ws,i-7)))).filter(v=>v!=null));
  const nd=sco.filter(v=>v!=null).length;
  const good=sco.filter(v=>v!=null&&v>=.8).length;
+ renderFat();
  $('nWeek').innerHTML=`<p class="note">${avg==null?'Rien de noté pour l\'instant.':`${good?good:'Aucune'} journée${good>1?'s':''} bien tenue${good>1?'s':''} sur ${nd} notée${nd>1?'s':''}${lavg!=null?`, ${lavg>avg+.02?'un peu moins bien que':avg>lavg+.02?'mieux que':'comme'} la semaine dernière`:''}.`}</p>
   <div class="nweek">${days.map((d,i)=>{const v=sco[i];return`<button type="button" class="${d===k?'today ':''}${v>=.8?'ok':''}" data-nd="${d}"${d>k?' disabled':''} aria-label="${esc(dLong(d))}${v==null?'':v>=.8?', bien tenue':', en partie tenue'}"><span class="tr"><i style="height:${v==null?0:Math.max(6,v*100)}%"></i></span>${DN[i]}</button>`}).join('')}</div>
   <p class="note">Une journée bien tenue : repas prévus suivis et objectif d'eau atteint. Touche un jour pour le compléter.</p>`;
@@ -872,7 +873,7 @@ const pWeight=p=>{if(p.me){const s=seriesPoids().sort((a,b)=>a.d.localeCompare(b
 const pWeights=p=>p.me?seriesPoids().map(x=>({d:x.d,v:x.v})):(p.wh||[]);
 const bmr=p=>{const w=pWeight(p),h=num(p.h)||175,a=num(p.age)||30;return 10*w+6.25*h-5*a+(p.sex==='f'?-161:5)};
 const sessOn=d=>sessions().filter(s=>s.date===d);
-const sessKcal=(p,d)=>sessOn(d).reduce((t,s)=>t+(num(s.dur)||60)*pWeight(p)*(3+.8*(num(s.int)||6))/60*.75,0);
+const sessKcal=(p,d,fait)=>sessOn(d).filter(s=>!fait||s.status==='done').reduce((t,s)=>t+(num(s.dur)||60)*pWeight(p)*(3+.8*(num(s.int)||6))/60*.75,0);
 function dayKcal(p,d){
  const b=bmr(p);if(!pWeight(p))return 0;
  let e=b*(num(p.act)||1.35)+(p.me?sessKcal(p,d):(num(p.sess)||0)*400/7);
@@ -880,6 +881,26 @@ function dayKcal(p,d){
  e*=num(p.adj)||1;
  return Math.max(b*1.15,e);
 }
+// dépense réelle d'un jour passé : sans l'objectif de poids, et seulement les séances faites
+const dayBurn=(p,d)=>(bmr(p)*(num(p.act)||1.35)+(p.me?sessKcal(p,d,true):(num(p.sess)||0)*400/7))*(num(p.adj)||1);
+// un jour compte si petit-déjeuner, déjeuner et dîner sont prévus et si tous ses repas sont cochés « suivi »
+function dayBal(me,d){const ms=mealsFor(d),m=foodOf(d)?.m||{};
+ if(d>=today()||!['pdj','midi','soir'].every(k=>ms.some(x=>x.k===k))||!ms.every(x=>m[x.k]==='ok'))return null;
+ return{eaten:dayPlan(me,d).e,need:dayBurn(me,d)}}
+// variation sur la balance pendant une semaine (deux pesées à 5-10 jours d'écart)
+function wkScale(w){const a=ymd(w),z=ymd(addD(w,6)),ps=seriesPoids().sort((x,y)=>x.d.localeCompare(y.d)),b=ps.filter(x=>x.d>=a&&x.d<=z).pop();if(!b)return null;
+ const r=[...ps].reverse().find(x=>{const n=(parse(b.d)-parse(x.d))/864e5;return n>=5&&n<=10});return r?Math.round((b.v-r.v)*10)/10:null}
+const fatTxt=g=>g.kg>0?`≈ ${fmtKg(g.kg)} de gras en moins`:g.kg<0?`≈ ${Math.round(-g.kcal/100)*100} kcal en trop`:'À l\'équilibre';
+function renderFat(){
+ const me=profiles().find(p=>p.me),ws=monday(new Date()),ok=me&&pWeight(me)>0;
+ const l=!ok?[]:[0,1,2,3].map(i=>{const w=addD(ws,-7*i),g=BL.gras(Array.from({length:7},(_,j)=>dayBal(me,ymd(addD(w,j)))));return{...g,s:wkScale(w),t:i===0?'Cette semaine':i===1?'Semaine dernière':'Semaine du '+w.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}});
+ const has=l.filter(x=>x.n);
+ $('nFatV').textContent=l[0]?.n?fatTxt(l[0]):l[1]?.n?fatTxt(l[1])+' la semaine dernière':'';
+ $('nFat').innerHTML=(!ok?'<p class="note">Ajoute ton profil et une pesée pour estimer le gras perdu chaque semaine.</p>'
+  :has.length?`<h2 class="svh">Gras perdu, à peu près</h2><ul class="svt fat">${has.map(x=>`<li><span>${esc(x.t)}<small>${x.n} jour${x.n>1?'s':''} compté${x.n>1?'s':''}${x.s!=null?`, balance ${esc(sgnKg(x.s))}`:''}</small></span>${x.kg>0?`<strong>≈ ${esc(fmtKg(x.kg))}</strong>`:`<b>${esc(fatTxt(x))}</b>`}</li>`).join('')}</ul>`
+  :'<p class="note">Coche tes trois repas de la journée et je t\'estime le gras perdu dès demain.</p>')
+  +(ok?`<p class="note">Un jour compte si tes trois repas sont cochés. Les jours avec un écart ne comptent pas : la vraie perte peut être plus petite.</p>`:'')
+  +(ok&&!num(me.goal)?`<p class="note">Tes portions sont calculées pour garder ton poids, donc tu resteras proche de l'équilibre.</p><button type="button" class="mlk" data-pe="${esc(me.id)}">Changer mon objectif</button>`:'')}
 function share(p,d,slot){const tr=p.me&&sessOn(d).length;if(slot==='col')return tr?.1:0;if(slot==='pdj')return .2;return tr?.35:.4}
 const slotKcal=(p,d,slot)=>dayKcal(p,d)*share(p,d,slot);
 // protéines visées : g par kg selon le nombre de séances par semaine, un peu plus en perte de poids (protège les muscles)

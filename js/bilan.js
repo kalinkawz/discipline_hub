@@ -71,6 +71,13 @@
     return { rows, win: rows.filter(x => x.up).length, lose: rows.filter(x => !x.up && !x.same).length };
   }
 
+  // Gras perdu estimé : 1 kg de gras ≈ 7 700 kcal. jours : [{ eaten, need }], null pour un jour mal connu (pas compté).
+  // kg > 0 : perdu ; kcal > 0 : mangé moins que dépensé.
+  function gras(jours) {
+    const l = jours.filter(Boolean), kcal = l.reduce((a, x) => a + x.need - x.eaten, 0);
+    return { n: l.length, kcal: Math.round(kcal), kg: Math.round(kcal / 770) / 10 };
+  }
+
   // Courbe du mur : un trait épais, le dernier point en jaune
   function courbe(vals) {
     if (vals.length < 2) return '';
@@ -130,7 +137,7 @@
     return `<svg class="tally wk" viewBox="0 0 ${W} 66" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</svg>`;
   }
 
-  const api = { perfs, compare, duel, courbe, gains, quand, phrase, batons, semaines };
+  const api = { perfs, compare, duel, gras, courbe, gains, quand, phrase, batons, semaines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetBilan = api;
 })();

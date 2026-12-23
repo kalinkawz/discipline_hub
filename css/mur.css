@@ -191,6 +191,9 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .mrow1{margin:0;border-bottom:1px solid var(--trait)}.mrow1 summary{min-height:60px;font-weight:650;justify-content:space-between}.mrow1 summary::after{margin-right:5px}.mrow1[open]{padding-bottom:16px}
 .nbil{margin-top:-6px}.nbil .svh{margin-top:6px}.nbil summary small{display:block;color:var(--sur2);font-weight:400;font-size:.8529rem}.nbil summary small:empty{display:none}
 .fat li{padding:10px 0}.fat small{display:block;color:var(--sur2);font-size:.8529rem}.fat strong{flex:none;font:700 1.47rem/1 var(--titre)}.fat b{color:var(--sur);font-weight:650;max-width:55%}
+.xf{margin:12px 0 4px;display:grid;gap:10px}.xf[hidden]{display:none}.xf label{display:block}.xf input{width:100%;margin-top:4px}
+#sCur .xf input{background:var(--fill)}#nHabs select{flex:none;min-width:104px}
+.xq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.xq button{min-height:52px;padding:4px 2px;border-radius:8px;background:var(--fill);color:var(--ink);font-weight:600;font-size:.8824rem}.xq small{display:block;font-weight:400;font-size:.8rem}
 .mtop{margin-top:14px;border-top:1px solid var(--trait)}
 .nwt~.mlk{display:block;font-size:.9412rem;color:var(--sur2)}#nMore:not(:empty),#nMore:empty+.mrow1{border-top:1px solid var(--trait)}
 .sol .ntip{font-size:.9412rem;color:var(--sur2);margin:6px 0 0}

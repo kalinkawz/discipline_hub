@@ -651,7 +651,7 @@ function renderFood(){
  $('nToday').innerHTML=todayMeals(k,f)+(dp0?macroWarn(me0,k,dp0):'')
   +`<div class="nwt"><div><b>Eau : ${esc(fmtNum2(w))} L sur ${esc(fmtNum(wGoal))}</b>${waterSvg(w)}</div><button type="button" class="mb2" data-water="0.25" aria-label="Ajouter un verre d'eau (25 cl)">+ 1 verre</button></div>${w>0?'<button type="button" class="mlk" data-water="-0.25">Retirer un verre</button>':''}`;
  const nmO=$('nMore').querySelector('details')?.open;
- $('nMore').innerHTML=dp0?`<details class="mex mrow1"${nmO?' open':''}><summary>Calories et protéines</summary><div class="ggs">${gauge('Calories',dp0.e,dayKcal(me0,k),'kcal',true)}${gauge('Protéines',dp0.pr,dayProt(me0),'g',true)}${macroInfo(me0,k,dp0)}</div></details>`:'';
+ $('nMore').innerHTML=dp0?`<details class="mex mrow1"${nmO?' open':''}><summary>Glucides et lipides</summary><div class="ggs">${macroInfo(me0,k,dp0)}</div></details>`:'';
  $('nNoteB').innerHTML=`<button type="button" class="mli" data-nd="${k}"><span><b>Ma note du jour</b><small>${f?.note?esc(f.note):'Faim, fringales, ressenti'}</small></span></button>`;
  // semaine
  const ws=monday(new Date()),days=Array.from({length:7},(_,i)=>ymd(addD(ws,i)));
@@ -690,15 +690,22 @@ function renderFood(){
 function waterSvg(w){const n=Math.max(4,Math.round(wGoal/.25)),on=Math.min(n,Math.round(w/.25));
  return `<svg class="wtk" viewBox="0 0 ${n*18} 44" style="--n:${n}" aria-hidden="true">${Array.from({length:n},(_,i)=>`<path class="${i<on?'on':''}" d="M${7+i*18} 4${i<on?`Q${7+i*18+(i%3-1)*2} 22 ${7+i*18+(i%2?1:-1)} 40`:'V40'}"/>`).join('')}</svg>`}
 // ce que le mur dit de la nutrition, selon la page ouverte
+// jauge du mur : prévu sur besoin, le trait marque le besoin
+const mGauge=(l,v,need,u)=>{const f=x=>Math.round(x).toLocaleString('fr-FR'),r=need?v/need:0;
+ return`<div class="mg"><span>${l}</span><b>${f(v)}<small> sur ${f(need)} ${u}</small></b><div class="mg-t" role="meter" aria-label="${l}" aria-valuemin="0" aria-valuemax="${Math.round(need)}" aria-valuenow="${Math.round(v)}"><i style="width:${Math.min(100,r*80)}%"></i><em></em></div></div>`};
 function nHead(){
- const mur=(h,p)=>`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`,k=today(),n0=v=>Math.round(v).toLocaleString('fr-FR');
+ // même hauteur pour les trois sous-onglets : la ligne jaune ne bouge pas quand on change
+ const el=$('nHead');el.style.minHeight='';if(tab==='nutrition')el.style.minHeight=Math.max(...['jour','semaine','courses'].map(s=>{nHeadOf(s);return el.offsetHeight}))+'px';nHeadOf(nSeg)}
+document.fonts?.addEventListener?.('loadingdone',()=>{if(tab==='nutrition')nHead()});
+function nHeadOf(nSeg){
+ const mur=(h,p)=>`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`,k=today();
  let h='';
  if(nSeg==='jour'){
   const f=foodOf(k),ms=mealsFor(k),left=['pdj','midi','col','soir'].map(x=>ms.find(m=>m.k===x)).filter(m=>m&&!f?.m?.[m.k]),N={pdj:'le petit-déjeuner',midi:'le déjeuner',col:'la collation',soir:'le dîner'};
   const me=profiles().find(p=>p.me),dp=me&&pWeight(me)&&ms.length?dayPlan(me,k):null,ok=dp&&dp.pr>=.9*dayProt(me);
   if(!ms.length)h=mur('On prévoit tes repas ?','Une fois la semaine remplie, la liste de courses se fait toute seule.');
   else{const t=!left.length?(ms.every(m=>f?.m?.[m.k]==='ok')?'Tous tes repas sont suivis':'C\'est fini pour aujourd\'hui'):left.length<3?`Il te reste ${left.map(m=>N[m.k]).join(' et ')}`:left.length===ms.length?`${NB[left.length].replace(/^./,c=>c.toUpperCase())} repas prévus aujourd'hui`:`Encore ${NB[left.length]} repas`;
-   h=mur(t+(left.length===1&&ok?', et tes protéines sont bonnes.':'.'),dp?`Prévu aujourd'hui : ${n0(dp.pr)} g de protéines sur ${n0(dayProt(me))}, ${n0(Math.round(dp.e/10)*10)} kcal sur ${n0(Math.round(dayKcal(me,k)/10)*10)}.`:'')}
+   h=mur(t+(left.length===1&&ok?', et tes protéines sont bonnes.':'.'),'')+(dp?`<div class="mgs">${mGauge('Calories prévues',Math.round(dp.e/10)*10,Math.round(dayKcal(me,k)/10)*10,'kcal')}${mGauge('Protéines prévues',dp.pr,dayProt(me),'g')}</div>`:'')}
  }else if(nSeg==='semaine'){
   const pl=planOf(mWeek);let n=0,v=0;for(let i=0;i<7;i++)for(const x of SLOTS)if(x.k!=='col'||hasCol(ymd(addD(mWeek,i))))recipe(pl.slots?.[i+'-'+x.k])?n++:v++;
   h=mur(n?`${n} repas prévu${n>1?'s':''}.`:'Rien de prévu pour l\'instant.',v?`${v} case${v>1?'s':''} encore vide${v>1?'s':''}.`:'La semaine est complète.');$('mFill').hidden=!v;$('mClear').hidden=!n;

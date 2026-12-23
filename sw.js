@@ -2,7 +2,7 @@
 // Stratégie « réseau d'abord » : avec du réseau, on a toujours la dernière version ;
 // sans réseau (ou s'il met plus de 3 s à répondre), on sert la copie en cache.
 // Changer VERSION renouvelle le cache.
-const VERSION='hub-2026-12-23-ecarts';
+const VERSION='hub-2026-12-23-jauges';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/cloud.css', 'css/mur.css',

@@ -95,7 +95,9 @@ La part de séries réussies ne s'affiche que pour les séances où l'objectif a
 
 - **Aujourd'hui :** séances faites et ce qu'elles rapportent ; la séance du jour et « Commencer » ; la semaine, avec les séances du programme à venir ; le prochain repas ; + 1 verre d'eau.
 - **Programme :** semaines en bâtons ; les séances de la semaine, celle du jour dépliée. « Modifier » regroupe ajuster, changer et les conseils.
-- **Suivi :** « Plus fort », une courbe puis chaque exercice. Lignes « Tu es chaud » et « Face-à-face ». « Toutes mes séances » (journal, régularité) et « Mon poids » en bas.
+- **Suivi :** « Plus fort » et une courbe, puis seulement les 3 meilleurs exercices et « Tous mes exercices ». En bas, 4 boutons : « Tu es chaud », Face-à-face, Mes séances, Mon poids.
+  - Une performance s'écrit toujours avec ses séries et ses reps : « 5 × 5 à 95 kg » (ce qui a été fait, sinon ce qui était prévu).
+  - Le mur garde la même hauteur sur toutes les pages du Suivi, et le retour prend la place du titre : la ligne jaune ne bouge pas.
 - **Face-à-face :** page ouverte depuis le Suivi, toi contre toi d'avant. On choisit l'adversaire (1 mois, 2 mois, 1 an).
 - **Nutrition :** repas du jour à cocher, eau en bâtons ; sous-onglets Semaine et Courses. Toucher un repas ouvre les idées, « Écart » et le détail.
 - **Profil :** 6 lignes : objectifs, échéances, foyer et goûts, recettes et ingrédients, minuteur, réglages et compte. L'échéance la plus proche est la phrase du haut.

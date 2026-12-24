@@ -195,7 +195,7 @@
         // case de gainage prévue en secondes mais exercice compté en répétitions : ~4 s par répétition
         const conv = sl.role === 'gainage' && exo.unit === 'reps' && !(sl.rx && sl.rx[exo.id]);
         const r0 = conv ? Math.max(1, Math.round(d.r / 4)) : d.r;
-        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, r0 + t), unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
+        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, r0 + t), base: dose(sl, program.level, 1, 0, null, exo).r, unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
       }
     });
     // séances écrites case par case (S.auto) : durée calculée d'après le contenu du jour

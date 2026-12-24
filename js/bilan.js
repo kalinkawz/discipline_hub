@@ -25,7 +25,7 @@
       if (s.status !== 'done' || !s.date || s.date > today) continue;
       for (const e of s.ex || []) {
         const n = String(e.n || '').trim().replace(/\s+/g, ' '), kg = num(e.kg), txt = String(e.r || '');
-        if (!n || /min|round/i.test(txt)) continue;
+        if (!n || e.test || /min|round/i.test(txt)) continue; // un test de 1RM ne se compare pas à des séries
         const reps = Math.max(0, ...String(e.done || '').split(',').map(num), num(txt));
         const pt = { d: s.date, r: parseInt(txt) || 0, s: parseInt(e.s) || 0, f: format(e) };
         if (kg > 0) add(n.toLowerCase(), n, 'kg', { ...pt, v: kg });

@@ -247,5 +247,6 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 /* « Mon matériel change » */
 .sol .gq-l{display:block;margin:0 0 16px;font-size:1rem;font-weight:650;color:var(--sur)}.gq-l input{display:block;width:100%;min-height:48px;margin-top:6px;padding:0 12px;font-size:1rem}.sol .seg+.gq-l{margin-top:16px}
 .gq-g{display:grid;gap:8px}.sol .gq-g .gchip{width:100%;min-height:52px;padding:8px 14px;text-align:left;font-size:1rem}.gq-g small{display:block;font-weight:400;font-size:.8529rem;opacity:.85}
-.gq-k label{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;font-size:1rem;font-weight:600;color:var(--sur)}.gq-i{flex:none;display:flex;align-items:center;gap:8px}.gq-i input{width:5rem;min-height:44px;text-align:right;padding:0 10px;font-size:1rem}
+.sol .gq-k li{align-items:center;gap:10px}.gq-k li>span:first-child{flex:1;min-width:0;font-weight:600}.gq-i{flex:none;display:flex;align-items:center;gap:6px;color:var(--sur)}.gq-i input{width:4rem;min-height:44px;text-align:center;padding:0 6px;font-size:1rem}.gq-i input[data-k=reps]{width:3rem}
+.rmh small{display:block;color:var(--sur2);font-size:.8529rem}.rmh .mlk{display:block;min-height:44px;padding:0;font-size:.8824rem}
 #pgBody>.mb1[data-gq]{margin-top:18px}

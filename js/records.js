@@ -1,0 +1,85 @@
+// Records : 1RM estimé, charge de travail, moment des tests.
+// Fonctions pures, sans accès à la page ni aux données : testées par tests/records.test.js.
+// Un record saisi ou testé est un doc { kind: 'measure', m: 'rm', exo, label, date, v, unit: 'kg' | 'reps', kg, reps, src: 'saisi' | 'test' }.
+(() => {
+  const DAY = 864e5, MAXR = 10;
+  const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
+  const days = (a, b) => Math.round((Date.parse(b + 'T00:00Z') - Date.parse(a + 'T00:00Z')) / DAY);
+  const to = (v, s) => Math.round(v / s) * s;
+
+  // 1RM estimé d'une série menée près de l'échec (formule d'Epley). Au-delà de 10 répétitions : trop imprécis, 0.
+  const rm = (kg, reps) => (!(kg > 0) || !(reps >= 1) || reps > MAXR ? 0 : reps === 1 ? kg : to(kg * (1 + reps / 30), 0.5));
+
+  // Mouvements à la barre : vrai test à une répétition (débutant : série lourde de 3 à 5).
+  const BARRE = ['dev-couche', 'squat-barre', 'souleve-terre', 'dev-militaire'];
+  // Au poids du corps : le plus de répétitions possible.
+  const REPS = ['pompes', 'pompes-pieds-sureleves', 'pompes-pike', 'pompes-diamant', 'dips-support', 'tractions', 'tirage-serviette', 'rowing-table', 'squat'];
+  function kind(exo, level) {
+    if (BARRE.includes(exo.id)) return level === 'deb' ? 'lourd' : 'rm';
+    if (exo.load) return /^(force-haut|force-bas|tirage)$/.test(exo.role) ? 'lourd' : null;
+    return REPS.includes(exo.id) ? 'max' : null;
+  }
+
+  // Charge pour des séries de `reps` en gardant 2 ou 3 répétitions en réserve ; barre : pas de 2,5 kg, sinon 1 kg.
+  const charge = (v, reps, exo) => { const x = v / (1 + (reps + 2.5) / 30), s = (exo?.need || []).includes('barre') ? 2.5 : 1; return Math.max(s, to(x, s)); };
+  // Répétitions par série d'après le maximum en une série.
+  const series = max => Math.max(1, Math.round(max * 0.65));
+
+  // Meilleure valeur d'un exercice fait en séance : { v, kg, reps } ou null.
+  function fait(exo, kg, reps) {
+    const l = reps.filter(r => r > 0);
+    if (exo.load) return l.map(r => ({ v: rm(kg, r), kg, reps: r })).reduce((a, b) => (b.v > (a?.v || 0) ? b : a), null);
+    return REPS.includes(exo.id) && !(kg > 0) && l.length ? { v: Math.max(...l), kg: 0, reps: Math.max(...l) } : null;
+  }
+
+  // Histoire des records par exercice : { id: { exo, unit, pts: [{ d, v, kg, reps, src, id }], best } }.
+  // Une séance n'y entre que si elle bat tout ce qui précède ; une saisie ou un test y est toujours.
+  function histoire(exos, measures, sessions, today) {
+    const byN = new Map(exos.map(e => [e.n.toLowerCase(), e])), byId = new Map(exos.map(e => [e.id, e])), raw = {}, out = {};
+    const add = (e, p) => (raw[e.id] ??= []).push(p);
+    for (const m of measures) if (m.m === 'rm' && byId.has(m.exo) && num(m.v) > 0 && m.date <= today) add(byId.get(m.exo), { d: m.date, v: num(m.v), kg: num(m.kg), reps: num(m.reps), src: m.src || 'saisi', id: m.id });
+    for (const s of sessions) if (s.status === 'done' && s.date && s.date <= today) for (const x of s.ex || []) {
+      const e = byN.get(String(x.n || '').trim().toLowerCase());
+      if (!e || e.unit !== 'reps' || x.test) continue;
+      const got = String(x.done || '').split(',').map(num).filter(r => r > 0), f = fait(e, num(x.kg), got.length ? got : [num(x.r)]);
+      if (f && f.v > 0) add(e, { d: s.date, ...f, src: 'seance' });
+    }
+    for (const id in raw) {
+      // le même jour, la saisie passe avant la séance
+      const l = raw[id].sort((a, b) => a.d.localeCompare(b.d) || (a.src === 'seance') - (b.src === 'seance'));
+      let best = null;
+      const pts = l.filter(p => { const up = !best || p.v > best.v; if (up) best = p; return up || p.src !== 'seance'; });
+      out[id] = { exo: byId.get(id), unit: byId.get(id).load ? 'kg' : 'reps', pts, best };
+    }
+    return out;
+  }
+
+  // Tests de la semaine : en semaine 4 (allégée, donc plus frais), hors affûtage et récupération,
+  // pour un exercice déjà fait au moins 2 fois en 5 semaines et pas testé depuis 3 semaines.
+  // Deux par séance au plus, une fois par exercice. Renvoie { slotKey: 'rm' | 'lourd' | 'max' }.
+  function tests(w, level, hist, sessions, today) {
+    const out = {}, seen = new Set();
+    if (w.week !== 4 || w.phase || w.pending) return out;
+    const nb = {};
+    for (const s of sessions) if (s.status === 'done' && s.date && days(s.date, today) >= 0 && days(s.date, today) <= 35)
+      for (const n of new Set((s.ex || []).map(x => String(x.n || '').trim().toLowerCase()))) nb[n] = (nb[n] || 0) + 1;
+    for (const s of w.sessions) {
+      if (s.doneId || s.club) continue;
+      let k = 0;
+      for (const e of s.ex) {
+        const t = kind(e.exo, level);
+        if (!t || k >= 2 || seen.has(e.exo.id) || (nb[e.exo.n.toLowerCase()] || 0) < 2) continue;
+        if ((hist[e.exo.id]?.pts || []).some(p => p.src === 'test' && days(p.d, today) < 21)) continue;
+        out[e.slotKey] = t; seen.add(e.exo.id); k++;
+      }
+    }
+    return out;
+  }
+
+  // Montée en charge avant un test, d'après le record connu.
+  const montee = (v, exo) => (v > 0 ? [[5, 0.5], [3, 0.7], [1, 0.85]].map(([r, p]) => ({ r, kg: to(v * p, (exo.need || []).includes('barre') ? 2.5 : 1) })) : []);
+
+  const api = { rm, kind, charge, series, fait, histoire, tests, montee, MAXR };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else window.carnetRecords = api;
+})();

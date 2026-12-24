@@ -159,3 +159,72 @@ test('combat : force, puissance, cou et adducteurs, rien de plus de 60 min', () 
   for (const id of ['goblet-squat', 'tractions', 'cou', 'copenhague', 'swing-kettlebell']) assert.ok(ids.includes(id), id);
   for (const { sp, w: wk } of shownWeeks({ day: '2027-01-18' })) if (sp.id === 'savate') assert.ok(wk.sessions.every(s => s.dur <= 60), wk.sessions.map(s => s.key + ' ' + s.dur).join());
 });
+
+// Matériel précis (« Mon matériel change »)
+const G = D.GEAR.map(g => g.id);
+const base = o => ({ sport: 'muscu', poste: 'force', equip: 0, level: 'reg', perWeek: 3, clubDays: [], matchDay: null, start: '2026-12-21', swaps: {}, removed: [], added: [], dur: {}, ...o });
+const names = (p, day, asOf) => P.buildWeek(p, D, day, asOf).sessions.map(s => s.ex.map(e => e.exo.id));
+
+test('matériel précis : tout besoin existe dans la liste, les exercices sans matériel ne demandent rien', () => {
+  for (const e of D.EXOS) {
+    assert.equal(!!e.need, e.eq > 0, e.id);
+    for (const n of e.need || []) assert.ok(n === 'salle' || G.includes(n), `${e.id} : ${n}`);
+  }
+});
+
+test('matériel précis : aucune des 256 combinaisons ne demande autre chose, ni ne répète un exercice', () => {
+  for (const sp of D.SPORTS.filter(s => D.SHOWN.includes(s.id))) for (const po of sp.postes) for (let m = 0; m < 1 << G.length; m++) {
+    const gear = G.filter((_, i) => m >> i & 1);
+    const w = P.buildWeek(base({ sport: sp.id, poste: po.id, perWeek: 5, equip: 2, gear }), D, '2026-12-21');
+    for (const s of w.sessions.filter(s => !s.club)) {
+      assert.equal(s.ex.length, D.SESSIONS[s.key].slots.length);
+      for (const e of s.ex) assert.ok((e.exo.need || []).every(n => gear.includes(n)), `${gear} : ${e.exo.id}`);
+      const ids = s.ex.map(e => e.exo.id);
+      assert.equal(new Set(ids).size, ids.length, `${sp.id}/${po.id}/${gear}/${s.key} : ${ids}`);
+    }
+  }
+});
+
+test('changement de matériel : pris à la date prévue, progression gardée, retour à l\'ancien après', () => {
+  const p = base({ tune: { 'gainage-planche': 5 }, kg: { 'goblet-squat': 24 } });
+  p.gears = P.changeGear(p, D, { from: '2026-12-30', to: '2027-01-10', equip: 1, gear: ['halteres'] });
+  assert.deepEqual(p.gears.map(g => g.from), ['2026-12-30', '2027-01-11']);
+  const w = P.buildWeek(p, D, '2026-12-28'), b = P.buildWeek(base(), D, '2026-12-28');
+  assert.equal(w.week, 2);
+  assert.deepEqual(w.sessions.map(s => [s.key, s.day]), b.sessions.map(s => [s.key, s.day]));
+  for (const s of w.sessions) {
+    const now = s.ex.some(e => e.exo.need);
+    assert.equal(now, s.day >= 2, `${s.key} jour ${s.day}`);
+  }
+  // une séance en retard prend le matériel du jour où on la fait
+  assert.ok(P.buildWeek(p, D, '2026-12-31').sessions.every(s => s.ex.some(e => e.exo.need)));
+  // commencer en avance une séance prévue après le changement : matériel d'aujourd'hui
+  assert.deepEqual(names(p, '2026-12-28', '2026-12-28'), names(base(), '2026-12-28'));
+  assert.deepEqual(names(p, '2027-01-11'), names(base(), '2027-01-11'));
+  const gob = P.buildWeek(p, D, '2027-01-04').sessions.flatMap(s => s.ex).find(e => e.exo.id === 'goblet-squat');
+  assert.equal(gob.kg, 24);
+});
+
+test('changement de matériel : un remplacement choisi reste s\'il convient, sinon il laisse la place', () => {
+  const w = P.buildWeek(base({ equip: 1 }), D, '2026-12-21'), e = w.sessions.flatMap(s => s.ex).find(x => x.exo.id === 'dev-halteres');
+  const p = base({ equip: 1, swaps: { [e.slotKey]: 'dev-epaules-halteres' } });
+  assert.equal(P.changeGear(p, D, { from: '2026-12-22', equip: 1, gear: ['halteres', 'banc'] })[0].swaps[e.slotKey], 'dev-epaules-halteres');
+  assert.deepEqual(P.changeGear(p, D, { from: '2026-12-22', equip: 0, gear: [] })[0].swaps, {});
+  // un choix au poids du corps laisse la place quand la salle arrive
+  const q = base({ swaps: { [e.slotKey]: 'pompes-diamant' } });
+  assert.deepEqual(P.changeGear(q, D, { from: '2026-12-22', equip: 2, gear: null })[0].swaps, {});
+});
+
+test('changement de matériel : un nouveau changement remplace ceux prévus après lui', () => {
+  const p = base();
+  p.gears = P.changeGear(p, D, { from: '2027-01-10', equip: 2, gear: null });
+  assert.deepEqual(P.changeGear(p, D, { from: '2027-01-05', equip: 1, gear: ['halteres'] }).map(g => g.from), ['2027-01-05']);
+  assert.equal(P.at({ ...p, gears: P.changeGear(p, D, { from: '2027-01-05', to: '2027-01-20', equip: 0, gear: [] }) }, '2027-01-21').equip, 2);
+});
+
+test('aperçu : exercices qui changent, séance par séance', () => {
+  const p = base(), d = P.gearDiff(p, { ...p, equip: 2 }, D, '2026-12-21');
+  assert.ok(d.list.some(s => s.ex.some(x => x.b.exo.id === 'squat-barre' && !x.a.exo.need)));
+  assert.ok(d.same > 0);
+  assert.equal(P.gearDiff(p, p, D, '2026-12-21').list.length, 0);
+});

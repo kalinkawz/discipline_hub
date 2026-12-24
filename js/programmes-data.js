@@ -348,7 +348,22 @@
   const LEVELS = [{ id: 'deb', n: 'Débutant', d: 'Je commence ou je reprends.' }, { id: 'reg', n: 'Régulier', d: 'Je m\'entraîne depuis quelques mois.' }, { id: 'conf', n: 'Confirmé', d: 'Plusieurs années de pratique.' }];
   const EQUIP = [{ id: 0, n: 'Rien', d: 'Poids du corps uniquement.' }, { id: 1, n: 'Petit matériel', d: 'Haltères, élastiques, barre de traction, corde, sac…' }, { id: 2, n: 'Salle', d: 'Barres, machines, poulies.' }];
 
-  const api = { EXOS, SESSIONS, SPORTS, SHOWN, INDICATORS, LEVELS, EQUIP };
+  // Matériel précis (écran « Mon matériel change ») : need = ce qu'un exercice demande.
+  // 'salle' = seulement avec une salle complète. Un exercice sans need se fait sans rien.
+  const GEAR = [{ id: 'halteres', n: 'Haltères ou kettlebell' }, { id: 'barre', n: 'Barre et disques' }, { id: 'rack', n: 'Supports de barre', d: 'Pour poser la barre au squat et au développé couché.' },
+    { id: 'banc', n: 'Banc' }, { id: 'traction', n: 'Barre de traction' }, { id: 'elastiques', n: 'Élastiques' }, { id: 'corde', n: 'Corde à sauter' }, { id: 'sac', n: 'Sac de frappe' }];
+  const NEED = {
+    halteres: ['dev-halteres', 'dev-epaules-halteres', 'rowing-haltere', 'goblet-squat', 'souleve-roumain-halteres', 'fentes-halteres', 'swing-kettlebell', 'elevations-laterales', 'curl-halteres', 'extension-triceps-halteres'],
+    barre: ['dev-militaire', 'rowing-barre', 'souleve-terre', 'curl-barre', 'squat-barre', 'dev-couche', 'hip-thrust'],
+    rack: ['squat-barre', 'dev-couche'], banc: ['dev-couche', 'hip-thrust'], traction: ['tractions'],
+    elastiques: ['tirage-elastique', 'rotation-externe-elastique', 'lancer-elastique'], corde: ['corde'], sac: ['sac-frappe'],
+  };
+  for (const e of EXOS) if (e.eq > 0) {
+    const need = Object.keys(NEED).filter(k => NEED[k].includes(e.id));
+    e.need = need.length ? need : ['salle'];
+  }
+
+  const api = { EXOS, SESSIONS, SPORTS, SHOWN, INDICATORS, LEVELS, EQUIP, GEAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProgData = api;
 })();

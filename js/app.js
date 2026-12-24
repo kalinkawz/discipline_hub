@@ -1490,19 +1490,20 @@ document.addEventListener('change',e=>{const s=e.target.closest('[data-wzdur]');
    gq = réponses en cours { step, from, to, gym, gear, rec } ; rien n'est enregistré avant la validation. */
 let gq=null;
 const gearNext=cur=>(cur?.gears||[]).filter(g=>g.from>today());
-const gearTxt=g=>{if(Array.isArray(g.gear))return g.gear.length?PD.GEAR.filter(x=>g.gear.includes(x.id)).map((x,i)=>i?x.n.toLowerCase():x.n).join(', '):'Sans matériel';
+const gearTxt=g=>{if(Array.isArray(g.gear))return PD.GEAR.some(x=>g.gear.includes(x.id))?PD.GEAR.filter(x=>g.gear.includes(x.id)).map((x,i)=>i?x.n.toLowerCase():x.n).join(', '):'Sans matériel';
  return g.equip===2?'Salle complète':g.equip?PD.EQUIP.find(x=>x.id===g.equip).n:'Sans matériel'};
 function gearOpen(cur){
  const c=PE.at(cur,today()),all=c.equip===1&&!c.gear;
- gq={step:1,from:today(),to:'',tmp:false,gym:c.equip===2&&!c.gear,gear:c.gear?[...c.gear]:all?['halteres','traction','elastiques','corde','sac']:[],rec:{}};renderProg();scrollTo(0,0)}
+ gq={step:1,from:today(),to:'',tmp:false,gym:c.equip===2&&!c.gear,gear:c.gear?[...c.gear]:all?['traction','halteres','elastiques','corde','sac']:[],rec:{}};renderProg();scrollTo(0,0)}
 // programme avec les réponses en cours
 function gearNew(cur){
  const g=gq.gym?{equip:2,gear:null}:{equip:gq.gear.includes('barre')?2:gq.gear.length?1:0,gear:PD.GEAR.map(x=>x.id).filter(x=>gq.gear.includes(x))};
  return {...cur,gears:PE.changeGear(cur,PE.withCustom(cur,PD),{from:gq.from,to:gq.tmp?gq.to:'',...g})}}
 function gearCmp(cur){
  const p=gearNew(cur),day=gq.from<cur.start?cur.start:gq.from,D=PE.withCustom(cur,PD),d=PE.gearDiff(PE.at(cur,gq.from),PE.at(p,gq.from),D,day);
- const seen=new Set(),load=d.list.flatMap(s=>s.ex.map(x=>x.b)).filter(e=>e.exo.load||RC.kind(e.exo)).filter(e=>!seen.has(e.exo.id)&&seen.add(e.exo.id));
- const pa=recPatch(cur,load);if(gq.step===4)for(const s of d.list)for(const x of s.ex){const id=x.b.exo.id;x.b={...x.b,kg:num(pa.kg[id]),r:Math.max(1,x.b.r+(num(pa.tune[id])-num(cur.tune?.[id])))}}
+ const news=new Set(d.list.flatMap(s=>s.ex.map(x=>x.b.exo.id))),load=recAsk(p,day,gq.from).filter(e=>!e.exo.load||news.has(e.exo.id));
+ const pa=recPatch(cur,load),pr={};if(gq.step===4)for(const s of PE.buildWeek({...p,...pa,phase:null},PD,day,gq.from).sessions)for(const e of s.ex)pr[e.slotKey]=e.r;
+ if(gq.step===4)for(const s of d.list)for(const x of s.ex){const id=x.b.exo.id;x.b={...x.b,kg:num(pa.kg[id]),r:pr[x.b.slotKey]||x.b.r}}
  return {p,d,load}}
 function gearBack(){if(gq.step===1||gq.only)gq=null;else{gq.step--;if(gq.step===3&&!gearCmp(currentProgram()).load.length)gq.step--}renderProg();scrollTo(0,0)}
 async function gearGo(){
@@ -1518,7 +1519,7 @@ function renderGear(cur){
  const c=gq.only?{load:recList(cur),d:{list:[]}}:gearCmp(cur),st=gq.step,day=x=>esc(fmtDay(parse(x)).replace(/\.$/,''));
  const T4=c.d.list.length?'Voilà ce qui change.':'Tes exercices restent les mêmes.';
  const [t,n]=[['À partir de quand ?','Question 1 sur 3. Avant cette date, rien ne change.'],['Qu\'est-ce que tu auras ?','Question 2 sur 3. Coche tout ce que tu as. Rien de coché : au poids du corps.'],
-  [gq.only?'Mes records.':'Quels sont tes records ?',(gq.only?'':'Question 3 sur 3. ')+'Ton 1RM, testé ou estimé, ou ta meilleure série. Laisse vide si tu ne sais pas.'],
+  [gq.only?'Mes records.':'Quels sont tes records ?',(gq.only?'':'Question 3 sur 3. ')+`Ton maximum de répétitions${c.load.some(e=>e.exo.load)?', et ton 1RM (testé ou estimé) avec des poids':''}. Laisse vide si tu ne sais pas.`],
   [T4,`À partir du ${day(gq.from)}${gq.tmp?`, jusqu'au ${day(gq.to)}`:''}. Tes semaines, tes séances faites et tes réglages sont gardés.`]][st-1];
  $('pgHead').innerHTML=`<button type="button" class="mbk" data-pg="back">${st===1||gq.only?'Annuler':'Retour'}</button><p class="mur-h">${esc(t)}</p><p class="mur-p">${esc(n)}</p>`;
  const go=l=>`<button type="button" class="mb1" data-gq="go">${l}</button>`;
@@ -1527,7 +1528,7 @@ function renderGear(cur){
    ${gq.tmp?`<label class="gq-l">Dernier jour<input type="date" data-gqd="to" min="${esc(gq.from||today())}" value="${esc(gq.to)}"></label><p class="note">Ensuite, tu retrouves tes exercices d'avant.</p>`:''}${go('Continuer')}`
   :st===2?`<div class="gq-g"><button type="button" class="gchip" data-gq="gym" aria-pressed="${gq.gym}">Salle complète<small>Barres, machines, poulies.</small></button></div>
    ${gq.gym?'':`<h2 class="nsec">Ou à la maison</h2><div class="gq-g">${PD.GEAR.map(x=>`<button type="button" class="gchip" data-gq="gear" data-v="${x.id}" aria-pressed="${gq.gear.includes(x.id)}">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</button>`).join('')}</div>`}${go('Continuer')}`
-  :st===3?`<p class="note">Note 100 kg × 1, ou 80 kg × 6 : je calcule le reste. Avec deux haltères, note le poids d'un seul.</p><ul class="pg-ex gq-k">${c.load.map(e=>{const id=esc(e.exo.id),v=gq.rec[e.exo.id]||{},f=(k,l)=>`<input inputmode="${k==='kg'?'decimal':'numeric'}" autocomplete="off" aria-label="${esc(e.exo.n)}, ${l}" data-gqr="${id}" data-k="${k}"${k==='reps'&&e.exo.load?' placeholder="1"':''} value="${esc(v[k]||'')}">`;
+  :st===3?`<p class="note">Pas de minimum : une seule traction, ça compte.${c.load.some(e=>e.exo.load)?' Avec des poids, note 100 kg × 1 ou 80 kg × 6 : je calcule le reste. Avec deux haltères, note le poids d\'un seul.':''}</p><ul class="pg-ex gq-k">${c.load.map(e=>{const id=esc(e.exo.id),v=recIn(e),f=(k,l)=>`<input inputmode="${k==='kg'?'decimal':'numeric'}" autocomplete="off" aria-label="${esc(e.exo.n)}, ${l}" data-gqr="${id}" data-k="${k}"${k==='reps'&&e.exo.load?' placeholder="1"':''} value="${esc(v[k]||'')}">`;
     return `<li><span>${esc(e.exo.n)}<small data-gqh="${id}">${esc(recHint(e))}</small></span><span class="gq-i">${e.exo.load?f('kg','charge en kg')+' kg ×':''}${f('reps','répétitions')}${e.exo.load?'':' rép.'}</span></li>`}).join('')}</ul>${go(gq.only?'Enregistrer':'Voir ce qui change')}`
   :`${c.d.list.length?c.d.list.map(s=>`<h2 class="nsec">${esc(s.n)}</h2><ul class="pg-ex">${s.ex.map(x=>`<li><span>${esc(x.b.exo.n)}${x.a?`<small>À la place de : ${esc(x.a.exo.n)}</small>`:''}</span><b>${esc(fmtDose(x.b))}${x.b.kg>0?' à '+esc(fmtKg(x.b.kg)):''}</b></li>`).join('')}</ul>`).join('')+(c.d.same?`<p class="note">Les autres exercices ne changent pas.</p>`:'')
     :`<p class="note">${cur.custom?'Ton programme perso reste faisable avec ce matériel. Pour utiliser de nouveaux exercices, passe par « Ajuster ce programme ».':'Ce matériel ne change pas les exercices de ce programme.'}</p>`}${go('Valider')}`;
@@ -1543,23 +1544,27 @@ for(const ev of ['input','change'])$('pgBody').addEventListener(ev,e=>{if(!gq)re
 const recHist=()=>RC.histoire(PD.EXOS,measures(),done(),today());
 const recF=(u,v)=>u==='kg'?fmtKg(v):`${v} rép.`;
 function recOpen(){if(tab!=='programme')showTab('programme');wiz=null;pgMenu=true;gq={only:true,step:3,from:today(),rec:{}};renderProg();scrollTo(0,0)}
-// exercices du programme (matériel actuel) dont le record sert à quelque chose
-function recList(cur){const seen=new Set(),d=cur.start>today()?cur.start:today();
- return PE.buildWeek({...cur,phase:null},PD,d,d).sessions.flatMap(s=>s.ex).filter(e=>(e.exo.load||RC.kind(e.exo))&&!seen.has(e.exo.id)&&seen.add(e.exo.id))}
-// saisie en cours pour un exercice : { v, kg, reps } ; une charge sans répétitions = 1RM
-function recVal(e){const x=gq.rec[e.exo.id]||{},kg=num(x.kg),n=Math.round(num(x.reps));
+// exercices dont on demande le record : pompes, tractions et dips (si le matériel le permet), puis ceux avec poids du programme
+function recAsk(prog,ref,asOf){const c=PE.at(prog,asOf),ex=PE.buildWeek({...prog,phase:null},PD,ref,asOf).sessions.flatMap(s=>s.ex),seen=new Set();
+ const reps=PD.EXOS.filter(x=>RC.REPS.includes(x.id)&&PE.canDo(x,c.equip,c.gear)).sort((a,b)=>RC.REPS.indexOf(a.id)-RC.REPS.indexOf(b.id)).map(x=>ex.find(e=>e.exo.id===x.id)||{exo:x});
+ return [...reps,...ex.filter(e=>e.exo.load&&!seen.has(e.exo.id)&&seen.add(e.exo.id))]}
+const recList=cur=>recAsk(cur,cur.start>today()?cur.start:today(),today());
+// valeurs affichées : ce que l'appli sait déjà, remplacé par ce que tu tapes
+function recIn(e){const b=recHist()[e.exo.id]?.best;return{...(b?{kg:b.kg?String(b.kg).replace('.',','):'',reps:String(b.reps)}:{}),...(gq.rec[e.exo.id]||{})}}
+// saisie en cours pour un exercice : { v, kg, reps } ; une charge sans répétitions = 1RM ; null si rien n'a été touché
+function recVal(e){if(!gq.rec[e.exo.id])return null;const x=recIn(e),kg=num(x.kg),n=Math.round(num(x.reps));
  if(!e.exo.load)return n>0?{v:n,kg:0,reps:n}:null;
  return kg>0?{v:RC.rm(kg,n||1),kg,reps:n||1}:null}
 const recBad=l=>l.some(e=>{const x=recVal(e);return x&&!(x.v>0)});
 // répétitions de base de la case, sans réglage ni variation de la semaine
 const recBase=e=>e.base||e.r;
 function recHint(e){const x=recVal(e);
- if(!x){const b=recHist()[e.exo.id]?.best;return b?`Record actuel : ${recF(e.exo.load?'kg':'reps',b.v)}`:e.exo.load?'':'En une seule série'}
+ if(!x){const b=recHist()[e.exo.id]?.best;return b?(e.exo.load&&b.reps>1?`Déjà noté. 1RM estimé : ${fmtKg(b.v)}`:'Déjà noté'):e.exo.load?'':'Maximum en une série'}
  if(!(x.v>0))return'10 répétitions au plus';
  return e.exo.load?`${x.reps>1?`1RM estimé : ${fmtKg(x.v)}. `:''}Séries de ${e.r} à ${fmtKg(RC.charge(x.v,e.r,e.exo))}`:`Séries d'environ ${RC.series(x.v)}`}
 // charges et répétitions du programme d'après les records saisis
 function recPatch(cur,l){const kg={...(cur.kg||{})},tune={...(cur.tune||{})};
- for(const e of l){const x=recVal(e);if(!x||!(x.v>0))continue;if(e.exo.load)kg[e.exo.id]=RC.charge(x.v,e.r,e.exo);else tune[e.exo.id]=RC.series(x.v)-recBase(e)}
+ for(const e of l){const x=recVal(e);if(!x||!(x.v>0))continue;if(e.exo.load)kg[e.exo.id]=RC.charge(x.v,e.r,e.exo);else if(e.r)tune[e.exo.id]=RC.series(x.v)-recBase(e)}
  return{kg,tune}}
 const recDoc=(exo,x,src)=>({id:'rm-'+uid(),kind:'measure',m:'rm',exo:exo.id,label:exo.n,date:today(),v:x.v,unit:exo.load?'kg':'reps',kg:x.kg,reps:x.reps,src,ts:Date.now()});
 const recDocs=l=>l.map(e=>[e,recVal(e)]).filter(([,x])=>x?.v>0).map(([e,x])=>recDoc(e.exo,x,'saisi'));

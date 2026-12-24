@@ -195,7 +195,9 @@
         // case de gainage prévue en secondes mais exercice compté en répétitions : ~4 s par répétition
         const conv = sl.role === 'gainage' && exo.unit === 'reps' && !(sl.rx && sl.rx[exo.id]);
         const r0 = conv ? Math.max(1, Math.round(d.r / 4)) : d.r;
-        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, r0 + t), base: dose(sl, program.level, 1, 0, null, exo).r, unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
+        // répétitions de départ de la case ; un réglage négatif suit en proportion (1 traction reste 1 traction)
+        const b0 = dose(sl, program.level, 1, 0, null, exo).r, base = conv ? Math.max(1, Math.round(b0 / 4)) : b0;
+        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, t < 0 && base > 0 ? Math.round(r0 * Math.max(0, base + t) / base) : r0 + t), base, unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
       }
     });
     // séances écrites case par case (S.auto) : durée calculée d'après le contenu du jour
@@ -264,7 +266,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, withCustom, at, changeGear, gearDiff };
+  const api = { canDo, cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, withCustom, at, changeGear, gearDiff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

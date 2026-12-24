@@ -882,6 +882,8 @@ function scaleFor(r,target,w,protT){
 const SLOTS=[{k:'pdj',n:'Petit-déj',m:'pdj'},{k:'midi',n:'Déjeuner',m:'repas'},{k:'soir',n:'Dîner',m:'repas'},{k:'col',n:'Collation',m:'col'}];
 const MEALN={pdj:'Petit-déjeuner',repas:'Déjeuner ou dîner',col:'Collation'};
 const PCOL=['#5856d6','#ff9500','#34c759','#ff2d55','#007aff'];
+// catégorie d'ingrédients dépliée (une seule à la fois)
+let icOpen=null;document.addEventListener('toggle',e=>{const d=e.target;if(!d?.matches?.('.icat')||!d.isConnected)return;if(d.open){icOpen=d.dataset.ic;for(const x of document.querySelectorAll('.icat[open]'))if(x!==d)x.open=false}else if(icOpen===d.dataset.ic)icOpen=null},true);
 const mOpen=new Set([today()]);document.addEventListener('toggle',e=>{const d=e.target?.dataset?.md;if(d){if(e.target.open)mOpen.add(d);else mOpen.delete(d)}},true);
 let mWeek=monday(new Date()),pedit=null,redit=null,sedit=null;
 const profiles=()=>Object.values(items).filter(x=>x.kind==='profile').sort((a,b)=>(b.me?1:0)-(a.me?1:0)||(a.ts||0)-(b.ts||0));
@@ -1055,7 +1057,9 @@ function renderMeals(){
  const ingBtn=i=>`<button type="button" class="rpick" data-ie="${esc(i.id)}">${esc(i.name)}<small>${esc(per100(uLine(i)))}</small></button>`;
  $('mIng').innerHTML=(mi.length?'':`<p class="note">Un aliment introuvable dans la liste ? Crée-le ici avec ses valeurs pour 100 g (sur l'étiquette), et range-le dans une catégorie si tu veux.</p>`)
   +cats.map(c=>{const L=mi.filter(i=>(i.cat||'')===c),o=off.includes(c);
-   return cats.length===1&&!c?L.map(ingBtn).join(''):`<div class="icat${o?' off':''}"><div class="icat-h"><b>${esc(c||'Sans catégorie')}</b><small>${L.length}</small>${c?L.length?`<button type="button" data-icoff="${esc(c)}" aria-pressed="${!o}">${o?'En pause':'Proposés'}</button>`:`<button type="button" class="icdel" data-icdel="${esc(c)}">Supprimer</button>`:''}</div>${o?'<p class="note">En pause : ces ingrédients ne sont plus proposés quand tu composes un repas.</p>':''}${L.map(ingBtn).join('')||'<p class="note">Aucun ingrédient dans cette catégorie.</p>'}</div>`}).join('');
+   return cats.length===1&&!c?L.map(ingBtn).join(''):`<details class="mex icat${o?' off':''}" name="icat" data-ic="${esc(c)}"${icOpen===c?' open':''}><summary><span>${esc(c||'Sans catégorie')}<small>${L.length?`${L.length} ingrédient${L.length>1?'s':''}`:'Vide'}${o?', en pause':''}</small></span></summary>
+    ${L.map(ingBtn).join('')||'<p class="note">Aucun ingrédient dans cette catégorie.</p>'}${o?'<p class="note">En pause : ces ingrédients ne sont plus proposés quand tu composes un repas.</p>':''}
+    ${c?L.length?`<button type="button" class="mb2 mb2w" data-icoff="${esc(c)}">${o?'Proposer à nouveau':'Mettre en pause'}</button>`:`<button type="button" class="mb2 mb2w icdel" data-icdel="${esc(c)}">Supprimer la catégorie</button>`:''}</details>`}).join('');
  $('mRec').innerHTML=(mr.length?'':`<p class="note">Ajoute tes recettes pour les retrouver dans le planning.</p>`)+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
 }
 // profil

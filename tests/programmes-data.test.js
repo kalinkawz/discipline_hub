@@ -187,7 +187,7 @@ test('matériel précis : aucune des 256 combinaisons ne demande autre chose, ni
 
 test('changement de matériel : pris à la date prévue, progression gardée, retour à l\'ancien après', () => {
   const p = base({ tune: { 'gainage-planche': 5 }, kg: { 'goblet-squat': 24 } });
-  p.gears = P.changeGear(p, D, { from: '2026-12-30', to: '2027-01-10', equip: 1, gear: ['halteres'] });
+  p.gears = P.changeGear(p, D, { from: '2026-12-30', to: '2027-01-10', equip: 1, gear: null });
   assert.deepEqual(p.gears.map(g => g.from), ['2026-12-30', '2027-01-11']);
   const w = P.buildWeek(p, D, '2026-12-28'), b = P.buildWeek(base(), D, '2026-12-28');
   assert.equal(w.week, 2);

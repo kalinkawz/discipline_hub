@@ -19,6 +19,7 @@
     L('dev-epaules-halteres', 'Développé épaules haltères', 'force-haut', 1, 'reps', 'Assis ou debout, sans cambrer.'),
     X('pompes', 'Pompes', 'force-haut', 0, 'reps', 'Corps gainé, poitrine près du sol. Trop dur : sur les genoux.'),
     X('pompes-pieds-sureleves', 'Pompes pieds surélevés', 'force-haut', 0, 'reps', 'Pieds sur une chaise, corps bien droit.'),
+    X('dips', 'Dips', 'force-haut', 2, 'reps', 'Aux barres parallèles, descends à 90° aux coudes. Trop dur : avec élastique ou en négatif.'),
     X('pompes-diamant', 'Pompes diamant', 'triceps', 0, 'reps', 'Mains rapprochées sous la poitrine, coudes le long du corps.'),
     A('dips-support', 'Dips sur support bas', 'triceps', 0, 'reps', 'Mains sur un canapé ou une chaise, descends à 90° aux coudes.'),
     L('dev-incline-halteres', 'Développé incliné haltères', 'force-haut', 2, 'reps', 'Banc incliné, descente lente jusqu\'aux pectoraux.'),
@@ -178,7 +179,7 @@
       C('gl', 'gainage', 3, [20, 30, 40], { pick: ['gainage-lateral'] })]),
     'mf-full': Q('Force C : exercices d\'assistance', 'muscu', 45, [ECH(6),
       C('rdl', 'force-bas', 3, [8, 8, 8], { pick: ['souleve-roumain-halteres', 'souleve-roumain-1j'], rest: 120 }),
-      C('inc', 'force-haut', 3, [8, 8, 8], { pick: ['dev-incline-halteres', 'dev-halteres', 'pompes-pieds-sureleves'], rx: { 'pompes-pieds-sureleves': [8, 10, 12] }, rest: 120 }),
+      C('inc', 'force-haut', 3, [8, 8, 8], { pick: ['dev-incline-halteres', 'dev-halteres', 'dips', 'pompes-pieds-sureleves'], rx: { dips: [5, 6, 8], 'pompes-pieds-sureleves': [8, 10, 12] }, rest: 120 }),
       C('tv', 'tirage', 3, [8, 10, 10], { pick: ['tirage-poulie', 'tractions', 'rowing-table-supination'], rx: { tractions: [5, 6, 8] }, rest: 120 }),
       C('fe', 'force-bas', 3, [8, 8, 8], { pick: ['fentes-halteres', 'fentes'], rx: { fentes: [10, 12, 12] }, rest: 90 }),
       C('gn', 'gainage', 3, [30, 40, 50], { pick: ['gainage'] })]),
@@ -188,10 +189,10 @@
     'mm-haut': Q('Haut du corps : pectoraux et dos', 'muscu', 55, [ECH(6),
       C('dev', 'force-haut', [3, 4, 4], [10, 8, 8], { pick: DEV, rx: POMP, rest: 120 }),
       C('row', 'tirage', [3, 4, 4], [10, 10, 10], { pick: ['rowing-barre', 'rowing-haltere', 'rowing-table'], rx: { 'rowing-table': [8, 10, 12] }, rest: 120 }),
-      C('inc', 'force-haut', 3, [10, 10, 10], { pick: ['dev-incline-halteres', 'pompes-pieds-sureleves'], rest: 90 }),
+      C('inc', 'force-haut', 3, [10, 10, 10], { pick: ['dev-incline-halteres', 'dips', 'pompes-pieds-sureleves'], rx: { dips: [5, 8, 10] }, rest: 90 }),
       C('tv', 'tirage', 3, [10, 10, 12], { pick: ['tirage-poulie', 'tractions', 'rowing-table-supination'], rx: { tractions: [5, 6, 8] }, rest: 90 }),
       C('el', 'prevention', 3, [12, 15, 15], { pick: ['elevations-laterales', 'ytw'], rest: 60 }),
-      C('tri', 'triceps', 3, [12, 12, 12], { pick: ['extension-triceps-poulie', 'extension-triceps-halteres', 'pompes-diamant'], rx: { 'pompes-diamant': [6, 8, 10] } })]),
+      C('tri', 'triceps', 3, [12, 12, 12], { pick: ['extension-triceps-poulie', 'extension-triceps-halteres', 'dips', 'pompes-diamant'], rx: { dips: [5, 8, 10], 'pompes-diamant': [6, 8, 10] } })]),
     'mm-bas': Q('Bas du corps : cuisses et fessiers', 'muscu', 55, [ECH(),
       C('sq', 'force-bas', [3, 4, 4], [8, 8, 8], { pick: SQUAT, rx: BULG, rest: 150 }),
       C('rdl', 'force-bas', 3, [10, 10, 10], { pick: ['souleve-roumain-halteres', 'souleve-roumain-1j'], rest: 120 }),
@@ -211,7 +212,7 @@
       C('ep', 'force-haut', 3, [10, 10, 10], { pick: ['dev-epaules-halteres', 'pompes-pike'], rx: { 'pompes-pike': [6, 8, 10] }, rest: 90 }),
       C('el', 'prevention', [3, 4, 4], [15, 15, 15], { pick: ['elevations-laterales', 'ytw'], rest: 60 }),
       C('cu', 'biceps', [3, 4, 4], [12, 12, 12], { pick: ['curl-barre', 'curl-halteres', 'rowing-table-supination'], rx: { 'rowing-table-supination': [8, 10, 12] } }),
-      C('tri', 'triceps', [3, 4, 4], [12, 12, 12], { pick: ['extension-triceps-poulie', 'extension-triceps-halteres', 'pompes-diamant'], rx: { 'pompes-diamant': [6, 8, 10] } }),
+      C('tri', 'triceps', [3, 4, 4], [12, 12, 12], { pick: ['extension-triceps-poulie', 'extension-triceps-halteres', 'dips', 'pompes-diamant'], rx: { dips: [5, 8, 10], 'pompes-diamant': [6, 8, 10] } }),
       C('fp', 'prevention', 3, [15, 15, 15], FACE),
       C('gn', 'gainage', 3, [30, 40, 50], { pick: ['gainage'] })]),
 
@@ -350,12 +351,14 @@
 
   // Matériel précis (écran « Mon matériel change ») : need = ce qu'un exercice demande.
   // 'salle' = seulement avec une salle complète. Un exercice sans need se fait sans rien.
-  const GEAR = [{ id: 'halteres', n: 'Haltères ou kettlebell' }, { id: 'barre', n: 'Barre et disques' }, { id: 'rack', n: 'Supports de barre', d: 'Pour poser la barre au squat et au développé couché.' },
-    { id: 'banc', n: 'Banc' }, { id: 'traction', n: 'Barre de traction' }, { id: 'elastiques', n: 'Élastiques' }, { id: 'corde', n: 'Corde à sauter' }, { id: 'sac', n: 'Sac de frappe' }];
+  // Choix de Nico (24/12/2026) : à la maison, les poids servent aux curls, aux extensions triceps
+  // et au développé militaire ; tous les autres exercices avec poids sont pour la salle.
+  const GEAR = [{ id: 'traction', n: 'Barre de traction' }, { id: 'dips', n: 'Barre de dips' },
+    { id: 'halteres', n: 'Haltères', d: 'Curls, extensions triceps, développé épaules.' }, { id: 'barre', n: 'Barre et disques', d: 'Développé militaire, curls.' },
+    { id: 'elastiques', n: 'Élastiques' }, { id: 'corde', n: 'Corde à sauter' }, { id: 'sac', n: 'Sac de frappe' }];
   const NEED = {
-    halteres: ['dev-halteres', 'dev-epaules-halteres', 'rowing-haltere', 'goblet-squat', 'souleve-roumain-halteres', 'fentes-halteres', 'swing-kettlebell', 'elevations-laterales', 'curl-halteres', 'extension-triceps-halteres'],
-    barre: ['dev-militaire', 'rowing-barre', 'souleve-terre', 'curl-barre', 'squat-barre', 'dev-couche', 'hip-thrust'],
-    rack: ['squat-barre', 'dev-couche'], banc: ['dev-couche', 'hip-thrust'], traction: ['tractions'],
+    traction: ['tractions'], dips: ['dips'],
+    halteres: ['curl-halteres', 'extension-triceps-halteres', 'dev-epaules-halteres'], barre: ['dev-militaire', 'curl-barre'],
     elastiques: ['tirage-elastique', 'rotation-externe-elastique', 'lancer-elastique'], corde: ['corde'], sac: ['sac-frappe'],
   };
   for (const e of EXOS) if (e.eq > 0) {

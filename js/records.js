@@ -12,8 +12,10 @@
 
   // Mouvements à la barre : vrai test à une répétition (débutant : série lourde de 3 à 5).
   const BARRE = ['dev-couche', 'squat-barre', 'souleve-terre', 'dev-militaire'];
-  // Au poids du corps : le plus de répétitions possible.
-  const REPS = ['pompes', 'pompes-pieds-sureleves', 'pompes-pike', 'pompes-diamant', 'dips-support', 'tractions', 'tirage-serviette', 'rowing-table', 'squat'];
+  // Exercices chargés avec des disques : la charge monte de 2,5 kg en 2,5 kg.
+  const SUR_BARRE = [...BARRE, 'rowing-barre', 'curl-barre', 'hip-thrust'];
+  // Au poids du corps : le plus de répétitions possible, sans minimum (choix de Nico : ces trois-là).
+  const REPS = ['pompes', 'tractions', 'dips'];
   function kind(exo, level) {
     if (BARRE.includes(exo.id)) return level === 'deb' ? 'lourd' : 'rm';
     if (exo.load) return /^(force-haut|force-bas|tirage)$/.test(exo.role) ? 'lourd' : null;
@@ -21,7 +23,7 @@
   }
 
   // Charge pour des séries de `reps` en gardant 2 ou 3 répétitions en réserve ; barre : pas de 2,5 kg, sinon 1 kg.
-  const charge = (v, reps, exo) => { const x = v / (1 + (reps + 2.5) / 30), s = (exo?.need || []).includes('barre') ? 2.5 : 1; return Math.max(s, to(x, s)); };
+  const charge = (v, reps, exo) => { const x = v / (1 + (reps + 2.5) / 30), s = SUR_BARRE.includes(exo?.id) ? 2.5 : 1; return Math.max(s, to(x, s)); };
   // Répétitions par série d'après le maximum en une série.
   const series = max => Math.max(1, Math.round(max * 0.65));
 
@@ -38,6 +40,8 @@
     const byN = new Map(exos.map(e => [e.n.toLowerCase(), e])), byId = new Map(exos.map(e => [e.id, e])), raw = {}, out = {};
     const add = (e, p) => (raw[e.id] ??= []).push(p);
     for (const m of measures) if (m.m === 'rm' && byId.has(m.exo) && num(m.v) > 0 && m.date <= today) add(byId.get(m.exo), { d: m.date, v: num(m.v), kg: num(m.kg), reps: num(m.reps), src: m.src || 'saisi', id: m.id });
+      // ancien test « Tractions max » du Suivi
+      else if (m.m === 'perf' && /^tractions max$/i.test(String(m.label || '').trim()) && byId.has('tractions') && num(m.v) > 0 && m.date <= today) add(byId.get('tractions'), { d: m.date, v: num(m.v), kg: 0, reps: num(m.v), src: 'saisi', id: m.id });
     for (const s of sessions) if (s.status === 'done' && s.date && s.date <= today) for (const x of s.ex || []) {
       const e = byN.get(String(x.n || '').trim().toLowerCase());
       if (!e || e.unit !== 'reps' || x.test) continue;
@@ -77,9 +81,9 @@
   }
 
   // Montée en charge avant un test, d'après le record connu.
-  const montee = (v, exo) => (v > 0 ? [[5, 0.5], [3, 0.7], [1, 0.85]].map(([r, p]) => ({ r, kg: to(v * p, (exo.need || []).includes('barre') ? 2.5 : 1) })) : []);
+  const montee = (v, exo) => (v > 0 ? [[5, 0.5], [3, 0.7], [1, 0.85]].map(([r, p]) => ({ r, kg: to(v * p, SUR_BARRE.includes(exo.id) ? 2.5 : 1) })) : []);
 
-  const api = { rm, kind, charge, series, fait, histoire, tests, montee, MAXR };
+  const api = { REPS, rm, kind, charge, series, fait, histoire, tests, montee, MAXR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetRecords = api;
 })();

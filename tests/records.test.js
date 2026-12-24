@@ -52,3 +52,21 @@ test('tests proposés : seulement en semaine 4, sur des exercices déjà pratiqu
   const h = { 'squat-barre': { pts: [{ d: '2027-01-12', src: 'test' }] } };
   assert.ok(!Object.keys(R.tests(w, 'reg', h, done, T)).some(k => w.sessions.flatMap(s => s.ex).find(e => e.slotKey === k).exo.id === 'squat-barre'));
 });
+
+test('maison : seuls curls, extensions triceps et développé militaire utilisent des poids ; dips et tractions avec leur barre', () => {
+  const gear = ['traction', 'dips', 'halteres', 'barre'], ok = D.EXOS.filter(e => e.need && P.canDo(e, 2, gear)).map(e => e.id).sort();
+  assert.deepEqual(ok, ['curl-barre', 'curl-halteres', 'dev-epaules-halteres', 'dev-militaire', 'dips', 'extension-triceps-halteres', 'tractions']);
+  const ids = p => P.buildWeek({ sport: 'muscu', poste: p, equip: 1, gear: ['traction', 'dips'], level: 'reg', perWeek: 4, clubDays: [], start: '2026-12-21' }, D, '2026-12-21').sessions.flatMap(s => s.ex.map(e => e.exo.id));
+  for (const p of ['force', 'muscle']) for (const x of ['dips', 'tractions', 'pompes']) assert.ok(ids(p).includes(x), `${p} : ${x}`);
+});
+
+test('pas de minimum : avec 1 traction au maximum, les séries restent à 1, même la 3e semaine', () => {
+  const prog = { sport: 'muscu', poste: 'force', equip: 1, gear: ['traction'], level: 'reg', perWeek: 3, clubDays: [], start: '2026-12-21' };
+  const f = (p, d) => P.buildWeek(p, D, d).sessions.flatMap(s => s.ex).find(e => e.exo.id === 'tractions');
+  const tune = { tractions: R.series(1) - f(prog, '2026-12-21').base };
+  for (const d of ['2026-12-21', '2027-01-04', '2027-01-11']) assert.equal(f({ ...prog, tune }, d).r, 1);
+});
+
+test('ancien test « Tractions max » repris comme record', () => {
+  assert.equal(R.histoire(D.EXOS, [{ m: 'perf', label: 'Tractions max', date: '2026-12-01', v: 9, id: 'z' }], [], T).tractions.best.v, 9);
+});

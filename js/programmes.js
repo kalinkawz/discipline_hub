@@ -104,30 +104,76 @@
     return best;
   }
 
+  // Exercice faisable avec ce matériel ? gear = liste précise (['halteres', 'banc'…]) ;
+  // sans liste, on compare seulement au niveau equip (0 rien, 1 petit matériel, 2 salle).
+  const canDo = (e, equip, gear) => (Array.isArray(gear) ? (e.need || []).every(n => gear.includes(n)) : e.eq <= equip);
+
   // Exercice d'une case : le remplacement choisi s'il convient, sinon le premier exercice
   // de slot.pick compatible avec le matériel, sinon le meilleur exercice courant du rôle
-  // (le plus équipé d'abord).
-  function fillSlot(slot, equip, data, swaps, key) {
-    let def = null;
-    for (const id of slot.pick || []) {
-      const e = data.EXOS.find(x => x.id === id);
-      if (e && e.eq <= equip) { def = e; break; }
-    }
+  // (le plus équipé d'abord). used = exercices déjà pris dans la séance, à éviter.
+  function fillSlot(slot, equip, data, swaps, key, gear, used) {
+    const ok = e => canDo(e, equip, gear), free = e => !used || !used.has(e.id);
+    const picks = (slot.pick || []).map(id => data.EXOS.find(x => x.id === id)).filter(e => e && ok(e));
+    let def = picks.find(free);
     if (!def) {
       // exercices courants d'abord ; les « alt » seulement s'il n'y a rien d'autre
-      const all = data.EXOS.filter(e => e.role === slot.role && e.eq <= equip), main = all.filter(e => !e.alt);
-      const ok = main.length ? main : all;
-      if (ok.length) def = ok.reduce((a, b) => (b.eq > a.eq ? b : a));
+      const all = data.EXOS.filter(e => e.role === slot.role && ok(e)), best = l => (l.length ? l.reduce((a, b) => (b.eq > a.eq ? b : a)) : null);
+      def = best(all.filter(e => !e.alt && free(e))) || best(all.filter(free)) || picks[0] || best(all.filter(e => !e.alt)) || best(all);
     }
     const sw = swaps && swaps[key] && data.EXOS.find(e => e.id === swaps[key]);
-    if (sw && sw.eq <= equip && (sw.role === slot.role || (def && sw.role === def.role))) return sw;
+    if (sw && ok(sw) && (sw.role === slot.role || (def && sw.role === def.role))) return sw;
     return def;
   }
 
-  function alternatives(exoId, equip, data) {
+  function alternatives(exoId, equip, data, gear) {
     const e = data.EXOS.find(x => x.id === exoId);
     if (!e) return [];
-    return data.EXOS.filter(x => x.role === e.role && x.eq <= equip && x.id !== e.id);
+    return data.EXOS.filter(x => x.role === e.role && canDo(x, equip, gear) && x.id !== e.id);
+  }
+
+  // Matériel qui change en cours de programme : program.gears = [{ from, equip, gear, swaps }], trié par date.
+  // Le reste du programme (départ, réglages, charges) est commun à toutes les périodes.
+  // Renvoie le programme tel qu'il est ce jour-là ; gi = numéro de la période (-1 : matériel de départ).
+  function at(program, day) {
+    const l = program.gears || [];
+    let gi = -1;
+    l.forEach((g, i) => { if (g.from <= day) gi = i; });
+    const g = gi < 0 ? program : l[gi];
+    return { ...program, equip: g.equip, gear: g.gear || null, swaps: g.swaps || {}, gears: null, gi };
+  }
+
+  const ymdUTC = t => new Date(t).toISOString().slice(0, 10);
+
+  // Nouvelle liste de périodes : ce matériel à partir de `from`, et l'ancien après `to` si c'est temporaire.
+  // Un remplacement choisi à la main est gardé s'il reste faisable et n'est pas moins équipé
+  // que ce que le nouveau matériel permet.
+  function changeGear(program, data, { from, to, equip, gear }) {
+    const old = at(program, from), swaps = {}, l = program.gears || [];
+    const w = buildWeek({ ...old, equip, gear: gear || null, swaps: {}, phase: null }, data, from);
+    for (const s of w.sessions) for (const e of s.ex) {
+      const sw = data.EXOS.find(x => x.id === old.swaps[e.slotKey]);
+      if (sw && canDo(sw, equip, gear) && sw.eq >= e.exo.eq) swaps[e.slotKey] = sw.id;
+    }
+    const out = [...l.filter(g => g.from < from), { from, equip, gear: gear || null, swaps }];
+    if (to) {
+      const next = ymdUTC(toUTC(to) + DAY), b = at(program, next);
+      out.push({ from: next, equip: b.equip, gear: b.gear, swaps: b.swaps }, ...l.filter(g => g.from > next));
+    }
+    return out;
+  }
+
+  // Exercices qui changent entre deux versions du programme : [{ n, ex: [{ a, b }] }] par séance.
+  function gearDiff(before, after, data, day) {
+    const wk = p => buildWeek({ ...p, phase: null }, data, day).sessions, A = {}, out = [], seen = new Set();
+    let same = 0;
+    for (const s of wk(before)) for (const e of s.ex) A[e.slotKey] = e;
+    for (const s of wk(after)) {
+      if (seen.has(s.key)) continue;
+      seen.add(s.key);
+      const ex = s.ex.map(b => ({ a: A[b.slotKey], b })).filter(x => (x.a && x.a.exo.id === x.b.exo.id ? (same++, false) : true));
+      if (ex.length) out.push({ n: s.n, ex });
+    }
+    return { list: out, same };
   }
 
   function findPoste(program, data) {
@@ -137,12 +183,13 @@
   }
 
   function makeSession(key, S, program, data, ci, phase, day) {
-    const ex = [];
+    const ex = [], used = program.gear ? new Set() : null;
     S.slots.forEach((sl, i) => {
       // sl.k : identifiant stable de la case (les remplacements y sont rattachés)
-      const slotKey = key + '.' + (sl.k ?? i), exo = fillSlot(sl, program.equip, data, program.swaps, slotKey);
+      const slotKey = key + '.' + (sl.k ?? i), exo = fillSlot(sl, program.equip, data, program.swaps, slotKey, program.gear, used);
       const d = exo && dose(sl, program.level, ci.week, ci.cycle, phase, exo);
       if (exo && d) {
+        if (used) used.add(exo.id);
         // réglage personnel venu des séances guidées (program.tune : écart en reps ou secondes)
         const t = (exo.unit === 'reps' || exo.unit === 's') && program.tune ? Number(program.tune[exo.id]) || 0 : 0;
         // case de gainage prévue en secondes mais exercice compté en répétitions : ~4 s par répétition
@@ -175,8 +222,9 @@
     return { ...data, SESSIONS, SPORTS: [...data.SPORTS.filter(x => x.id !== 'perso'), sp] };
   }
 
-  // Semaine du programme qui contient `day`.
-  function buildWeek(program, data, day) {
+  // Semaine du programme qui contient `day`. Chaque séance prend le matériel de son jour
+  // (ou de `day` si elle est en retard) ; asOf force le matériel d'une date pour toutes.
+  function buildWeek(program, data, day, asOf) {
     data = withCustom(program, data);
     const ci = cycleInfo(program.start, day), phase = program.phase || null;
     const { sp, po } = findPoste(program, data);
@@ -193,13 +241,14 @@
     // semaine pleine : les séances en trop partagent un jour déjà pris
     for (let i = 0, base = days.slice(); days.length < keys.length; i++) days.push(base[i % base.length]);
     days.sort((a, b) => a - b);
+    const mon = mondayUTC(day), pAt = d => { const x = ymdUTC(mon + d * DAY); return at(program, asOf || (x > day ? x : day)); };
     const out = club.map(d => ({ key: 'club', n: sp.club.n, type: sp.club.type, dur: sp.club.dur || 90, day: d, club: true, ex: [] }));
     if (md != null) out.push({ key: 'match', n: 'Match', type: sp.club.type, dur: sp.club.matchDur || 90, day: md, club: true, ex: [] });
     const mobKey = po.sessions.find(k => data.SESSIONS[k]?.type === 'mobilite')
       || Object.keys(data.SESSIONS).find(k => data.SESSIONS[k].type === 'mobilite');
     keys.forEach((k, i) => {
-      if (phase === 'recup' && mobKey) out.push(makeSession(mobKey, data.SESSIONS[mobKey], program, data, ci, null, days[i]));
-      else out.push(makeSession(k, data.SESSIONS[k], program, data, ci, phase, days[i]));
+      if (phase === 'recup' && mobKey) out.push(makeSession(mobKey, data.SESSIONS[mobKey], pAt(days[i]), data, ci, null, days[i]));
+      else out.push(makeSession(k, data.SESSIONS[k], pAt(days[i]), data, ci, phase, days[i]));
     });
     out.sort((a, b) => a.day - b.day);
     return { ...ci, phase, sessions: out };
@@ -215,7 +264,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, withCustom };
+  const api = { cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, withCustom, at, changeGear, gearDiff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

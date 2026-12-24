@@ -1509,7 +1509,7 @@ function renderGear(cur){
  const c=gearCmp(cur),st=gq.step,day=x=>esc(fmtDay(parse(x)).replace(/\.$/,''));
  const T4=c.d.list.length?'Voilà ce qui change.':'Tes exercices restent les mêmes.';
  const [t,n]=[['À partir de quand ?','Question 1 sur 3. Avant cette date, rien ne change.'],['Qu\'est-ce que tu auras ?','Question 2 sur 3. Coche tout ce que tu as. Rien de coché : au poids du corps.'],
-  ['Tu connais tes charges ?','Question 3 sur 3. Laisse vide si tu ne sais pas : tu commenceras léger, puis l\'appli ajustera.'],
+  ['Tu connais tes charges ?','Question 3 sur 3. Ce que tu mets pour les séries indiquées, pas ton maximum sur une répétition (1RM).'],
   [T4,`À partir du ${day(gq.from)}${gq.tmp?`, jusqu'au ${day(gq.to)}`:''}. Tes semaines, tes séances faites et tes réglages sont gardés.`]][st-1];
  $('pgHead').innerHTML=`<button type="button" class="mbk" data-pg="back">${st===1?'Annuler':'Retour'}</button><p class="mur-h">${esc(t)}</p><p class="mur-p">${esc(n)}</p>`;
  const go=l=>`<button type="button" class="mb1" data-gq="go">${l}</button>`;
@@ -1518,7 +1518,7 @@ function renderGear(cur){
    ${gq.tmp?`<label class="gq-l">Dernier jour<input type="date" data-gqd="to" min="${esc(gq.from||today())}" value="${esc(gq.to)}"></label><p class="note">Ensuite, tu retrouves tes exercices d'avant.</p>`:''}${go('Continuer')}`
   :st===2?`<div class="gq-g"><button type="button" class="gchip" data-gq="gym" aria-pressed="${gq.gym}">Salle complète<small>Barres, machines, poulies.</small></button></div>
    ${gq.gym?'':`<h2 class="nsec">Ou à la maison</h2><div class="gq-g">${PD.GEAR.map(x=>`<button type="button" class="gchip" data-gq="gear" data-v="${x.id}" aria-pressed="${gq.gear.includes(x.id)}">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</button>`).join('')}</div>`}${go('Continuer')}`
-  :st===3?`<ul class="pg-ex gq-k">${c.load.map(e=>`<li><label><span>${esc(e.exo.n)}<small>Pour ${esc(fmtDose(e))}</small></span><span class="gq-i"><input inputmode="decimal" autocomplete="off" data-gqk="${esc(e.exo.id)}" value="${esc(gq.kg[e.exo.id]??(pgKg({...e,kg:num(cur.kg?.[e.exo.id])})||''))}"> kg</span></label></li>`).join('')}</ul>${go('Voir ce qui change')}`
+  :st===3?`<p class="note">Avec deux haltères, note le poids d'un seul. Laisse vide si tu ne sais pas : tu commenceras léger, puis l'appli ajustera.</p><ul class="pg-ex gq-k">${c.load.map(e=>`<li><label><span>${esc(e.exo.n)}<small>Pour ${e.s} séries de ${e.r}</small></span><span class="gq-i"><input inputmode="decimal" autocomplete="off" data-gqk="${esc(e.exo.id)}" value="${esc(gq.kg[e.exo.id]??(pgKg({...e,kg:num(cur.kg?.[e.exo.id])})||''))}"> kg</span></label></li>`).join('')}</ul>${go('Voir ce qui change')}`
   :`${c.d.list.length?c.d.list.map(s=>`<h2 class="nsec">${esc(s.n)}</h2><ul class="pg-ex">${s.ex.map(x=>`<li><span>${esc(x.b.exo.n)}${x.a?`<small>À la place de : ${esc(x.a.exo.n)}</small>`:''}</span><b>${esc(fmtDose(x.b))}</b></li>`).join('')}</ul>`).join('')+(c.d.same?`<p class="note">Les autres exercices ne changent pas.</p>`:'')
     :`<p class="note">${cur.custom?'Ton programme perso reste faisable avec ce matériel. Pour utiliser de nouveaux exercices, passe par « Ajuster ce programme ».':'Ce matériel ne change pas les exercices de ce programme.'}</p>`}${go('Valider')}`;
 }

@@ -236,7 +236,8 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 #v-profil .evc .m,#v-profil .card .m,#v-profil .evc .note{color:var(--sur2);font-size:.8824rem;font-weight:400}
 #v-profil .card{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;box-shadow:none;margin:0;padding:12px 0;color:var(--sur)}#v-profil .card::before{display:none}#v-profil .card .t{font-weight:650}
 #v-profil .month{font:750 1.47rem/1 var(--titre);text-transform:none;letter-spacing:0;color:var(--sur);margin:24px 0 4px}
-#v-profil .icat-h small{color:var(--sur2)}#v-profil .icat-h button{background:#fff;color:#1d5c4a;border-radius:8px;min-height:44px}#v-profil .icat.off .icat-h button,#v-profil .icat-h .icdel{background:var(--sol2);color:var(--sur)}
+#v-profil .icat{margin:0;border-bottom:1px solid var(--trait)}#v-profil .icat summary{justify-content:space-between;min-height:60px;font-weight:650}#v-profil .icat summary::after{margin-right:5px}#v-profil .icat summary small{display:block;color:var(--sur2);font-weight:400;font-size:.8529rem}
+#v-profil .icat[open]{padding-bottom:14px}#v-profil .icat .mb2w{margin-top:12px}#v-profil .icat+.mb2w,#mIng+.mb2w{margin-top:16px}
 
 /* ---------- Première ouverture et connexion ---------- */
 .first>.sol>:not(#todayProg){display:none}.first .mlk{display:block;text-align:left}html.first[data-vue=semaine] #localWarn{display:none}

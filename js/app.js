@@ -973,10 +973,11 @@ function portions(r,d,slot){return eaters(slot).map(p=>portion1(p,r,d,slot))}
 // portions d'un repas du planning, chacun avec sa recette (plat commun ou variante)
 function slotPortions(pl,key,d,slot){return eaters(slot).map(p=>{const r=recFor(pl,key,p);return r?portion1(p,r,d,slot):null}).filter(Boolean)}
 const kcTxt=po=>'≈ '+Math.round(po.e/10)*10+' kcal'+(po.pr!=null?', '+Math.round(po.pr)+' g prot.':'');
+// repas déjà mangé (suivi) ou remplacé (écart) : plus rien à acheter pour lui
 function shopList(w){
  const pl=planOf(w),tot={},inf={};
  for(let i=0;i<7;i++){const d=ymd(addD(w,i));
-  for(const s of SLOTS){if(!pl.slots?.[i+'-'+s.k]||(s.k==='col'&&!hasCol(d))||foodOf(d)?.m?.[s.k]==='ok')continue;
+  for(const s of SLOTS){if(!pl.slots?.[i+'-'+s.k]||(s.k==='col'&&!hasCol(d))||foodOf(d)?.m?.[s.k])continue;
    for(const po of slotPortions(pl,i+'-'+s.k,d,s.k))for(const x of po.ing){const i=ingOf(x),key=i?x.k:'x:'+String(x.k).toLowerCase().trim();tot[key]=(tot[key]||0)+num(x.q);if(i)inf[key]=i}}}
  return Object.entries(tot).filter(([,g])=>g>0).map(([k,g])=>({k,g,n:inf[k]?.n||k.slice(2).replace(/^./,c=>c.toUpperCase()),r:inf[k]?.r||'Divers'}));
 }

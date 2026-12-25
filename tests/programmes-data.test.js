@@ -237,3 +237,18 @@ test('mobilité : de vrais exercices, 15 à 25 min, les deux côtés gardés en 
     assert.equal(s.ex.find(e => e.exo.id === 'mob-fente').s, 2);
   }
 });
+
+test('haltères à la maison : rowing, shrugs, épaules et jambes au choix, jamais posés d\'office', () => {
+  const gear = ['traction', 'dips', 'halteres'], ch = D.EXOS.filter(e => e.choix);
+  assert.ok(ch.length >= 8 && ch.every(e => e.h && P.canDo(e, 1, gear) && !P.canDo(e, 0, [])));
+  for (const sp of D.SPORTS.filter(s => D.SHOWN.includes(s.id))) for (const po of sp.postes)
+    for (const s of P.buildWeek(base({ sport: sp.id, poste: po.id, perWeek: 5, equip: 1, gear }), D, '2026-12-21').sessions) assert.ok(s.ex.every(e => !e.exo.choix), s.key);
+  const e = P.buildWeek(base({ equip: 1, gear }), D, '2026-12-21').sessions.flatMap(s => s.ex).find(x => x.exo.role === 'tirage');
+  assert.ok(P.alternatives(e.exo.id, 1, D, gear).some(x => x.id === 'rowing-haltere'));
+  const sw = P.buildWeek(base({ equip: 1, gear, swaps: { [e.slotKey]: 'rowing-haltere' } }), D, '2026-12-21').sessions.flatMap(s => s.ex).find(x => x.slotKey === e.slotKey);
+  assert.equal(sw.exo.id, 'rowing-haltere');
+  assert.equal(sw.salle, false);
+  // programme créé soi-même : l'exercice choisi reste
+  const perso = { ...base({ equip: 1, gear }), sport: 'perso', poste: 'perso', custom: [{ k: 0, n: 'A', type: 'muscu', ex: [{ k: 0, id: 'shrugs', s: 3, r: 15 }] }] };
+  assert.equal(P.buildWeek(perso, D, '2026-12-21').sessions[0].ex[0].exo.id, 'shrugs');
+});

@@ -1355,7 +1355,7 @@ function pgSessTpl(cur,s,date,status,week){
  if(s.type==='muscu')b.ex=s.ex.map(e=>({n:e.exo.n,s:String(e.s),r:e.unit==='reps'?String(e.r):`${e.r} ${e.unit}`,kg:''}));
  b.note=`${s.n} · semaine ${week} sur 4.`+(s.type!=='muscu'?' '+s.ex.map(e=>`${e.exo.n} : ${fmtDose(e)}`).join(' ; ')+'.':'');
  return b}
-const pgKg=e=>e.test?0:e.kg||(e.unit==='reps'?num(lastEx()[e.exo.n.toLowerCase()]?.kg):0);
+const pgKg=e=>e.test?0:hPose(e,e.kg||(e.unit==='reps'?num(lastEx()[e.exo.n.toLowerCase()]?.kg):0));
 function exRows(s,edit){return `<ul class="pg-ex">${s.ex.map(e=>`<li><span>${esc(e.exo.n)}<small>${esc(e.exo.cons)}</small>${edit&&!/^(echauffement|retour-calme)/.test(e.exo.role)?`<button type="button" class="pg-rep" data-wz="rep" data-v="${esc(e.slotKey)}">Remplacer</button>`:''}</span><b>${esc(fmtDose(e))}${!edit&&pgKg(e)>0?' à '+esc(fmtKg(pgKg(e))):''}</b></li>`
   +(edit&&pgRep===e.slotKey?`<li class="pg-alt"><div class="chips">${(()=>{const al=PE.alternatives(e.exo.id,wiz.d.equip,PD,wiz.d.gear);return al.length?al.map(a=>`<button type="button" class="gchip" data-wz="swap" data-v="${esc(e.slotKey)}|${esc(a.id)}">${esc(a.n)}</button>`).join(''):'<span class="note">Pas d\'autre exercice équivalent avec ce matériel.</span>'})()}</div></li>`:'')).join('')}</ul>`}
 
@@ -1490,6 +1490,30 @@ function renderWizard(){
 }
 document.addEventListener('change',e=>{const s=e.target.closest('[data-wzdur]');if(s&&wiz){wiz.d.dur[s.dataset.wzdur]=+s.value;renderProg()}});
 
+/* Haltères réglables : réglage settings.halt = { n, barre, disques: [{ kg, n }] }. Les charges proposées à la maison
+   sont toujours montables avec ces disques ; rien de saisi = pas de limite. hf = saisie en cours (textes). */
+const halt=()=>items.settings?.halt||null;
+const hList=(e,h=halt())=>e.exo.h&&!e.salle?RC.charges(h,e.exo.h):[];
+const hPose=(e,kg,h)=>{const l=num(kg)>0?hList(e,h):[];return l.length?RC.pose(l,num(kg)).kg:kg};
+const hForm=()=>{const h=halt();return h?{n:num(h.n)===1?1:2,barre:fmtNum2(h.barre),d:h.disques.map(x=>({kg:fmtNum2(x.kg),n:String(x.n)}))}:{n:2,barre:'',d:[{kg:'',n:''},{kg:'',n:''}]}};
+const hRead=f=>num(f.barre)>0?{n:f.n,barre:num(f.barre),disques:f.d.map(x=>({kg:num(x.kg),n:Math.floor(num(x.n))})).filter(x=>x.kg>0&&x.n>0)}:null;
+// ce qui manque dans la saisie, ou ''
+const hBad=f=>f.d.some(x=>!(num(x.kg)>0)!==!(num(x.n)>0))?'Note le poids et le nombre de chaque disque':!(num(f.barre)>0)&&f.d.some(x=>num(x.kg)>0)?'Note le poids d\'une barre vide':'';
+const hSet=(l,s='')=>{const k=l.map(c=>fmtNum2(c.kg));return k.length>7?`de ${k[0]} à ${k.at(-1)} kg${s}, ${k.length} charges possibles`:k.length>1?`${k.slice(0,-1).join(', ')} ou ${k.at(-1)} kg${s}`:`${k[0]} kg${s}`};
+function hSay(f){const bad=hBad(f),h=hRead(f);if(bad)return bad+'.';if(!h)return'Laisse vide si tes haltères ne sont pas réglables : aucune limite de charge.';
+ return (h.n===2?`Avec deux haltères : ${hSet(RC.charges(h,2),' chacun')}. `:'')+`Avec un seul : ${hSet(RC.charges(h,1))}.`}
+const hTxt=()=>{const h=halt();if(!h)return'Poids de la barre et des disques';const m=k=>fmtNum2(RC.charges(h,k).at(-1).kg)+' kg';return num(h.n)===1?`Jusqu'à ${m(1)}`:`Jusqu'à 2 × ${m(2)}, ou 1 × ${m(1)}`};
+// montage affiché sous la charge pendant la séance
+function hMont(e,kg){const l=hList(e);if(!l.length||!(num(kg)>0))return'';const c=l.find(x=>Math.abs(x.kg-num(kg))<.001);
+ if(!c)return`Pas possible avec tes disques. Essaie ${fmtNum2(RC.pose(l,num(kg)).kg)} kg.`;
+ return (e.exo.h===2&&num(halt().n)!==1?'Sur chaque haltère : ':'')+(c.cote.length?`${c.cote.map(x=>fmtNum2(x)).join(' + ')} kg de chaque côté`:'barre vide')}
+const hBlock=f=>`<div class="gq-h"><div class="seg" role="group" aria-label="Nombre d'haltères"><button type="button" data-gq="hn" data-v="2" aria-pressed="${f.n===2}">Deux haltères</button><button type="button" data-gq="hn" data-v="1" aria-pressed="${f.n===1}">Un seul</button></div>
+  <label class="gq-l">Poids d'une barre vide (kg)<input inputmode="decimal" autocomplete="off" data-gqh1="barre" placeholder="2" value="${esc(f.barre)}"></label>
+  <p class="gq-t">Tous tes disques</p>${f.d.map((x,i)=>`<div class="gq-d"><input inputmode="numeric" autocomplete="off" aria-label="Nombre de disques, ligne ${i+1}" data-gqd2="${i}" data-k="n" placeholder="4" value="${esc(x.n)}"><span>disques de</span><input inputmode="decimal" autocomplete="off" aria-label="Poids d'un disque en kg, ligne ${i+1}" data-gqd2="${i}" data-k="kg" placeholder="2" value="${esc(x.kg)}"><span>kg</span></div>`).join('')}
+  <button type="button" class="mlk" data-gq="hadd">Ajouter un autre poids</button><p class="note" data-hsay aria-live="polite">${esc(hSay(f))}</p></div>`;
+const hHas=cur=>[PE.at(cur,today()),...gearNext(cur)].some(g=>Array.isArray(g.gear)?g.gear.includes('halteres'):g.equip===1);
+function haltOpen(){gq={only:'halt',step:2,from:today(),gear:['halteres'],rec:{},hf:hForm()};renderProg();scrollTo(0,0)}
+
 /* « Mon matériel change » : trois questions puis un aperçu ; le programme garde son départ, ses réglages et ses charges.
    gq = réponses en cours { step, from, to, gym, gear, rec } ; rien n'est enregistré avant la validation. */
 let gq=null;
@@ -1498,7 +1522,7 @@ const gearTxt=g=>{if(Array.isArray(g.gear))return PD.GEAR.some(x=>g.gear.include
  return g.equip===2?'Salle complète':g.equip?PD.EQUIP.find(x=>x.id===g.equip).n:'Sans matériel'};
 function gearOpen(cur){
  const c=PE.at(cur,today()),all=c.equip===1&&!c.gear;
- gq={step:1,from:today(),to:'',tmp:false,gym:c.equip===2&&!c.gear,gear:c.gear?[...c.gear]:all?['traction','halteres','elastiques','corde','sac']:[],rec:{}};renderProg();scrollTo(0,0)}
+ gq={step:1,from:today(),to:'',tmp:false,gym:c.equip===2&&!c.gear,gear:c.gear?[...c.gear]:all?['traction','halteres','elastiques','corde','sac']:[],rec:{},hf:hForm()};renderProg();scrollTo(0,0)}
 // programme avec les réponses en cours
 function gearNew(cur){
  const g=gq.gym?{equip:2,gear:null}:{equip:gq.gear.includes('barre')?2:gq.gear.length?1:0,gear:PD.GEAR.map(x=>x.id).filter(x=>gq.gear.includes(x))};
@@ -1507,31 +1531,35 @@ function gearCmp(cur){
  const p=gearNew(cur),day=gq.from<cur.start?cur.start:gq.from,D=PE.withCustom(cur,PD),d=PE.gearDiff(PE.at(cur,gq.from),PE.at(p,gq.from),D,day);
  const news=new Set(d.list.flatMap(s=>s.ex.map(x=>x.b.exo.id))),load=recAsk(p,day,gq.from).filter(e=>!e.exo.load||news.has(e.exo.id));
  const pa=recPatch(cur,load),pr={};if(gq.step===4)for(const s of PE.buildWeek({...p,...pa,phase:null},PD,day,gq.from).sessions)for(const e of s.ex)pr[e.slotKey]=e.r;
- if(gq.step===4)for(const s of d.list)for(const x of s.ex){const id=x.b.exo.id;x.b={...x.b,kg:num(pa.kg[id]),r:pr[x.b.slotKey]||x.b.r}}
+ if(gq.step===4)for(const s of d.list)for(const x of s.ex){const id=x.b.exo.id;x.b={...x.b,kg:num(hPose(x.b,num(pa.kg[id]),gq.gym||!gq.gear.includes('halteres')?null:hRead(gq.hf))),r:pr[x.b.slotKey]||x.b.r}}
  return {p,d,load}}
 function gearBack(){if(gq.step===1||gq.only)gq=null;else{gq.step--;if(gq.step===3&&!gearCmp(currentProgram()).load.length)gq.step--}renderProg();scrollTo(0,0)}
 async function gearGo(){
  const cur=currentProgram();if(!cur)return;
+ if(gq.step===2&&!gq.gym&&gq.gear.includes('halteres')){const bad=hBad(gq.hf);if(bad){toast(bad);return}
+  if(gq.only){const h=hRead(gq.hf);gq=null;await putSet({halt:h});scrollTo(0,0);toast('Haltères enregistrés');return}}
  if(gq.step===1){if(!gq.from||gq.from<today()){toast('Choisis une date à partir d\'aujourd\'hui');return}
   if(gq.tmp&&!(gq.to>=gq.from)){toast('La date de fin doit être après le début');return}}
  if(gq.step===3){const l=gq.only?recList(cur):gearCmp(cur).load;if(recBad(l)){toast('Note une série de 10 répétitions au plus');return}
   if(gq.only){const pa=recPatch(cur,l),ms=recDocs(l);gq=null;pgMenu=false;for(const m of ms)await put(m);if(ms.length)await put({...items[cur.id],...pa});renderProg();scrollTo(0,0);toast(ms.length?'Records enregistrés':'Rien de nouveau à enregistrer');return}}
  if(gq.step<4){gq.step++;if(gq.step===3&&!gearCmp(cur).load.length)gq.step++;renderProg();scrollTo(0,0);return}
+ const h=!gq.gym&&gq.gear.includes('halteres')?hRead(gq.hf):undefined;
  const {p,load}=gearCmp(cur),from=gq.from,pa=recPatch(cur,load),ms=recDocs(load);
- gq=null;pgMenu=false;for(const m of ms)await put(m);await put({...p,...pa});renderProg();scrollTo(0,0);toast(from===today()?'Programme adapté':`Programme adapté à partir du ${fmtDay(parse(from)).replace(/\.$/,'')}`)}
+ gq=null;pgMenu=false;if(h!==undefined&&JSON.stringify(h)!==JSON.stringify(halt()))await putSet({halt:h});for(const m of ms)await put(m);await put({...p,...pa});renderProg();scrollTo(0,0);toast(from===today()?'Programme adapté':`Programme adapté à partir du ${fmtDay(parse(from)).replace(/\.$/,'')}`)}
 function renderGear(cur){
  const c=gq.only?{load:recList(cur),d:{list:[]}}:gearCmp(cur),st=gq.step,day=x=>esc(fmtDay(parse(x)).replace(/\.$/,''));
  const T4=c.d.list.length?'Voilà ce qui change.':'Tes exercices restent les mêmes.';
  const [t,n]=[['À partir de quand ?','Question 1 sur 3. Avant cette date, rien ne change.'],['Qu\'est-ce que tu auras ?','Question 2 sur 3. Coche tout ce que tu as. Rien de coché : au poids du corps.'],
   [gq.only?'Mes records.':'Quels sont tes records ?',(gq.only?'':'Question 3 sur 3. ')+`Ton maximum de répétitions${c.load.some(e=>e.exo.load)?', et ton 1RM (testé ou estimé) avec des poids':''}. Laisse vide si tu ne sais pas.`],
   [T4,`À partir du ${day(gq.from)}${gq.tmp?`, jusqu'au ${day(gq.to)}`:''}. Tes semaines, tes séances faites et tes réglages sont gardés.`]][st-1];
- $('pgHead').innerHTML=`<button type="button" class="mbk" data-pg="back">${st===1||gq.only?'Annuler':'Retour'}</button><p class="mur-h">${esc(t)}</p><p class="mur-p">${esc(n)}</p>`;
  const go=l=>`<button type="button" class="mb1" data-gq="go">${l}</button>`;
+ if(gq.only==='halt'){$('pgHead').innerHTML=`<button type="button" class="mbk" data-pg="back">Annuler</button><p class="mur-h">Mes haltères.</p><p class="mur-p">Je ne te proposerai que des charges que tu peux monter.</p>`;$('pgBody').innerHTML=hBlock(gq.hf)+go('Enregistrer');return}
+ $('pgHead').innerHTML=`<button type="button" class="mbk" data-pg="back">${st===1||gq.only?'Annuler':'Retour'}</button><p class="mur-h">${esc(t)}</p><p class="mur-p">${esc(n)}</p>`;
  $('pgBody').innerHTML=st===1?`<label class="gq-l">Date du changement<input type="date" data-gqd="from" min="${today()}" value="${esc(gq.from)}"></label>
    <div class="seg" role="group" aria-label="Durée"><button type="button" data-gq="tmp" data-v="" aria-pressed="${!gq.tmp}">Sans date de fin</button><button type="button" data-gq="tmp" data-v="1" aria-pressed="${gq.tmp}">Temporaire</button></div>
    ${gq.tmp?`<label class="gq-l">Dernier jour<input type="date" data-gqd="to" min="${esc(gq.from||today())}" value="${esc(gq.to)}"></label><p class="note">Ensuite, tu retrouves tes exercices d'avant.</p>`:''}${go('Continuer')}`
   :st===2?`<div class="gq-g"><button type="button" class="gchip" data-gq="gym" aria-pressed="${gq.gym}">Salle complète<small>Barres, machines, poulies.</small></button></div>
-   ${gq.gym?'':`<h2 class="nsec">Ou à la maison</h2><div class="gq-g">${PD.GEAR.map(x=>`<button type="button" class="gchip" data-gq="gear" data-v="${x.id}" aria-pressed="${gq.gear.includes(x.id)}">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</button>`).join('')}</div>`}${go('Continuer')}`
+   ${gq.gym?'':`<h2 class="nsec">Ou à la maison</h2><div class="gq-g">${PD.GEAR.map(x=>`<button type="button" class="gchip" data-gq="gear" data-v="${x.id}" aria-pressed="${gq.gear.includes(x.id)}">${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</button>${x.id==='halteres'&&gq.gear.includes('halteres')?hBlock(gq.hf):''}`).join('')}</div>`}${go('Continuer')}`
   :st===3?`<p class="note">Pas de minimum : une seule traction, ça compte.${c.load.some(e=>e.exo.load)?' Avec des poids, note 100 kg × 1 ou 80 kg × 6 : je calcule le reste. Avec deux haltères, note le poids d\'un seul.':''}</p><ul class="pg-ex gq-k">${c.load.map(e=>{const id=esc(e.exo.id),v=recIn(e),f=(k,l)=>`<input inputmode="${k==='kg'?'decimal':'numeric'}" autocomplete="off" aria-label="${esc(e.exo.n)}, ${l}" data-gqr="${id}" data-k="${k}"${k==='reps'&&e.exo.load?' placeholder="1"':''} value="${esc(v[k]||'')}">`;
     return `<li><span>${esc(e.exo.n)}<small data-gqh="${id}">${esc(recHint(e))}</small></span><span class="gq-i">${e.exo.load?f('kg','charge en kg')+' kg ×':''}${f('reps','répétitions')}${e.exo.load?'':' rép.'}</span></li>`}).join('')}</ul>${go(gq.only?'Enregistrer':'Voir ce qui change')}`
   :`${c.d.list.length?c.d.list.map(s=>`<h2 class="nsec">${esc(s.n)}</h2><ul class="pg-ex">${s.ex.map(x=>`<li><span>${esc(x.b.exo.n)}${x.a?`<small>À la place de : ${esc(x.a.exo.n)}</small>`:''}</span><b>${esc(fmtDose(x.b))}${x.b.kg>0?' à '+esc(fmtKg(x.b.kg)):''}</b></li>`).join('')}</ul>`).join('')+(c.d.same?`<p class="note">Les autres exercices ne changent pas.</p>`:'')
@@ -1541,8 +1569,9 @@ $('pgBody').addEventListener('click',e=>{const b=e.target.closest('[data-gq]');i
  if(a==='go')return void gearGo();
  if(a==='tmp')gq.tmp=!!v;if(a==='gym')gq.gym=!gq.gym;
  if(a==='gear')gq.gear=gq.gear.includes(v)?gq.gear.filter(x=>x!==v):[...gq.gear,v];
+ if(a==='hn')gq.hf.n=+v;if(a==='hadd')gq.hf.d.push({kg:'',n:''});
  renderProg()});
-for(const ev of ['input','change'])$('pgBody').addEventListener(ev,e=>{if(!gq)return;const d=e.target.dataset;if(d.gqd)gq[d.gqd]=e.target.value;if(d.gqr){(gq.rec[d.gqr]??={})[d.k]=e.target.value;const c=currentProgram(),x=(gq.only?recList(c):gearCmp(c).load).find(y=>y.exo.id===d.gqr),h=$('pgBody').querySelector(`[data-gqh="${d.gqr}"]`);if(x&&h)h.textContent=recHint(x)}});
+for(const ev of ['input','change'])$('pgBody').addEventListener(ev,e=>{if(!gq)return;const d=e.target.dataset;if(d.gqh1||d.gqd2){if(d.gqh1)gq.hf.barre=e.target.value;else gq.hf.d[+d.gqd2][d.k]=e.target.value;$('pgBody').querySelector('[data-hsay]').textContent=hSay(gq.hf);return}if(d.gqd)gq[d.gqd]=e.target.value;if(d.gqr){(gq.rec[d.gqr]??={})[d.k]=e.target.value;const c=currentProgram(),x=(gq.only?recList(c):gearCmp(c).load).find(y=>y.exo.id===d.gqr),h=$('pgBody').querySelector(`[data-gqh="${d.gqr}"]`);if(x&&h)h.textContent=recHint(x)}});
 
 /* Records : 1RM (testé ou estimé) et répétitions max. Un doc measure m 'rm' par saisie ou test ; les séances faites comptent aussi. */
 const recHist=()=>RC.histoire(PD.EXOS,measures(),done(),today());
@@ -1559,16 +1588,18 @@ function recIn(e){const b=recHist()[e.exo.id]?.best;return{...(b?{kg:b.kg?String
 function recVal(e){if(!gq.rec[e.exo.id])return null;const x=recIn(e),kg=num(x.kg),n=Math.round(num(x.reps));
  if(!e.exo.load)return n>0?{v:n,kg:0,reps:n}:null;
  return kg>0?{v:RC.rm(kg,n||1),kg,reps:n||1}:null}
+// charge de travail : montable avec les haltères notés, ou en cours de saisie dans « Mon matériel change »
+const recCharge=(v,e)=>RC.charge(v,e.r,e.exo,hList(e,gq?.hf?hRead(gq.hf):halt()));
 const recBad=l=>l.some(e=>{const x=recVal(e);return x&&!(x.v>0)});
 // répétitions de base de la case, sans réglage ni variation de la semaine
 const recBase=e=>e.base||e.r;
 function recHint(e){const x=recVal(e);
  if(!x){const b=recHist()[e.exo.id]?.best;return b?(e.exo.load&&b.reps>1?`Déjà noté. 1RM estimé : ${fmtKg(b.v)}`:'Déjà noté'):e.exo.load?'':'Maximum en une série'}
  if(!(x.v>0))return'10 répétitions au plus';
- return e.exo.load?`${x.reps>1?`1RM estimé : ${fmtKg(x.v)}. `:''}Séries de ${e.r} à ${fmtKg(RC.charge(x.v,e.r,e.exo))}`:`Séries d'environ ${RC.series(x.v)}`}
+ return e.exo.load?`${x.reps>1?`1RM estimé : ${fmtKg(x.v)}. `:''}Séries de ${e.r} à ${fmtKg(recCharge(x.v,e))}`:`Séries d'environ ${RC.series(x.v)}`}
 // charges et répétitions du programme d'après les records saisis
 function recPatch(cur,l){const kg={...(cur.kg||{})},tune={...(cur.tune||{})};
- for(const e of l){const x=recVal(e);if(!x||!(x.v>0))continue;if(e.exo.load)kg[e.exo.id]=RC.charge(x.v,e.r,e.exo);else if(e.r)tune[e.exo.id]=RC.series(x.v)-recBase(e)}
+ for(const e of l){const x=recVal(e);if(!x||!(x.v>0))continue;if(e.exo.load)kg[e.exo.id]=recCharge(x.v,e);else if(e.r)tune[e.exo.id]=RC.series(x.v)-recBase(e)}
  return{kg,tune}}
 const recDoc=(exo,x,src)=>({id:'rm-'+uid(),kind:'measure',m:'rm',exo:exo.id,label:exo.n,date:today(),v:x.v,unit:exo.load?'kg':'reps',kg:x.kg,reps:x.reps,src,ts:Date.now()});
 const recDocs=l=>l.map(e=>[e,recVal(e)]).filter(([,x])=>x?.v>0).map(([e,x])=>recDoc(e.exo,x,'saisi'));
@@ -1601,6 +1632,7 @@ function pgAct(a,pid,d){
  if(a==='new'||a==='adjust')pgMenu=false;
  if(a==='gear')return cur&&gearOpen(cur);
  if(a==='rec')return cur&&recOpen();
+ if(a==='halt')return cur&&haltOpen();
  if(a==='gearno'){if(cur)put({...cur,gears:(cur.gears||[]).filter(g=>g.from<=today())}).then(()=>toast('Changement annulé'));return}
  if(a==='new')return wzStart(cur);
  if(a==='adjust')return cur&&wzStart(cur,cur.custom?'perso':'prop');
@@ -1652,7 +1684,7 @@ function drawProg(){
  const nm=cur.custom?(cur.name||'Mon programme'):(sp?.n||'')+(sp&&sp.postes.length>1?', '+po.n.toLowerCase():'');
  pgTtl=pgMenu?'':nm;
  const menuH=`<button type="button" class="mbk" data-pg="back">Retour</button><p class="mur-h">Modifier mon programme</p>`,
-  menuB=`<button type="button" class="mli" data-pg="gear"><span><b>Mon matériel change</b><small>${esc(gearTxt(PE.at(cur,t)))}</small></span></button>${gearNext(cur).length?`<p class="note">${gearNext(cur).map(g=>`À partir du ${esc(fmtDay(parse(g.from)).replace(/\.$/,''))} : ${esc(gearTxt(g).replace(/^./,c=>c.toLowerCase()))}.`).join('<br>')}</p><button type="button" class="mlk" data-pg="gearno">Annuler ce changement</button>`:''}<button type="button" class="mli" data-pg="rec"><span><b>Mes records</b><small>1RM et répétitions max</small></span></button><button type="button" class="mli" data-pg="adjust"><span><b>Ajuster ce programme</b><small>Séances, exercices, durée</small></span></button><button type="button" class="mli" data-pg="new"><span><b>Changer de programme</b><small>Choisir ou créer un autre programme</small></span></button>`;
+  menuB=`<button type="button" class="mli" data-pg="gear"><span><b>Mon matériel change</b><small>${esc(gearTxt(PE.at(cur,t)))}</small></span></button>${gearNext(cur).length?`<p class="note">${gearNext(cur).map(g=>`À partir du ${esc(fmtDay(parse(g.from)).replace(/\.$/,''))} : ${esc(gearTxt(g).replace(/^./,c=>c.toLowerCase()))}.`).join('<br>')}</p><button type="button" class="mlk" data-pg="gearno">Annuler ce changement</button>`:''}${hHas(cur)?`<button type="button" class="mli" data-pg="halt"><span><b>Mes haltères</b><small>${esc(hTxt())}</small></span></button>`:''}<button type="button" class="mli" data-pg="rec"><span><b>Mes records</b><small>1RM et répétitions max</small></span></button><button type="button" class="mli" data-pg="adjust"><span><b>Ajuster ce programme</b><small>Séances, exercices, durée</small></span></button><button type="button" class="mli" data-pg="new"><span><b>Changer de programme</b><small>Choisir ou créer un autre programme</small></span></button>`;
  if(gq){pgTtl='';renderGear(cur);return}
  const wkN=Math.max(1,Math.floor((parse(t)-parse(cur.start))/(7*864e5))+1);
  if(cur.weeks&&!(cur.start>t)&&wkN>cur.weeks){pgWeek=null;$('pgToday').innerHTML='';$('todayProg').innerHTML='';
@@ -1698,7 +1730,7 @@ function gsFree(x){
 function gStep(e){
  if(e.test)return {e,k:'test',sets:1,target:e.test==='rm'?1:e.test==='lourd'?5:e.best?.v||e.r,work:0,rest:120,got:[],kg:''};
  const k=gKind(e);
- return {e,k,sets:k==='rounds'?e.r:e.s,target:e.r,work:k==='block'?e.r*60:k==='rounds'?120:0,rest:k==='rounds'?60:e.rest||60,got:[],kg:e.kg||num(lastEx()[e.exo.n.toLowerCase()]?.kg)||''}}
+ return {e,k,sets:k==='rounds'?e.r:e.s,target:e.r,work:k==='block'?e.r*60:k==='rounds'?120:0,rest:k==='rounds'?60:e.rest||60,got:[],kg:hPose(e,e.kg||num(lastEx()[e.exo.n.toLowerCase()]?.kg)||'')}}
 function gsStart(cur,s,week,free){
  const steps=s.ex.map(gStep);
  G={cur,s,week,free,steps,i:0,ph:'ex',t0:Date.now(),end:0,paused:0,val:steps[0].target};
@@ -1745,7 +1777,7 @@ function gRender(){if(!G)return;const st=gSt(),s=G.s,c=T[s.type]?.c||'#2f6bff';
    ${st.sets>1?`<div class="gs-sets">${Array.from({length:st.sets},(_,j)=>`<i class="${j<st.got.length?'ok':j===st.got.length?'cur':''}">${j<st.got.length?'✓':j+1}</i>`).join('')}</div>`:''}</div>
    ${cnt?`<p class="gs-obj">${st.sets>1?`Série ${k} sur ${st.sets} · `:''}objectif ${st.target}${sec?' s':''}</p>
     <div class="gs-step"><button type="button" data-gs="minus" aria-label="Un de moins">−</button><b data-val>${G.val}</b><button type="button" data-gs="plus" aria-label="Un de plus">+</button></div><p class="gs-unit">${gUnit(st)}</p>
-    ${st.e.exo.eq>0&&st.e.unit==='reps'?`<label class="gs-kg">Charge (kg)<input type="number" inputmode="decimal" step="0.5" min="0" data-gskg value="${esc(st.kg)}" placeholder="facultatif"></label>${st.e.exo.load&&!num(st.kg)?'<p class="gs-unit" data-gslight>Charge inconnue ? Commence léger : garde 2 ou 3 répétitions en réserve.</p>':''}`:''}`
+    ${st.e.exo.eq>0&&st.e.unit==='reps'?`<label class="gs-kg">Charge (kg)<input type="number" inputmode="decimal" step="0.5" min="0" data-gskg value="${esc(st.kg)}" placeholder="facultatif"></label><p class="gs-unit" data-gsmont>${esc(hMont(st.e,st.kg))}</p>${st.e.exo.load&&!num(st.kg)?'<p class="gs-unit" data-gslight>Charge inconnue ? Commence léger : garde 2 ou 3 répétitions en réserve.</p>':''}`:''}`
    :`<p class="gs-obj">${st.k==='rounds'?`${st.sets} rounds de 2 min, 1 min de repos`:`${st.sets>1?st.sets+' × ':''}${st.target} min`}</p>`}
    <div class="gs-foot"><div class="gs-nxl"><span>${st.got.length+1<st.sets||cnt&&st.got.length+1<st.sets?`Ensuite : <b>repos ${fmtT(st.rest)}</b>`:G.i+1<G.steps.length?'Dernière série de cet exercice':'Dernière série !'}</span><button type="button" class="lk" data-gs="skipex">Passer l'exo</button></div>
    ${cnt?(sec?`<div class="gs-two"><button type="button" class="btn gs-sec" data-gs="chrono">Chrono ${st.target} s</button><button type="button" class="btn" data-gs="set">Série faite</button></div>`:`<button type="button" class="btn" data-gs="set">Série faite</button>`)
@@ -1753,7 +1785,7 @@ function gRender(){if(!G)return;const st=gSt(),s=G.s,c=T[s.type]?.c||'#2f6bff';
  $('gsdlg').innerHTML=h;
 }
 // test de record : une seule vraie tentative notée, jamais obligatoire
-function gTest(st,bar,c){const e=st.e,t=e.test,b=e.best,up=t!=='max'&&b?RC.montee(b.v,e.exo):[];
+function gTest(st,bar,c){const e=st.e,t=e.test,b=e.best,up=t!=='max'&&b?RC.montee(b.v,e.exo,hList(e)):[];
  const how={rm:'Monte par petits paliers avec 3 min de repos, et note la charge la plus lourde levée une fois, proprement.',lourd:'Choisis une charge que tu peux lever 3 à 5 fois, pas plus, et fais une seule série.',max:'Une seule série : le plus de répétitions propres possible.'}[t];
  return `<div class="gs-ex">${bar}<div class="gs-card" style="--c:${c}"><small>Exercice ${G.i+1} sur ${G.steps.length}</small><h2>${esc(e.exo.n)}</h2><p><b>${esc(fmtDose(e))}.</b> ${how} Arrête dès que le mouvement se dégrade.</p>
   ${t==='rm'?'<p>Seulement avec des supports réglés ou quelqu\'un à côté de toi.</p>':''}${up.length?`<p>Avant : ${up.map(x=>`${x.r} × ${esc(fmtKg(x.kg))}`).join(', ')}.</p>`:''}</div>
@@ -1766,13 +1798,17 @@ function gRecs(){const h=recHist();
  return G.steps.filter(st=>st.got.length&&st.e.unit==='reps').map(st=>{const e=st.e.exo,x=RC.fait(e,num(st.kg),st.got),b=h[e.id]?.best||null;
   return x&&x.v>0?{exo:e,x,best:b,test:st.k==='test',up:!b||x.v>b.v}:null}).filter(y=>y&&(y.test||(y.up&&y.best)))}
 function gRing(){const l=gSecs(),tot=G.dur||1;return `<div class="gs-ring"><svg viewBox="0 0 270 270" aria-hidden="true"><circle cx="135" cy="135" r="120" class="bg"/><circle cx="135" cy="135" r="120" class="fg" data-ring style="stroke-dasharray:754;stroke-dashoffset:${754*(1-Math.min(1,l/tot))}" transform="rotate(-90 135 135)"/></svg><b data-left aria-live="off">${fmtT(l)}</b></div>`}
-function gAdj(){return G.steps.filter(st=>st.k==='count'&&st.got.length&&st.e.exo.role!=='souplesse').map(st=>{let a=PE.adjust(st.target,st.got,st.e.unit);if(a.dir==='up'&&st.got.length<st.sets)a={dir:'same',delta:0};return {st,a}})}
+function gAdj(){return G.steps.filter(st=>st.k==='count'&&st.got.length&&st.e.exo.role!=='souplesse').map(st=>{let a=PE.adjust(st.target,st.got,st.e.unit);if(a.dir==='up'&&st.got.length<st.sets)a={dir:'same',delta:0};
+ const kg=num(st.kg),l=hList(st.e);
+ // haltères réglables : la charge suivante existe-t-elle ? sinon, des répétitions en plus
+ if(a.dir==='up'&&kg>0&&l.length){const t0=Number(G.cur?.tune?.[st.e.exo.id])||0,m=RC.monter(l,kg,t0);a={dir:'up',delta:m.tune-t0,kg:m.kg}}
+ else if(a.dir==='up'&&kg>0)a={dir:'up',delta:0,kg:kg+2.5};return {st,a}})}
 function gEnd(){const min=Math.max(1,Math.round((Date.now()-G.t0)/6e4));
  const cs=G.steps.filter(st=>st.k==='count');let ok=0,tot=0;for(const st of cs)for(const v of st.got){tot++;if(v>=st.target)ok++}
  const ad=gAdj(),u=st=>st.e.unit==='s'?' s':'';
  return `<div class="gs-end"><div class="gs-top"><span></span><b></b><span></span></div><div class="gs-hd"><div class="gs-emo" aria-hidden="true">💪</div><h2>${G.steps.every(st=>st.got.length>=st.sets)?'Séance terminée !':'Séance arrêtée'}</h2><p>${esc(G.s.n)}</p></div>
   <div class="gs-stats"><div><b>${min}</b><span>minutes</span></div><div><b>${tot?`${ok}/${tot}`:G.steps.filter(st=>st.got.length).length+'/'+G.steps.length}</b><span>${tot?'séries réussies':'exercices faits'}</span></div><div><b>${G.steps.reduce((a,st)=>a+st.got.length,0)}</b><span>séries au total</span></div></div>
-  ${gRecs().map((y,i)=>{const u=y.exo.load?'kg':'reps',est=y.exo.load&&y.x.reps>1;return `${i?'':'<h3>Tes records</h3>'}<div class="gs-ad"><span><b>${esc(y.exo.n)}</b><small>${y.up?(y.best?`Nouveau record, contre ${esc(recF(u,y.best.v))}`:'Premier record'):`Ton record reste ${esc(recF(u,y.best.v))}`}${est?' (1RM estimé)':''}</small></span><em class="${y.up?'up':''}">${esc(recF(u,y.x.v))}</em></div>`}).join('')}${ad.length?`<h3>Pour la prochaine fois</h3>`+ad.map(({st,a})=>{const kg=num(st.kg);const t=a.dir==='up'&&kg>0?`↑ ${fmtNum(kg+2.5)} kg`:a.dir==='up'?`↑ ${st.sets} × ${st.target+a.delta}${u(st)}`:a.dir==='down'?`↓ ${st.sets} × ${st.target+a.delta}${u(st)}`:`= ${st.sets} × ${st.target}${u(st)}`;
+  ${gRecs().map((y,i)=>{const u=y.exo.load?'kg':'reps',est=y.exo.load&&y.x.reps>1;return `${i?'':'<h3>Tes records</h3>'}<div class="gs-ad"><span><b>${esc(y.exo.n)}</b><small>${y.up?(y.best?`Nouveau record, contre ${esc(recF(u,y.best.v))}`:'Premier record'):`Ton record reste ${esc(recF(u,y.best.v))}`}${est?' (1RM estimé)':''}</small></span><em class="${y.up?'up':''}">${esc(recF(u,y.x.v))}</em></div>`}).join('')}${ad.length?`<h3>Pour la prochaine fois</h3>`+ad.map(({st,a})=>{const kg=num(st.kg);const t=a.dir==='up'&&a.kg>kg?`↑ ${fmtNum(a.kg)} kg`:a.dir==='up'?`↑ ${st.sets} × ${st.target+a.delta}${u(st)}`:a.dir==='down'?`↓ ${st.sets} × ${st.target+a.delta}${u(st)}`:`= ${st.sets} × ${st.target}${u(st)}`;
    return `<div class="gs-ad"><span><b>${esc(st.e.exo.n)}</b><small>${st.got.join(', ')}${u(st)} sur ${st.target}${u(st)}${kg?` · ${fmtNum(kg)} kg`:''}</small></span><em class="${a.dir}">${t}</em></div>`}).join(''):''}
   <div class="gs-foot">${G.steps.some(st=>st.got.length)?`<button type="button" class="btn" data-gs="save">Enregistrer</button>`:''}<button type="button" class="lk gs-q" data-gs="quit">Fermer sans enregistrer</button></div></div>`}
 async function gSave(){const {cur,s,week,free}=G,t=today();
@@ -1790,10 +1826,10 @@ async function gSave(){const {cur,s,week,free}=G,t=today();
  b.note=`${s.n} · semaine ${week} sur 4 · séance guidée. `+lines.join(' ; ')+'.';
  const tune={...(cur.tune||{})},kgs={...(cur.kg||{})};
  for(const {st,a} of gAdj()){const id=st.e.exo.id,kg=num(st.kg);
-  if(a.dir==='up'&&kg>0)kgs[id]=kg+2.5;else{if(kg>0)kgs[id]=kg;if(a.delta)tune[id]=(Number(tune[id])||0)+a.delta}}
+  if(kg>0)kgs[id]=a.kg||kg;if(a.delta)tune[id]=(Number(tune[id])||0)+a.delta}
  // test : le record est gardé, et il ne fait que monter les charges ou répétitions des prochaines séances
  const ms=[];for(const y of gRecs())if(y.test){const e=G.steps.find(st=>st.e.exo.id===y.exo.id).e,id=y.exo.id;ms.push(recDoc(y.exo,y.x,'test'));
-  if(y.exo.load)kgs[id]=Math.max(num(kgs[id])||num(lastEx()[y.exo.n.toLowerCase()]?.kg),RC.charge(y.x.v,e.r,y.exo));else tune[id]=Math.max(Number(tune[id])||0,RC.series(y.x.v)-recBase(e))}
+  if(y.exo.load)kgs[id]=Math.max(num(kgs[id])||num(lastEx()[y.exo.n.toLowerCase()]?.kg),RC.charge(y.x.v,e.r,y.exo,hList(e)));else tune[id]=Math.max(Number(tune[id])||0,RC.series(y.x.v)-recBase(e))}
  gClose();await put(b);for(const m of ms)await put(m);await put({...items[cur.id]||cur,tune,kg:kgs});toast('Séance enregistrée, bien joué');
 }
 function gClose(){clearInterval(gI);gI=null;G=null;try{wl?.release()}catch(e){}wl=null;if($('gsdlg').open)$('gsdlg').close()}
@@ -1815,7 +1851,7 @@ $('gsdlg').addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if
  if(a==='save'){gSave();return}
  if(a==='quit'){gClose();return}
 });
-$('gsdlg').addEventListener('input',e=>{if(e.target.matches('[data-gskg]')&&G){gSt().kg=e.target.value;const l=$('gsdlg').querySelector('[data-gslight]');if(l)l.hidden=num(e.target.value)>0}});
+$('gsdlg').addEventListener('input',e=>{if(e.target.matches('[data-gskg]')&&G){gSt().kg=e.target.value;const l=$('gsdlg').querySelector('[data-gslight]');if(l)l.hidden=num(e.target.value)>0;const m=$('gsdlg').querySelector('[data-gsmont]');if(m)m.textContent=hMont(gSt().e,e.target.value)}});
 $('gsdlg').addEventListener('cancel',e=>{e.preventDefault();if(G&&G.ph!=='end'){G.ph='end';gRender()}});
 document.addEventListener('visibilitychange',()=>{if(G&&document.visibilityState==='visible')lock()});
 /* ---------- événements ---------- */

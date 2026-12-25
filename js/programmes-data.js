@@ -11,13 +11,18 @@
   const A = (...a) => X(...a, true);
   // L = exercice avec charge : répétitions fixes, on progresse en ajoutant du poids.
   const L = (...a) => ({ ...X(...a), load: true });
+  // H = exercice aux haltères : h = 2 si on en tient deux (charge d'un seul), 1 si on n'en tient qu'un.
+  // La charge proposée est alors toujours montable avec les disques déclarés (js/records.js, charges).
+  const H = (h, e) => ({ ...e, h });
   const EXOS = [
     // Poussée haut du corps
     L('dev-couche', 'Développé couché', 'force-haut', 2, 'reps', 'Barre au bas des pectoraux, coudes à 45°, pieds au sol.'),
     L('dev-militaire', 'Développé militaire', 'force-haut', 2, 'reps', 'Debout, gainé, la barre monte au-dessus de la tête.'),
-    L('dev-halteres', 'Développé haltères au sol ou sur banc', 'force-haut', 1, 'reps', 'Descente lente, coudes à 45°.'),
-    L('dev-epaules-halteres', 'Développé épaules haltères', 'force-haut', 1, 'reps', 'Assis ou debout, sans cambrer.'),
+    H(2, L('dev-halteres', 'Développé haltères au sol ou sur banc', 'force-haut', 1, 'reps', 'Descente lente, coudes à 45°.')),
+    H(2, L('dev-epaules-halteres', 'Développé épaules haltères', 'force-haut', 1, 'reps', 'Assis ou debout, sans cambrer.')),
     X('pompes', 'Pompes', 'force-haut', 0, 'reps', 'Corps gainé, poitrine près du sol. Trop dur : sur les genoux.'),
+    H(1, { ...L('dev-militaire-1bras', 'Développé militaire un bras', 'force-haut', 1, 'reps', 'Debout, ventre serré, monte l\'haltère sans pencher le buste ; répétitions par bras.'), alt: true }),
+    A('pompes-sac', 'Pompes avec un sac à dos chargé', 'force-haut', 0, 'reps', 'Sac bien serré en haut du dos, corps gainé, poitrine près du sol.'),
     X('pompes-pieds-sureleves', 'Pompes pieds surélevés', 'force-haut', 0, 'reps', 'Pieds sur une chaise, corps bien droit.'),
     X('dips', 'Dips', 'force-haut', 2, 'reps', 'Aux barres parallèles, descends à 90° aux coudes. Trop dur : avec élastique ou en négatif.'),
     X('pompes-diamant', 'Pompes diamant', 'triceps', 0, 'reps', 'Mains rapprochées sous la poitrine, coudes le long du corps.'),
@@ -28,21 +33,23 @@
     L('rowing-barre', 'Rowing barre', 'tirage', 2, 'reps', 'Buste penché, dos plat, la barre vient au nombril.'),
     L('tirage-poulie', 'Tirage vertical à la poulie', 'tirage', 2, 'reps', 'Tire vers le haut de la poitrine, épaules basses.'),
     X('tractions', 'Tractions', 'tirage', 1, 'reps', 'Menton au-dessus de la barre. Trop dur : avec élastique ou en négatif.'),
-    L('rowing-haltere', 'Rowing haltère un bras', 'tirage', 1, 'reps', 'Appui sur un banc ou une chaise, coude le long du corps.'),
+    H(1, L('rowing-haltere', 'Rowing haltère un bras', 'tirage', 1, 'reps', 'Appui sur un banc ou une chaise, coude le long du corps.')),
     X('tirage-elastique', 'Tirage élastique', 'tirage', 1, 'reps', 'Élastique accroché devant toi, serre les omoplates.'),
     X('rowing-table', 'Rowing inversé sous une table', 'tirage', 0, 'reps', 'Allongé sous une table solide, tire la poitrine vers le bord.'),
     A('tirage-serviette', 'Tirage serviette sur une porte', 'tirage', 0, 'reps', 'Serviette coincée dans une porte fermée, penche-toi en arrière et tire.'),
     // Bas du corps
     L('squat-barre', 'Squat barre', 'force-bas', 2, 'reps', 'Dos droit, descends au moins à la parallèle.'),
     L('souleve-terre', 'Soulevé de terre', 'force-bas', 2, 'reps', 'Dos plat, la barre frôle les jambes.'),
-    L('goblet-squat', 'Goblet squat', 'force-bas', 1, 'reps', 'Haltère ou kettlebell contre la poitrine, coudes entre les genoux.'),
-    L('souleve-roumain-halteres', 'Soulevé de terre roumain haltères', 'force-bas', 1, 'reps', 'Jambes presque tendues, bascule le bassin vers l\'arrière.'),
+    H(1, L('goblet-squat', 'Goblet squat', 'force-bas', 1, 'reps', 'Haltère ou kettlebell contre la poitrine, coudes entre les genoux.')),
+    H(2, L('souleve-roumain-halteres', 'Soulevé de terre roumain haltères', 'force-bas', 1, 'reps', 'Jambes presque tendues, bascule le bassin vers l\'arrière.')),
     X('squat', 'Squats', 'force-bas', 0, 'reps', 'Pieds largeur d\'épaules, talons au sol.'),
     X('squat-bulgare', 'Squat bulgare', 'force-bas', 0, 'reps', 'Pied arrière sur une chaise ; répétitions par jambe.'),
     X('fentes', 'Fentes', 'force-bas', 0, 'reps', 'Genou arrière près du sol ; répétitions par jambe.'),
     L('presse', 'Presse à cuisses', 'force-bas', 2, 'reps', 'Pieds largeur de hanches, descends jusqu\'à 90° aux genoux sans décoller le bas du dos.'),
-    L('fentes-halteres', 'Fentes haltères', 'force-bas', 1, 'reps', 'Un haltère dans chaque main, buste droit ; répétitions par jambe.'),
+    H(2, L('fentes-halteres', 'Fentes haltères', 'force-bas', 1, 'reps', 'Un haltère dans chaque main, buste droit ; répétitions par jambe.')),
     X('souleve-roumain-1j', 'Soulevé de terre roumain sur une jambe', 'force-bas', 0, 'reps', 'Dos plat, bascule le buste en tendant la jambe libre derrière ; par jambe. Un sac chargé si trop facile.'),
+    H(2, { ...L('squat-bulgare-halteres', 'Squat bulgare haltères', 'force-bas', 1, 'reps', 'Un haltère dans chaque main, pied arrière sur une chaise ; répétitions par jambe.'), alt: true }),
+    H(1, { ...L('souleve-roumain-1j-haltere', 'Soulevé de terre roumain sur une jambe, haltère', 'force-bas', 1, 'reps', 'Haltère du côté de la jambe libre, dos plat, bascule le buste ; répétitions par jambe.'), alt: true }),
     X('pont-fessier-1j', 'Pont fessier sur une jambe', 'force-bas', 0, 'reps', 'Pousse dans le talon, serre les fessiers en haut ; par jambe.'),
     // Explosivité
     X('box-jump', 'Sauts sur box', 'explo', 2, 'reps', 'Réception souple, redescends en marchant.'),
@@ -58,7 +65,9 @@
     X('dead-bug', 'Dead bug', 'gainage', 0, 'reps', 'Dos collé au sol, bras et jambe opposés s\'allongent lentement.'),
     // Épaules et dos (santé des épaules)
     L('face-pull', 'Face pull à la poulie', 'prevention', 2, 'reps', 'Corde à hauteur du visage, tire vers le front en ouvrant les coudes.'),
-    L('elevations-laterales', 'Élévations latérales haltères', 'prevention', 1, 'reps', 'Bras presque tendus, monte jusqu\'aux épaules, sans élan.'),
+    H(2, L('elevations-laterales', 'Élévations latérales haltères', 'prevention', 1, 'reps', 'Bras presque tendus, monte jusqu\'aux épaules, sans élan.')),
+    H(2, { ...L('oiseau', 'Oiseau haltères', 'prevention', 1, 'reps', 'Buste penché, dos plat, ouvre les bras sur les côtés sans élan : arrière des épaules.'), alt: true }),
+    H(1, { ...L('shrugs', 'Shrugs un bras', 'trapezes', 1, 'reps', 'Bras tendu, monte l\'épaule vers l\'oreille, 1 s en haut, descente lente ; répétitions par bras.'), alt: true }),
     X('superman', 'Superman', 'prevention', 0, 'reps', 'Allongé sur le ventre, décolle bras et jambes 2 s puis repose.'),
     // Prévention des blessures
     X('rotation-externe-elastique', 'Rotations externes à l\'élastique', 'prevention', 1, 'reps', 'Coude collé au corps, tourne l\'avant-bras vers l\'extérieur.'),
@@ -107,10 +116,10 @@
     X('equilibre-1j', 'Équilibre sur une jambe', 'prevention-jambes', 0, 's', 'Yeux fermés ou sur un coussin pour les chevilles ; par jambe.'),
     // Bras, mollets, ischios, cou
     L('curl-barre', 'Curl barre', 'biceps', 2, 'reps', 'Coudes collés au corps, monte sans balancer le buste, descente lente.'),
-    L('curl-halteres', 'Curl haltères', 'biceps', 1, 'reps', 'Coudes collés au corps, paumes vers le haut, descente lente.'),
+    H(2, L('curl-halteres', 'Curl haltères', 'biceps', 1, 'reps', 'Coudes collés au corps, paumes vers le haut, descente lente.')),
     X('rowing-table-supination', 'Rowing inversé paumes vers toi', 'biceps', 0, 'reps', 'Sous une table solide, paumes tournées vers toi : les biceps travaillent davantage.'),
     L('extension-triceps-poulie', 'Extension triceps à la poulie', 'triceps', 2, 'reps', 'Coudes fixes contre le corps, pousse jusqu\'à bras tendus.'),
-    L('extension-triceps-halteres', 'Extension triceps haltère au-dessus de la tête', 'triceps', 1, 'reps', 'Haltère tenu à deux mains derrière la tête, coudes pointés vers le haut.'),
+    H(1, L('extension-triceps-halteres', 'Extension triceps haltère au-dessus de la tête', 'triceps', 1, 'reps', 'Haltère tenu à deux mains derrière la tête, coudes pointés vers le haut.')),
     X('mollets', 'Mollets debout', 'mollets', 0, 'reps', 'Sur une marche, monte sur la pointe des pieds, 1 s en haut, descente lente. Un haltère en main si trop facile.'),
     L('leg-curl', 'Leg curl à la machine', 'ischios', 2, 'reps', 'Ramène les talons vers les fesses, descente lente.'),
     L('hip-thrust', 'Hip thrust', 'ischios', 2, 'reps', 'Haut du dos sur un banc, barre sur les hanches : monte jusqu\'à l\'alignement genoux-hanches-épaules.'),
@@ -367,19 +376,24 @@
 
   // Matériel précis (écran « Mon matériel change ») : need = ce qu'un exercice demande.
   // 'salle' = seulement avec une salle complète. Un exercice sans need se fait sans rien.
-  // Choix de Nico (24/12/2026) : à la maison, les poids servent aux curls, aux extensions triceps
-  // et au développé militaire ; tous les autres exercices avec poids sont pour la salle.
+  // Choix de Nico : à la maison, les haltères servent aux curls, aux triceps et au militaire (24/12/2026),
+  // puis aussi au rowing, aux shrugs, aux épaules et aux jambes (25/12/2026). Ces derniers sont
+  // marqués choix : proposés par « Remplacer » ou « Créer mon programme », jamais posés d'office,
+  // pour qu'un programme déjà lancé ne change pas tout seul. Le reste est pour la salle.
   const GEAR = [{ id: 'traction', n: 'Barre de traction' }, { id: 'dips', n: 'Barre de dips' },
-    { id: 'halteres', n: 'Haltères', d: 'Curls, extensions triceps, développé épaules.' }, { id: 'barre', n: 'Barre et disques', d: 'Développé militaire, curls.' },
+    { id: 'halteres', n: 'Haltères', d: 'Bras, épaules, rowing, jambes.' }, { id: 'barre', n: 'Barre et disques', d: 'Développé militaire, curls.' },
     { id: 'elastiques', n: 'Élastiques' }, { id: 'corde', n: 'Corde à sauter' }, { id: 'sac', n: 'Sac de frappe' }];
+  const CHOIX = ['rowing-haltere', 'elevations-laterales', 'oiseau', 'shrugs', 'dev-militaire-1bras', 'goblet-squat',
+    'souleve-roumain-halteres', 'fentes-halteres', 'squat-bulgare-halteres', 'souleve-roumain-1j-haltere'];
   const NEED = {
     traction: ['tractions'], dips: ['dips'],
-    halteres: ['curl-halteres', 'extension-triceps-halteres', 'dev-epaules-halteres'], barre: ['dev-militaire', 'curl-barre'],
+    halteres: ['curl-halteres', 'extension-triceps-halteres', 'dev-epaules-halteres', ...CHOIX], barre: ['dev-militaire', 'curl-barre'],
     elastiques: ['tirage-elastique', 'rotation-externe-elastique', 'lancer-elastique'], corde: ['corde'], sac: ['sac-frappe'],
   };
   for (const e of EXOS) if (e.eq > 0) {
     const need = Object.keys(NEED).filter(k => NEED[k].includes(e.id));
     e.need = need.length ? need : ['salle'];
+    if (CHOIX.includes(e.id)) e.choix = true;
   }
 
   const api = { EXOS, SESSIONS, SPORTS, SHOWN, INDICATORS, LEVELS, EQUIP, GEAR };

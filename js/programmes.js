@@ -30,6 +30,8 @@
     let r = base;
     if (!fixed) r = Math.max(1, Math.round(base * WEEK_F[(week || 1) - 1] * Math.min(1.3, 1 + 0.05 * (cycle || 0))));
     if (slot.max) r = Math.min(slot.max, r);
+    // mobilité : deux séries = les deux côtés, on n'en retire jamais une
+    if (exo && exo.role === 'souplesse') return { s, r };
     // semaine 4 allégée : une série de moins ; pour la course et les rounds, seule la durée baisse
     const endu = exo && (exo.unit === 'min' || exo.unit === 'rounds' || exo.t);
     if (week === 4 && (fixed || !endu)) s = Math.max(1, s - 1);
@@ -38,7 +40,7 @@
   }
 
   // Repos entre deux séries, en secondes, selon le rôle de l'exercice.
-  const REST = { 'force-haut': 90, 'force-bas': 90, tirage: 90, explo: 90, 'puissance-haut': 90, fractionne: 90,
+  const REST = { souplesse: 10, 'force-haut': 90, 'force-bas': 90, tirage: 90, explo: 90, 'puissance-haut': 90, fractionne: 90,
     gainage: 45, prevention: 45, cou: 30, triceps: 75, biceps: 75, mollets: 60, ischios: 90, seuil: 120, 'prevention-jambes': 45, cardio: 30, agilite: 60, vitesse: 90, reaction: 60, intermittent: 120, rounds: 60 };
   function restFor(exo, slot) {
     if (slot && slot.rest && (!slot.rx || !exo || !slot.rx[exo.id])) return slot.rest;

@@ -55,7 +55,7 @@ test('tests proposés : seulement en semaine 4, sur des exercices déjà pratiqu
 
 test('maison : curls, triceps et militaire d\'office avec des poids, rowing, épaules, shrugs et jambes au choix ; pas de développé couché', () => {
   const gear = ['traction', 'dips', 'halteres', 'barre'], ok = D.EXOS.filter(e => e.need && !e.choix && P.canDo(e, 2, gear)).map(e => e.id).sort();
-  assert.deepEqual(ok, ['curl-barre', 'curl-halteres', 'dev-epaules-halteres', 'dev-militaire', 'dips', 'extension-triceps-halteres', 'tractions']);
+  assert.deepEqual(ok, ['curl-barre', 'curl-halteres', 'dev-epaules-halteres', 'dev-militaire', 'dips', 'extension-triceps-halteres', 'tractions', 'tractions-supination']);
   for (const id of ['dev-couche', 'dev-halteres', 'rowing-barre', 'squat-barre']) assert.ok(!P.canDo(X(id), 2, gear), id);
   const ids = p => P.buildWeek({ sport: 'muscu', poste: p, equip: 1, gear: ['traction', 'dips'], level: 'reg', perWeek: 4, clubDays: [], start: '2026-12-21' }, D, '2026-12-21').sessions.flatMap(s => s.ex.map(e => e.exo.id));
   for (const p of ['force', 'muscle']) for (const x of ['dips', 'tractions', 'pompes']) assert.ok(ids(p).includes(x), `${p} : ${x}`);

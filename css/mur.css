@@ -261,3 +261,7 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .ilb{margin:4px 0 8px;font-weight:650;font-size:1rem}.ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ityp button{min-height:46px;border-radius:8px;padding:4px 8px;background:var(--fill);color:var(--ink);font-weight:600;font-size:.9412rem}.ityp button[aria-pressed=true]{background:#1d5c4a;color:#fff}
 .ierr{margin:8px 0 0;color:light-dark(#b3261e,#ffb4a8);font-size:.8824rem}#iPre{width:100%;min-height:46px;border-radius:8px;background:var(--fill);color:var(--ink);font-weight:600;font-size:.9412rem}
 #iRef{margin-top:8px}#iRef .sg{display:block;width:100%;text-align:left;min-height:48px;padding:8px 10px;border-radius:0;background:none;color:var(--ink);font-weight:600;border-bottom:1px solid var(--line)}#iRef .sg small{display:block;font-weight:400;color:var(--mute)}
+/* mes envies de la semaine */
+.ein{margin:0 0 4px;font-size:1rem}#eList h3{font:750 1.35rem/1 var(--titre);margin:20px 0 8px}#eList .chips{gap:8px}
+#eList button{min-height:46px;padding:6px 14px;border-radius:8px;background:var(--fill);color:var(--ink);font-weight:600;font-size:.9412rem;text-align:left}#eList button[aria-pressed=true]{background:#1d5c4a;color:#fff}
+.ego{position:sticky;bottom:0;margin:22px -16px 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.ego .mb1{margin:0}.ego p{margin:0 0 8px;font-size:.8824rem;color:var(--mute)}.ego p:empty{display:none}

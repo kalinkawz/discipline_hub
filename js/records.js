@@ -22,8 +22,37 @@
     return REPS.includes(exo.id) ? 'max' : null;
   }
 
+  // Haltères réglables : halt = { n: haltères (1 ou 2), barre: kg à vide, disques: [{ kg, n }] }.
+  // Charges possibles pour un exercice à h haltères, même poids des deux côtés : [{ kg, cote: [disques d'un côté] }],
+  // de la plus légère à la plus lourde, avec le moins de disques possible.
+  function charges(halt, h) {
+    if (!halt || !(num(halt.barre) > 0)) return [];
+    const nb = h === 2 && num(halt.n) !== 1 ? 2 : 1;
+    let tot = new Map([[0, []]]); // total d'un côté, en grammes
+    for (const d of [...(halt.disques || [])].filter(d => num(d.kg) > 0).sort((a, b) => num(b.kg) - num(a.kg))) {
+      const g = Math.round(num(d.kg) * 1000), max = Math.floor(num(d.n) / (2 * nb)), next = new Map(tot);
+      for (const [t, l] of tot) for (let k = 1; k <= max; k++) {
+        const c = [...l, ...Array(k).fill(num(d.kg))], o = next.get(t + k * g);
+        if (!o || c.length < o.length) next.set(t + k * g, c);
+      }
+      tot = next;
+    }
+    return [...tot].sort((a, b) => a[0] - b[0]).map(([t, cote]) => ({ kg: Math.round(num(halt.barre) * 1000 + 2 * t) / 1000, cote }));
+  }
+  // La plus lourde charge possible sans dépasser kg (sinon la plus légère).
+  const pose = (list, kg) => list.reduce((a, c) => (c.kg <= kg + 1e-6 ? c : a), list[0]);
+  // Toutes les séries réussies aux haltères : que faire la prochaine fois ? tune = répétitions déjà ajoutées.
+  // Petit saut de charge : on monte. Gros saut (plus de 20 %) : 4 répétitions de plus d'abord, puis la charge.
+  // Au maximum : une répétition de plus.
+  function monter(list, kg, tune) {
+    const next = list.find(c => c.kg > kg + 1e-6), t = Number(tune) || 0;
+    if (!next || (next.kg > kg * 1.2 && t < 4)) return { kg, tune: t + 1 };
+    return { kg: next.kg, tune: Math.min(t, 0) };
+  }
+
   // Charge pour des séries de `reps` en gardant 2 ou 3 répétitions en réserve ; barre : pas de 2,5 kg, sinon 1 kg.
-  const charge = (v, reps, exo) => { const x = v / (1 + (reps + 2.5) / 30), s = SUR_BARRE.includes(exo?.id) ? 2.5 : 1; return Math.max(s, to(x, s)); };
+  // Avec la liste des charges possibles (haltères réglables) : la plus lourde qui ne dépasse pas.
+  const charge = (v, reps, exo, list) => { const x = v / (1 + (reps + 2.5) / 30); if (list?.length) return pose(list, x).kg; const s = SUR_BARRE.includes(exo?.id) ? 2.5 : 1; return Math.max(s, to(x, s)); };
   // Répétitions par série d'après le maximum en une série.
   const series = max => Math.max(1, Math.round(max * 0.65));
 
@@ -81,9 +110,10 @@
   }
 
   // Montée en charge avant un test, d'après le record connu.
-  const montee = (v, exo) => (v > 0 ? [[5, 0.5], [3, 0.7], [1, 0.85]].map(([r, p]) => ({ r, kg: to(v * p, SUR_BARRE.includes(exo.id) ? 2.5 : 1) })) : []);
+  const montee = (v, exo, list) => (v > 0 ? [[5, 0.5], [3, 0.7], [1, 0.85]].map(([r, p]) => ({ r, kg: list?.length ? pose(list, v * p).kg : to(v * p, SUR_BARRE.includes(exo.id) ? 2.5 : 1) })) : [])
+    .filter((x, i, l) => !i || x.kg !== l[i - 1].kg);
 
-  const api = { REPS, rm, kind, charge, series, fait, histoire, tests, montee, MAXR };
+  const api = { REPS, rm, kind, charge, series, fait, histoire, tests, montee, charges, pose, monter, MAXR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetRecords = api;
 })();

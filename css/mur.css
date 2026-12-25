@@ -250,3 +250,4 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .sol .gq-k li{align-items:center;gap:10px}.gq-k li>span:first-child{flex:1;min-width:0;font-weight:600}.gq-i{flex:none;display:flex;align-items:center;gap:6px;color:var(--sur)}.gq-i input{width:4rem;min-height:44px;text-align:center;padding:0 6px;font-size:1rem}.gq-i input[data-k=reps]{width:3rem}
 .rmh small{display:block;color:var(--sur2);font-size:.8529rem}.rmh .mlk{display:block;min-height:44px;padding:0;font-size:.8824rem}
 #pgBody>.mb1[data-gq]{margin-top:18px}
+.gq-h{padding:6px 0 10px}.gq-h .gq-l{margin-top:16px}.gq-t{margin:0 0 8px;font-weight:650;color:var(--sur)}.gq-d{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--sur)}.gq-d input{width:4.4rem;min-height:48px;padding:0 6px;text-align:center;font-size:1rem}

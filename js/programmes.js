@@ -114,12 +114,13 @@
   // de slot.pick compatible avec le matériel, sinon le meilleur exercice courant du rôle
   // (le plus équipé d'abord). used = exercices déjà pris dans la séance, à éviter.
   function fillSlot(slot, equip, data, swaps, key, gear, used) {
-    const ok = e => canDo(e, equip, gear), free = e => !used || !used.has(e.id);
-    const picks = (slot.pick || []).map(id => data.EXOS.find(x => x.id === id)).filter(e => e && ok(e));
+    // exo.choix : faisable à la maison, mais seulement si on l'a choisi (remplacement, ou case slot.choisi)
+    const ok = e => canDo(e, equip, gear), auto = e => ok(e) && (slot.choisi || !e.choix || !Array.isArray(gear)), free = e => !used || !used.has(e.id);
+    const picks = (slot.pick || []).map(id => data.EXOS.find(x => x.id === id)).filter(e => e && auto(e));
     let def = picks.find(free);
     if (!def) {
       // exercices courants d'abord ; les « alt » seulement s'il n'y a rien d'autre
-      const all = data.EXOS.filter(e => e.role === slot.role && ok(e)), best = l => (l.length ? l.reduce((a, b) => (b.eq > a.eq ? b : a)) : null);
+      const all = data.EXOS.filter(e => e.role === slot.role && auto(e)), best = l => (l.length ? l.reduce((a, b) => (b.eq > a.eq ? b : a)) : null);
       def = best(all.filter(e => !e.alt && free(e))) || best(all.filter(free)) || picks[0] || best(all.filter(e => !e.alt)) || best(all);
     }
     const sw = swaps && swaps[key] && data.EXOS.find(e => e.id === swaps[key]);
@@ -199,7 +200,7 @@
         const r0 = conv ? Math.max(1, Math.round(d.r / 4)) : d.r;
         // répétitions de départ de la case ; un réglage négatif suit en proportion (1 traction reste 1 traction)
         const b0 = dose(sl, program.level, 1, 0, null, exo).r, base = conv ? Math.max(1, Math.round(b0 / 4)) : b0;
-        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, t < 0 && base > 0 ? Math.round(r0 * Math.max(0, base + t) / base) : r0 + t), base, unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0 });
+        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, t < 0 && base > 0 ? Math.round(r0 * Math.max(0, base + t) / base) : r0 + t), base, unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0, salle: program.equip === 2 && !program.gear });
       }
     });
     // séances écrites case par case (S.auto) : durée calculée d'après le contenu du jour
@@ -219,7 +220,7 @@
       SESSIONS[key] = { n: c.n || 'Séance ' + (i + 1), type: c.type || 'muscu', dur: Number(c.dur) || 45, auto: !Number(c.dur),
         slots: (c.ex || []).filter(e => data.EXOS.some(x => x.id === e.id)).map((e, j) => {
           const x = data.EXOS.find(y => y.id === e.id), r = Math.max(1, Number(e.r) || 10);
-          return { k: String(e.k ?? j), role: x.role, pick: [x.id], s: Math.max(1, Number(e.s) || 3), r: [r, r, r], fix: true, ...(Number(e.rest) ? { rest: Number(e.rest) } : {}) };
+          return { k: String(e.k ?? j), role: x.role, pick: [x.id], choisi: true, s: Math.max(1, Number(e.s) || 3), r: [r, r, r], fix: true, ...(Number(e.rest) ? { rest: Number(e.rest) } : {}) };
         }) };
     });
     const sp = { id: 'perso', n: program.name || 'Mon programme', club: null, ind: ['poids'], postes: [{ id: 'perso', n: 'Perso', sessions: keys }] };

@@ -13,3 +13,4 @@
   (et ajouter tout nouveau fichier à `SHELL`).
 - Programmes : catalogue dans `js/programmes-data.js`, moteur pur dans `js/programmes.js`
   (testé par `node --test tests/*.test.js`, à lancer après chaque changement de ces fichiers).
+- Haltères réglables : `settings.halt` = `{ n, barre, disques: [{ kg, n }] }`, calcul dans `js/records.js` (`charges`, `monter`). Exercice aux haltères : `h` (1 ou 2 haltères) ; `choix` = jamais posé d'office à la maison.

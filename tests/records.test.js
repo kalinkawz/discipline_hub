@@ -53,9 +53,10 @@ test('tests proposés : seulement en semaine 4, sur des exercices déjà pratiqu
   assert.ok(!Object.keys(R.tests(w, 'reg', h, done, T)).some(k => w.sessions.flatMap(s => s.ex).find(e => e.slotKey === k).exo.id === 'squat-barre'));
 });
 
-test('maison : seuls curls, extensions triceps et développé militaire utilisent des poids ; dips et tractions avec leur barre', () => {
-  const gear = ['traction', 'dips', 'halteres', 'barre'], ok = D.EXOS.filter(e => e.need && P.canDo(e, 2, gear)).map(e => e.id).sort();
+test('maison : curls, triceps et militaire d\'office avec des poids, rowing, épaules, shrugs et jambes au choix ; pas de développé couché', () => {
+  const gear = ['traction', 'dips', 'halteres', 'barre'], ok = D.EXOS.filter(e => e.need && !e.choix && P.canDo(e, 2, gear)).map(e => e.id).sort();
   assert.deepEqual(ok, ['curl-barre', 'curl-halteres', 'dev-epaules-halteres', 'dev-militaire', 'dips', 'extension-triceps-halteres', 'tractions']);
+  for (const id of ['dev-couche', 'dev-halteres', 'rowing-barre', 'squat-barre']) assert.ok(!P.canDo(X(id), 2, gear), id);
   const ids = p => P.buildWeek({ sport: 'muscu', poste: p, equip: 1, gear: ['traction', 'dips'], level: 'reg', perWeek: 4, clubDays: [], start: '2026-12-21' }, D, '2026-12-21').sessions.flatMap(s => s.ex.map(e => e.exo.id));
   for (const p of ['force', 'muscle']) for (const x of ['dips', 'tractions', 'pompes']) assert.ok(ids(p).includes(x), `${p} : ${x}`);
 });
@@ -69,4 +70,40 @@ test('pas de minimum : avec 1 traction au maximum, les séries restent à 1, mê
 
 test('ancien test « Tractions max » repris comme record', () => {
   assert.equal(R.histoire(D.EXOS, [{ m: 'perf', label: 'Tractions max', date: '2026-12-01', v: 9, id: 'z' }], [], T).tractions.best.v, 9);
+});
+
+// Haltères réglables de Nico : deux barres de 2 kg, 4 disques de 2 kg et 8 de 1 kg.
+const HALT = { n: 2, barre: 2, disques: [{ kg: 2, n: 4 }, { kg: 1, n: 8 }] };
+
+test('haltères : seulement les charges montables, même poids de chaque côté', () => {
+  assert.deepEqual(R.charges(HALT, 2).map(c => c.kg), [2, 4, 6, 8, 10]);
+  assert.deepEqual(R.charges(HALT, 1).map(c => c.kg), [2, 4, 6, 8, 10, 12, 14, 16, 18]);
+  assert.deepEqual(R.charges(HALT, 2).find(c => c.kg === 8).cote, [2, 1]);
+  assert.deepEqual(R.charges(HALT, 1).find(c => c.kg === 6).cote, [2]);
+  // disques impairs ou à virgule, un seul haltère, rien de saisi
+  assert.deepEqual(R.charges({ n: 2, barre: 1.5, disques: [{ kg: 1.25, n: 4 }, { kg: 5, n: 3 }] }, 2).map(c => c.kg), [1.5, 4]);
+  assert.deepEqual(R.charges({ ...HALT, n: 1 }, 2).at(-1).kg, 18);
+  assert.deepEqual(R.charges(null, 1), []);
+  assert.deepEqual(R.charges({ n: 2, disques: [] }, 1), []);
+});
+
+test('haltères : une charge proposée est toujours possible et jamais au-dessus du calcul', () => {
+  for (const e of D.EXOS.filter(e => e.h)) {
+    const l = R.charges(HALT, e.h);
+    for (let v = 1; v <= 60; v++) for (const r of [5, 8, 12, 15]) {
+      const c = R.charge(v, r, e, l);
+      assert.ok(l.some(x => x.kg === c));
+      assert.ok(c <= v / (1 + (r + 2.5) / 30) + 1e-6 || c === l[0].kg, `${e.id} ${v} × ${r} : ${c}`);
+    }
+    assert.ok(R.montee(20, e, l).every(x => l.some(y => y.kg === x.kg)));
+  }
+});
+
+test('haltères : répétitions d\'abord si le saut est gros, puis la charge, puis encore des répétitions au maximum', () => {
+  const l = R.charges(HALT, 1);
+  assert.deepEqual(R.monter(l, 4, 0), { kg: 4, tune: 1 });
+  assert.deepEqual(R.monter(l, 4, 4), { kg: 6, tune: 0 });
+  assert.deepEqual(R.monter(l, 12, 0), { kg: 14, tune: 0 });
+  assert.deepEqual(R.monter(l, 12, -2), { kg: 14, tune: -2 });
+  assert.deepEqual(R.monter(l, 18, 6), { kg: 18, tune: 7 });
 });

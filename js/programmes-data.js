@@ -36,6 +36,7 @@
     H(1, L('rowing-haltere', 'Rowing haltère un bras', 'tirage', 1, 'reps', 'Appui sur un banc ou une chaise, coude le long du corps.')),
     X('tirage-elastique', 'Tirage élastique', 'tirage', 1, 'reps', 'Élastique accroché devant toi, serre les omoplates.'),
     X('rowing-table', 'Rowing inversé sous une table', 'tirage', 0, 'reps', 'Allongé sous une table solide, tire la poitrine vers le bord.'),
+    A('tractions-supination', 'Tractions paumes vers toi', 'tirage', 1, 'reps', 'Mains à largeur d\'épaules, menton au-dessus de la barre, descente complète. Trop dur : descentes lentes seulement.'),
     A('tirage-serviette', 'Tirage serviette sur une porte', 'tirage', 0, 'reps', 'Serviette coincée dans une porte fermée, penche-toi en arrière et tire.'),
     // Bas du corps
     L('squat-barre', 'Squat barre', 'force-bas', 2, 'reps', 'Dos droit, descends au moins à la parallèle.'),
@@ -62,12 +63,14 @@
     A('roue-abdos', 'Roue abdominale', 'gainage', 1, 'reps', 'À genoux, avance sans creuser le dos.'),
     X('gainage', 'Gainage planche', 'gainage', 0, 's', 'Sur les avant-bras, corps droit, ventre rentré.'),
     X('gainage-lateral', 'Gainage latéral', 'gainage', 0, 's', 'Sur un avant-bras, bassin haut ; durée par côté.'),
+    A('releves-jambes', 'Relevés de jambes', 'gainage', 0, 'reps', 'Allongé, bas du dos collé au sol, ou suspendu à la barre : monte et descends lentement.'),
     X('dead-bug', 'Dead bug', 'gainage', 0, 'reps', 'Dos collé au sol, bras et jambe opposés s\'allongent lentement.'),
     // Épaules et dos (santé des épaules)
     L('face-pull', 'Face pull à la poulie', 'prevention', 2, 'reps', 'Corde à hauteur du visage, tire vers le front en ouvrant les coudes.'),
     H(2, L('elevations-laterales', 'Élévations latérales haltères', 'prevention', 1, 'reps', 'Bras presque tendus, monte jusqu\'aux épaules, sans élan.')),
     H(2, { ...L('oiseau', 'Oiseau haltères', 'prevention', 1, 'reps', 'Buste penché, dos plat, ouvre les bras sur les côtés sans élan : arrière des épaules.'), alt: true }),
     H(1, { ...L('shrugs', 'Shrugs un bras', 'trapezes', 1, 'reps', 'Bras tendu, monte l\'épaule vers l\'oreille, 1 s en haut, descente lente ; répétitions par bras.'), alt: true }),
+    A('pompes-scapulaires', 'Pompes scapulaires', 'trapezes', 0, 'reps', 'En position de pompe, bras tendus : resserre puis écarte les omoplates, sans plier les coudes.'),
     X('superman', 'Superman', 'prevention', 0, 'reps', 'Allongé sur le ventre, décolle bras et jambes 2 s puis repose.'),
     // Prévention des blessures
     X('rotation-externe-elastique', 'Rotations externes à l\'élastique', 'prevention', 1, 'reps', 'Coude collé au corps, tourne l\'avant-bras vers l\'extérieur.'),
@@ -117,6 +120,7 @@
     // Bras, mollets, ischios, cou
     L('curl-barre', 'Curl barre', 'biceps', 2, 'reps', 'Coudes collés au corps, monte sans balancer le buste, descente lente.'),
     H(2, L('curl-halteres', 'Curl haltères', 'biceps', 1, 'reps', 'Coudes collés au corps, paumes vers le haut, descente lente.')),
+    A('curl-sac', 'Curl avec un sac à dos', 'biceps', 0, 'reps', 'Tiens le sac chargé par la poignée du haut, coude collé au corps, descente lente ; répétitions par bras.'),
     X('rowing-table-supination', 'Rowing inversé paumes vers toi', 'biceps', 0, 'reps', 'Sous une table solide, paumes tournées vers toi : les biceps travaillent davantage.'),
     L('extension-triceps-poulie', 'Extension triceps à la poulie', 'triceps', 2, 'reps', 'Coudes fixes contre le corps, pousse jusqu\'à bras tendus.'),
     H(1, L('extension-triceps-halteres', 'Extension triceps haltère au-dessus de la tête', 'triceps', 1, 'reps', 'Haltère tenu à deux mains derrière la tête, coudes pointés vers le haut.')),
@@ -165,6 +169,14 @@
   const DEV = ['dev-couche', 'dev-halteres', 'pompes'], POMP = { pompes: [10, 12, 15] };
   const FACE = { pick: ['face-pull', 'rotation-externe-elastique', 'superman'] };
 
+  // stable = répétitions qui ne montent jamais (explosivité : peu, à fond).
+  // F = case à fourchette (haut) dont les exercices sont voulus (choisi : même ceux marqués choix).
+  const F = (k, role, s, r, haut, o) => C(k, role, s, r, { choisi: true, ...(haut ? { haut } : { stable: true }), ...o });
+  const COU = F('cou', 'cou', 2, [10, 15, 15], [20, 30, 30], { pick: ['cou'], rest: 30 });
+  const BI = s => F('bi', 'biceps', s, [10, 10, 10], [15, 15, 15], { pick: ['curl-barre', 'curl-halteres', 'curl-sac'], rest: 60 });
+  const TRI = s => F('tri', 'triceps', s, [10, 10, 10], [15, 15, 15], { pick: ['extension-triceps-poulie', 'extension-triceps-halteres', 'pompes-diamant'], rx: { 'pompes-diamant': [6, 8, 10] }, rest: 60 });
+  const ROUE = s => F('roue', 'gainage', s, [5, 6, 8], [10, 12, 15], { pick: ['roue-abdos', 'gainage'], rx: { 'roue-abdos': [5, 6, 8], gainage: [30, 40, 50] }, rest: 60 });
+
   const SESSIONS = {
     // Sport de combat : prépa physique autour des entraînements du club.
     // 2 séances de force/puissance corps entier, endurance de base, cardio spécifique (rounds), cou et adducteurs.
@@ -186,6 +198,37 @@
       C('car', 'cardio', 3, [20, 30, 40], { pick: ['burpees'], rest: 40 })]),
     'sv-fract': Q('Fractionné court', 'course', 40, [ECH_CO(12),
       C('fr', 'fractionne', [1, 2, 2], [8, 8, 10], { pick: ['fractionne-30-30'], max: 12, rest: 180 }), CALME(8)]),
+    // Athlète (programme de Nico, 25/12/2026) : physique massif et explosif, autour du club.
+    // haut = haut de la fourchette : les répétitions montent de r à haut, puis la charge augmente (PE.suite).
+    'at-lourd': Q('Haut du corps lourd', 'muscu', 55, [ECH(),
+      F('ex', 'explo', 3, [5, 5, 5], null, { pick: ['pompes-explosives'], fix: true, rest: 90 }),
+      F('trac', 'tirage', [3, 4, 4], [5, 5, 5], [8, 8, 8], { pick: ['tractions', 'rowing-haltere', 'rowing-table'], rx: { 'rowing-haltere': [10, 10, 10], 'rowing-table': [8, 10, 12] }, rest: 150 }),
+      F('mil', 'force-haut', [3, 4, 4], [6, 6, 6], [10, 10, 10], { pick: ['dev-militaire', 'dev-militaire-1bras', 'pompes-pike'], rest: 90 }),
+      F('dips', 'force-haut', [2, 3, 4], [6, 6, 6], [10, 10, 10], { pick: ['dips', 'pompes-diamant'], rest: 120 }),
+      F('lat', 'prevention', 3, [12, 12, 12], [20, 20, 20], { pick: ['elevations-laterales', 'ytw'], rest: 60 }),
+      COU]),
+    'at-volume': Q('Haut du corps volume', 'muscu', 60, [ECH(),
+      F('row', 'tirage', [3, 4, 4], [10, 10, 10], [15, 15, 15], { pick: ['rowing-barre', 'rowing-haltere', 'rowing-table'], rest: 60 }),
+      F('pom', 'force-haut', [3, 4, 4], [8, 8, 8], [15, 15, 15], { pick: ['dev-couche', 'pompes-pieds-sureleves'], rest: 90 }),
+      F('ts', 'tirage', [2, 3, 3], [6, 6, 6], [10, 10, 10], { pick: ['tractions-supination', 'rowing-table-supination'], rest: 120 }),
+      F('lat', 'prevention', [3, 4, 4], [12, 12, 12], [20, 20, 20], { pick: ['elevations-laterales', 'ytw'], rest: 60 }),
+      F('ois', 'prevention', [2, 3, 3], [12, 12, 12], [20, 20, 20], { pick: ['face-pull', 'oiseau', 'superman'], rest: 60 }),
+      F('shr', 'trapezes', 3, [15, 15, 15], [20, 20, 20], { pick: ['shrugs', 'pompes-scapulaires'], rest: 45 }),
+      BI(3), TRI(3)]),
+    'at-jambes': Q('Jambes et explosivité', 'muscu', 55, [ECH(),
+      F('saut', 'explo', 4, [4, 4, 4], null, { pick: ['box-jump', 'squats-sautes'], fix: true, rest: 90 }),
+      F('sq', 'force-bas', [3, 4, 4], [8, 8, 8], [15, 15, 15], { pick: ['squat-barre', 'squat-bulgare-halteres', 'squat-bulgare'], rest: 90 }),
+      F('rdl', 'force-bas', 3, [8, 8, 8], [12, 12, 12], { pick: ['souleve-terre', 'souleve-roumain-1j-haltere', 'souleve-roumain-1j'], rest: 60 }),
+      F('mol', 'mollets', 3, [12, 12, 12], [20, 20, 20], { pick: ['mollets'], rest: 60 }),
+      ROUE(3), COU]),
+    'at-footing': Q('Footing facile', 'course', 30, [C('foot', 'endurance', 1, [20, 30, 30], { pick: ['footing'], fix: true })]),
+    'at-endu': Q('Footing facile et abdos', 'course', 45, [C('foot', 'endurance', 1, [30, 40, 40], { pick: ['footing'], fix: true }),
+      F('rj', 'gainage', 3, [8, 10, 12], [15, 18, 20], { pick: ['releves-jambes'], rx: { 'releves-jambes': [8, 10, 12] }, rest: 45 })]),
+    'at-fract': Q('Fractionné court et abdos', 'course', 45, [ECH_CO(12),
+      C('fr', 'fractionne', [1, 2, 2], [8, 8, 10], { pick: ['fractionne-30-30'], fix: true, rest: 180 }), CALME(8), ROUE(3)]),
+    'at-bras': Q('Bras, épaules et cou', 'muscu', 45, [ECH(5), BI(4), TRI(4),
+      F('lat', 'prevention', [3, 4, 4], [12, 12, 12], [20, 20, 20], { pick: ['elevations-laterales', 'ytw'], rest: 60 }),
+      F('ois', 'prevention', [2, 3, 3], [12, 12, 12], [20, 20, 20], { pick: ['face-pull', 'oiseau', 'superman'], rest: 60 }), COU]),
     // ancienne séance, plus proposée (gardée pour les programmes qui l'avaient ajoutée)
     'sv-bas': S('Force bas du corps', 'muscu', 40, [['force-bas', 4, [8, 10, 12]], ['explo', 3, [5, 6, 8]], ['tirage', 3, [8, 10, 12]], ['gainage', 3, [30, 40, 50]]]),
 
@@ -309,6 +352,14 @@
         { id: 'force', n: 'Force', sessions: ['mf-bas', 'mf-haut', 'mf-full', 'mob', 'circuit'] },
         { id: 'muscle', n: 'Prise de masse', sessions: ['mm-haut', 'mm-bas', 'mm-full', 'mm-bras', 'mob'] },
         { id: 'forme', n: 'Remise en forme', sessions: ['rf-full', 'rf-full2', 'rf-cardio', 'circuit', 'mob'] }] },
+    // prio : séances gardées en premier quand il y en a moins ; ordre : leur ordre dans la semaine ;
+    // club / sans = avec ou sans jours de club. plus : séance ajoutée le même jour qu'une autre, en période de club.
+    { id: 'athlete', n: 'Athlète', d: 'Massif et explosif : muscu, course et club.', club: { type: 'savate', n: 'Entraînement club', dur: 90 },
+      ind: ['poids', 'tractions-max', 'kg-dev-militaire', 'test-5km', 'rounds-tenus'],
+      postes: [{ id: 'athlete', n: 'Athlète', sessions: ['at-lourd', 'at-jambes', 'at-volume', 'at-endu', 'at-bras', 'at-fract', 'at-footing'],
+        prio: { club: ['at-lourd', 'at-jambes', 'at-volume', 'at-bras', 'at-endu'], sans: ['at-lourd', 'at-jambes', 'at-volume', 'at-endu', 'at-bras', 'at-fract'] },
+        ordre: { club: ['at-lourd', 'at-volume', 'at-jambes', 'at-bras', 'at-endu'], sans: ['at-lourd', 'at-jambes', 'at-endu', 'at-volume', 'at-fract', 'at-bras'] },
+        plus: [{ key: 'at-footing', avec: 'at-lourd' }] }] },
     { id: 'course', n: 'Course à pied', d: 'Du 5 km au marathon.', club: null,
       ind: ['test-5km', 'test-10km', 'gainage-max', 'poids'],
       postes: [
@@ -369,7 +420,7 @@
   };
 
   // Sports proposés à la création d'un programme, dans cet ordre (les autres restent en réserve : hidden).
-  const SHOWN = ['muscu', 'course', 'savate'];
+  const SHOWN = ['athlete', 'muscu', 'course', 'savate'];
 
   const LEVELS = [{ id: 'deb', n: 'Débutant', d: 'Je commence ou je reprends.' }, { id: 'reg', n: 'Régulier', d: 'Je m\'entraîne depuis quelques mois.' }, { id: 'conf', n: 'Confirmé', d: 'Plusieurs années de pratique.' }];
   const EQUIP = [{ id: 0, n: 'Rien', d: 'Poids du corps uniquement.' }, { id: 1, n: 'Petit matériel', d: 'Haltères, élastiques, barre de traction, corde, sac…' }, { id: 2, n: 'Salle', d: 'Barres, machines, poulies.' }];
@@ -382,13 +433,13 @@
   // pour qu'un programme déjà lancé ne change pas tout seul. Le reste est pour la salle.
   const GEAR = [{ id: 'traction', n: 'Barre de traction' }, { id: 'dips', n: 'Barre de dips' },
     { id: 'halteres', n: 'Haltères', d: 'Bras, épaules, rowing, jambes.' }, { id: 'barre', n: 'Barre et disques', d: 'Développé militaire, curls.' },
-    { id: 'elastiques', n: 'Élastiques' }, { id: 'corde', n: 'Corde à sauter' }, { id: 'sac', n: 'Sac de frappe' }];
+    { id: 'elastiques', n: 'Élastiques' }, { id: 'corde', n: 'Corde à sauter' }, { id: 'sac', n: 'Sac de frappe' }, { id: 'roulette', n: 'Roulette abdominale' }];
   const CHOIX = ['rowing-haltere', 'elevations-laterales', 'oiseau', 'shrugs', 'dev-militaire-1bras', 'goblet-squat',
     'souleve-roumain-halteres', 'fentes-halteres', 'squat-bulgare-halteres', 'souleve-roumain-1j-haltere'];
   const NEED = {
-    traction: ['tractions'], dips: ['dips'],
+    traction: ['tractions', 'tractions-supination'], dips: ['dips'],
     halteres: ['curl-halteres', 'extension-triceps-halteres', 'dev-epaules-halteres', ...CHOIX], barre: ['dev-militaire', 'curl-barre'],
-    elastiques: ['tirage-elastique', 'rotation-externe-elastique', 'lancer-elastique'], corde: ['corde'], sac: ['sac-frappe'],
+    elastiques: ['tirage-elastique', 'rotation-externe-elastique', 'lancer-elastique'], corde: ['corde'], sac: ['sac-frappe'], roulette: ['roue-abdos'],
   };
   for (const e of EXOS) if (e.eq > 0) {
     const need = Object.keys(NEED).filter(k => NEED[k].includes(e.id));

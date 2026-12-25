@@ -25,7 +25,9 @@
     const li = LEVELS[level] ?? 1;
     const reps = (exo && slot.rx && slot.rx[exo.id]) || slot.r;
     const base = reps[li];
-    const fixed = !!(slot.fix || (exo && exo.load));
+    // slot.haut : haut de la fourchette, même écart pour un exercice à répétitions propres (rx)
+    const ecart = slot.haut ? (exo && exo.unit === 's' && slot.rx ? Math.round(base * 0.5) : slot.haut[li] - slot.r[li]) : 0;
+    const fixed = !!(slot.fix || slot.haut || (exo && exo.load));
     let s = Array.isArray(slot.s) ? slot.s[li] : (slot.s || 1);
     let r = base;
     if (!fixed) r = Math.max(1, Math.round(base * WEEK_F[(week || 1) - 1] * Math.min(1.3, 1 + 0.05 * (cycle || 0))));
@@ -36,7 +38,7 @@
     const endu = exo && (exo.unit === 'min' || exo.unit === 'rounds' || exo.t);
     if (week === 4 && (fixed || !endu)) s = Math.max(1, s - 1);
     if (phase === 'aff') s = Math.max(1, Math.round(s * 0.6));
-    return { s, r };
+    return ecart ? { s, r, haut: r + ecart } : { s, r };
   }
 
   // Repos entre deux séries, en secondes, selon le rôle de l'exercice.
@@ -76,6 +78,35 @@
       return { dir: 'down', delta: -Math.max(step, Math.min(Math.round((target - avg) / step) * step, Math.round(target * 0.3 / step) * step || step)) };
     }
     return { dir: 'same', delta: 0 };
+  }
+
+  // Consignes ajoutées quand tout passe en haut de la fourchette sans charge suivante (program.tech).
+  const TECH = { charge: ['Descends en 3 secondes.', 'Descends en 3 secondes, puis 2 secondes de pause en bas.'],
+    corps: ['Avec un sac à dos chargé, 2 à 5 kg pour commencer.', 'Avec le sac à dos, et une descente en 3 secondes.'] };
+  const techTxt = (exo, t) => (t > 0 && exo.unit === 'reps' ? TECH[exo.load ? 'charge' : 'corps'][Math.min(t, 2) - 1] : '');
+
+  // Exercice à fourchette : réglages de la prochaine séance.
+  // o = { dir, delta (adjust), min (plus petite série faite), target, base, haut, tune, kg, charges, tech, unit, load }
+  // Réussi : les répétitions montent jusqu'en haut, puis la charge suivante en repartant du bas ;
+  // plus de charge : une consigne plus dure, puis encore des répétitions. Raté : moins de répétitions, puis moins de charge.
+  function suite(o) {
+    const l = o.charges || [], marge = o.haut - o.base, tune = Number(o.tune) || 0, tech = o.tech || 0, kg = o.kg > 0 ? o.kg : 0, same = { kg, tune, tech };
+    if (o.dir === 'up') {
+      const pas = Math.max(o.delta || 1, (o.min || 0) - o.target);
+      if (tune < marge) return { ...same, tune: Math.min(marge, tune + pas) };
+      const next = !kg ? 0 : l.length ? (l.find(c => c.kg > kg + 1e-6) || {}).kg || 0 : kg + (o.load ? 2.5 : 1);
+      if (next) return { kg: next, tune: 0, tech: 0 };
+      if (o.unit === 'reps' && tech < 2 && (kg || !o.load)) return { kg, tune: 0, tech: tech + 1 };
+      return { ...same, tune: tune + (o.delta || 1) };
+    }
+    if (o.dir === 'down') {
+      if (tune > 0) return { ...same, tune: Math.max(0, tune + o.delta) };
+      if (tech > 0) return { ...same, tech: tech - 1, tune: Math.floor(marge / 2) };
+      const prev = kg && l.length ? l.filter(c => c.kg < kg - 1e-6).pop() : null;
+      if (prev) return { kg: prev.kg, tune: 0, tech: 0 };
+      return { ...same, tune: tune + o.delta };
+    }
+    return same;
   }
 
   // Jours (0 = lundi) des séances de prépa : hors jours de club, bien réparties,
@@ -194,13 +225,14 @@
       if (exo && d) {
         if (used) used.add(exo.id);
         // réglage personnel venu des séances guidées (program.tune : écart en reps ou secondes)
-        const t = (exo.unit === 'reps' || exo.unit === 's') && program.tune ? Number(program.tune[exo.id]) || 0 : 0;
+        const t = !sl.stable && (exo.unit === 'reps' || exo.unit === 's') && program.tune ? Number(program.tune[exo.id]) || 0 : 0;
         // case de gainage prévue en secondes mais exercice compté en répétitions : ~4 s par répétition
         const conv = sl.role === 'gainage' && exo.unit === 'reps' && !(sl.rx && sl.rx[exo.id]);
         const r0 = conv ? Math.max(1, Math.round(d.r / 4)) : d.r;
         // répétitions de départ de la case ; un réglage négatif suit en proportion (1 traction reste 1 traction)
         const b0 = dose(sl, program.level, 1, 0, null, exo).r, base = conv ? Math.max(1, Math.round(b0 / 4)) : b0;
-        ex.push({ slotKey, exo, s: d.s, r: Math.max(1, t < 0 && base > 0 ? Math.round(r0 * Math.max(0, base + t) / base) : r0 + t), base, unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0, salle: program.equip === 2 && !program.gear });
+        const tech = d.haut && program.tech ? Number(program.tech[exo.id]) || 0 : 0, say = techTxt(exo, tech);
+        ex.push({ slotKey, exo: say ? { ...exo, cons: exo.cons + ' ' + say } : exo, ...(d.haut ? { haut: d.haut, tech } : {}), ...(sl.stable ? { stable: true } : {}), s: d.s, r: Math.max(1, t < 0 && base > 0 ? Math.round(r0 * Math.max(0, base + t) / base) : r0 + t), base, unit: exo.unit, rest: restFor(exo, sl), kg: program.kg ? Number(program.kg[exo.id]) || 0 : 0, salle: program.equip === 2 && !program.gear });
       }
     });
     // séances écrites case par case (S.auto) : durée calculée d'après le contenu du jour
@@ -239,7 +271,10 @@
     const occ = md == null ? club : [...club, md];
     const n0 = Math.max(1, (program.perWeek || 3) - club.length);
     const keys = [];
-    if (po.sessions.length) for (let i = 0; i < n0; i++) keys.push(po.sessions[i % po.sessions.length]);
+    // poste avec priorités : les n séances les plus importantes, dans l'ordre de la semaine
+    const cas = club.length ? 'club' : 'sans';
+    if (po.prio) { const k = po.prio[cas].slice(0, n0); keys.push(...po.ordre[cas].filter(x => k.includes(x))); }
+    else if (po.sessions.length) for (let i = 0; i < n0; i++) keys.push(po.sessions[i % po.sessions.length]);
     for (const k of program.removed || []) { const i = keys.indexOf(k); if (i >= 0) keys.splice(i, 1); }
     for (const k of program.added || []) if (data.SESSIONS[k]) keys.push(k);
     const days = keys.length ? placeWeek(keys.length + occ.length, occ, md).slice(0, keys.length) : [];
@@ -255,6 +290,10 @@
       if (phase === 'recup' && mobKey) out.push(makeSession(mobKey, data.SESSIONS[mobKey], pAt(days[i]), data, ci, null, days[i]));
       else out.push(makeSession(k, data.SESSIONS[k], pAt(days[i]), data, ci, phase, days[i]));
     });
+    if (club.length && phase !== 'recup') for (const x of po.plus || []) {
+      const i = keys.indexOf(x.avec);
+      if (i >= 0 && !(program.removed || []).includes(x.key)) out.push(makeSession(x.key, data.SESSIONS[x.key], pAt(days[i]), data, ci, phase, days[i]));
+    }
     out.sort((a, b) => a.day - b.day);
     return { ...ci, phase, sessions: out };
   }
@@ -269,7 +308,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { canDo, cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, withCustom, at, changeGear, gearDiff };
+  const api = { canDo, cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, suite, withCustom, at, changeGear, gearDiff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

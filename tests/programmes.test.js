@@ -162,14 +162,14 @@ test('gainage compté en répétitions : dose convertie (environ 4 s par répét
 const REAL = require('../js/programmes-data.js');
 
 test('programmes proposés : musculation, course, sport de combat ; les autres gardés en réserve', () => {
-  assert.deepEqual(REAL.SHOWN, ['muscu', 'course', 'savate']);
+  assert.deepEqual(REAL.SHOWN, ['athlete', 'muscu', 'course', 'savate']);
   for (const id of ['foot', 'hand', 'footus', 'natation']) assert.ok(REAL.SPORTS.find(s => s.id === id).hidden);
   const mu = REAL.SPORTS.find(s => s.id === 'muscu');
   assert.deepEqual(mu.postes.map(p => p.id), ['force', 'muscle', 'forme']);
 });
 
 test('exercices courants choisis d\'office, les « alt » seulement via Remplacer', () => {
-  for (const sp of REAL.SPORTS) for (const po of sp.postes) for (const equip of [0, 1, 2]) {
+  for (const sp of REAL.SPORTS.filter(s => s.id !== 'athlete')) for (const po of sp.postes) for (const equip of [0, 1, 2]) {
     const w = P.buildWeek({ sport: sp.id, poste: po.id, equip, level: 'reg', perWeek: 5, start: '2026-12-21' }, REAL, '2026-12-21');
     for (const s of w.sessions) for (const e of s.ex) {
       const others = REAL.EXOS.filter(x => x.role === e.exo.role && x.eq <= equip && !x.alt);

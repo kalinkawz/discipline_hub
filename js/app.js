@@ -1360,8 +1360,8 @@ function exRows(s,edit){return `<ul class="pg-ex">${s.ex.map(e=>`<li><span>${esc
   +(edit&&pgRep===e.slotKey?`<li class="pg-alt"><div class="chips">${(()=>{const al=PE.alternatives(e.exo.id,wiz.d.equip,PD,wiz.d.gear);return al.length?al.map(a=>`<button type="button" class="gchip" data-wz="swap" data-v="${esc(e.slotKey)}|${esc(a.id)}">${esc(a.n)}</button>`).join(''):'<span class="note">Pas d\'autre exercice équivalent avec ce matériel.</span>'})()}</div></li>`:'')).join('')}</ul>`}
 
 /* parcours de choix */
-function wzStart(from,step){if(from)from=PE.at(from,from.start>today()?from.start:today());wiz={step:step||'sport',edit:(step==='prop'||step==='perso')&&from?from.id:null,d:{perWeek:4,weeks:8,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg',...(from?JSON.parse(JSON.stringify(from)):{})}};
- if(!step){delete wiz.d.ended;wiz.g0=from?{equip:from.equip,gear:from.gear}:null;wiz.d.swaps={};wiz.d.removed=[];wiz.d.added=[];wiz.d.dur={}}
+function wzStart(from,step){const g1=gearNext(from)[0]||null;if(from)from=PE.at(from,from.start>today()?from.start:today());wiz={step:step||'sport',edit:(step==='prop'||step==='perso')&&from?from.id:null,d:{perWeek:4,weeks:8,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg',...(from?JSON.parse(JSON.stringify(from)):{})}};
+ if(!step){delete wiz.d.ended;wiz.g0=from?{equip:from.equip,gear:from.gear}:null;wiz.g1=g1;wiz.d.swaps={};wiz.d.removed=[];wiz.d.added=[];wiz.d.dur={}}
  pgRep=null;pgAddOpen=false;renderProg();scrollTo(0,0)}
 const WZ=['sport','poste','equip','level','week','prop'];
 // premier programme (wiz.auto) : quatre questions en tout, les jours de club seulement pour les sports qui en ont
@@ -1391,10 +1391,12 @@ function wzAct(a,v){
  if(a==='back')return wzBack();
  if(a==='cancel'){wiz=null;renderProg();return}
  const reset=()=>{d.swaps={};d.removed=[];d.added=[];d.dur={}};
- if(a==='sport'){if(d.sport!==v){d.poste=null;d.clubDays=[];d.matchDay=null;reset()}d.sport=v;return wzNext()}
+ if(a==='sport'){if(d.sport!==v){d.poste=null;d.clubDays=[];d.matchDay=null;reset();
+  // Athlète : six jours par semaine, sans date de fin ; les autres gardent les réglages habituels
+  if(v==='athlete'){d.perWeek=6;d.weeks=null}else if(d.sport==='athlete'){d.perWeek=4;d.weeks=8}}d.sport=v;return wzNext()}
  if(a==='poste'){if(d.poste!==v)reset();d.poste=v;return wzNext()}
- if(a==='equip'){d.swaps={};if(v==='same'){d.equip=wiz.g0.equip;d.gear=wiz.g0.gear}else{d.equip=+v;d.gear=null}return wzNext()}
- if(a==='level'){d.level=v;if(wiz.auto&&!wiz.pw)d.perWeek=v==='deb'?3:4;return wzNext()}
+ if(a==='equip'){d.swaps={};if(v==='same'){d.equip=wiz.g0.equip;d.gear=wiz.g0.gear}else if(v==='next'){d.equip=wiz.g1.equip;d.gear=wiz.g1.gear}else{d.equip=+v;d.gear=null}return wzNext()}
+ if(a==='level'){d.level=v;if(wiz.auto&&!wiz.pw&&d.sport!=='athlete')d.perWeek=v==='deb'?3:4;return wzNext()}
  if(a==='toweek'){wiz.step='week';renderProg();scrollTo(0,0);return}
  if(a==='pw'){d.perWeek=+v;wiz.pw=true;d.removed=[];d.added=[]}
  if(a==='weeks')d.weeks=+v||null;
@@ -1422,7 +1424,7 @@ function wzAct(a,v){
  renderProg()}
 const pcNew=i=>({k:'s'+Date.now().toString(36)+i,n:'Séance '+(i+1),type:'muscu',ex:[]});
 const pcClean=cs=>(cs||[]).map(c=>({...c,n:(c.n||'').trim()||'Séance',ex:(c.ex||[]).filter(e=>PD.EXOS.some(x=>x.id===e.id))})).filter(c=>c.ex.length);
-const ROLE_N={'force-haut':'Pousser (pectoraux, épaules)',tirage:'Tirer (dos)','force-bas':'Jambes',ischios:'Ischios et fessiers',mollets:'Mollets',biceps:'Biceps',triceps:'Triceps',gainage:'Gainage et abdos',prevention:'Épaules et dos',explo:'Explosivité','puissance-haut':'Puissance haut du corps',cardio:'Cardio',rounds:'Boxe',endurance:'Course',fractionne:'Course : fractionné','sortie-longue':'Course : sortie longue',seuil:'Course : seuil',souplesse:'Mobilité',mobilite:'Mobilité et étirements au temps'};
+const ROLE_N={'force-haut':'Pousser (pectoraux, épaules)',tirage:'Tirer (dos)','force-bas':'Jambes',ischios:'Ischios et fessiers',mollets:'Mollets',biceps:'Biceps',triceps:'Triceps',gainage:'Gainage et abdos',prevention:'Épaules et dos',trapezes:'Trapèzes',explo:'Explosivité','puissance-haut':'Puissance haut du corps',cardio:'Cardio',rounds:'Boxe',endurance:'Course',fractionne:'Course : fractionné','sortie-longue':'Course : sortie longue',seuil:'Course : seuil',souplesse:'Mobilité',mobilite:'Mobilité et étirements au temps'};
 function pcExoSelect(i){const by={};for(const e of PD.EXOS)(by[e.role]??=[]).push(e);
  const roles=Object.keys(ROLE_N).filter(r=>by[r]).concat(Object.keys(by).filter(r=>!ROLE_N[r]));
  return `<select class="pc-add" data-pcadd="${i}" aria-label="Ajouter un exercice"><option value="">+ Ajouter un exercice</option>${roles.map(r=>`<optgroup label="${esc(ROLE_N[r]||'Autres')}">${by[r].map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</optgroup>`).join('')}</select>`}
@@ -1460,7 +1462,7 @@ function renderWizard(){
  else if(wiz.step==='perso0')h=head('Créer mon programme','Comment veux-tu commencer ?')+`<div class="pg-tiles"><button type="button" class="rpick" data-wz="pzero">Partir de zéro<small>Une séance vide, tu ajoutes tes exercices.</small></button></div><h2 class="nsec">Ou copier un programme proposé</h2><div class="pcard"><h3 class="pg-q" style="margin-top:0">Avec quel matériel ?</h3><div class="seg" role="group" aria-label="Matériel">${PD.EQUIP.map(q=>`<button type="button" data-wz="copyeq" data-v="${q.id}" aria-pressed="${d.copyEq===q.id}">${esc(q.n)}</button>`).join('')}</div></div><div class="pg-tiles">${(PD.SHOWN||[]).map(pgSport).filter(Boolean).flatMap(sp=>sp.postes.map(po=>`<button type="button" class="rpick" data-wz="pcopy" data-v="${esc(sp.id+'|'+po.id)}">${esc(sp.n)}${sp.postes.length>1?', '+esc(po.n.toLowerCase()):''}<small>Tu pourras tout modifier.</small></button>`)).join('')}</div>`
  else if(wiz.step==='perso')h=renderPerso(head)
  else if(wiz.step==='poste')h=head(sp.n,sp.id==='course'?'Quelle distance ?':sp.id==='muscu'?'Quel objectif ?':sp.id==='natation'?'Quelle spécialité ?':'Quel poste ?',wzNum())+wzTiles(sp.postes,'poste',d.poste);
- else if(wiz.step==='equip')h=head(sp.n,'Quel matériel as-tu ?',wzNum()+'Les exercices s\'adaptent : sans matériel, rien qui demande une salle.')+(wiz.g0?.gear?wzTiles([{id:'same',n:'Mon matériel actuel',d:gearTxt(wiz.g0)}],'equip',d.gear?'same':''):'')+wzTiles(PD.EQUIP,'equip',d.gear?null:d.equip);
+ else if(wiz.step==='equip')h=head(sp.n,'Quel matériel as-tu ?',wzNum()+'Les exercices s\'adaptent : sans matériel, rien qui demande une salle.')+(wiz.g0?.gear?wzTiles([{id:'same',n:'Mon matériel actuel',d:gearTxt(wiz.g0)}],'equip',d.gear?'same':''):'')+(wiz.g1?wzTiles([{id:'next',n:`Mon matériel à partir du ${fmtDay(parse(wiz.g1.from)).replace(/\.$/,'')}`,d:gearTxt(wiz.g1)}],'equip',''):'')+wzTiles(PD.EQUIP,'equip',d.gear?null:d.equip);
  else if(wiz.step==='level')h=head(sp.n,'Quel est ton niveau ?',wzNum()+'Il règle le volume des séances.')+wzTiles(PD.LEVELS,'level',d.level);
  else if(wiz.step==='week'){
   h=head(sp.n,sp.club?'Tu vas quand au club ?':'Ta semaine',wiz.auto&&sp.club?wzNum():'')+`<div class="pcard"><h3 class="pg-q">Combien de séances par semaine${sp.club?', club compris'+(sp.match?' (hors match)':''):''} ?</h3>
@@ -1475,7 +1477,7 @@ function renderWizard(){
   const w=PE.buildWeek({...d,clubDays:sp.club?d.clubDays:[],start:st,phase:wiz.edit?pgPhase():null},PD,ref);
   const keys=[...new Set(po.sessions)];
   h=head(wiz.edit?'Ajuster le programme':'Programme proposé',wiz.auto?'Ton programme est prêt.':`${sp.n}${sp.postes.length>1?', '+po.n.toLowerCase():''}`,
-   `${gearTxt(d)}, niveau ${PD.LEVELS.find(x=>x.id===d.level).n.toLowerCase()}, ${w.sessions.length} séance${w.sessions.length>1?'s':''} par semaine. Trois semaines qui montent, une plus légère.`)
+   `${gearTxt(d)}, niveau ${PD.LEVELS.find(x=>x.id===d.level).n.toLowerCase()}, ${w.sessions.length} séance${w.sessions.length>1?'s':''} par semaine. ${sp.id==='athlete'?'Tu montes dès que tes séries passent, avec une semaine légère sur quatre.':'Trois semaines qui montent, une plus légère.'}`)
    +(wiz.auto?`<button type="button" class="mb1" data-wz="launch">Lancer ce programme</button><button type="button" class="mlk" data-wz="toweek">Changer le nombre de séances</button>`:'')
    +w.sessions.map(s=>s.club?`<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-row"><span class="dsq">${DN[s.day]}</span><span class="pg-n"><b>${esc(s.n)}</b><small>Tu le notes simplement après ${s.key==='match'?'le match':'l\'entraînement'}.</small></span></div></div>`
     :`<details class="pcard pg-blk" data-pgk="w${s.day}-${esc(s.key)}"${pgOpen.has(`w${s.day}-${s.key}`)?' open':''} style="--c:${T[s.type].c}"><summary><span class="dsq">${DN[s.day]}</span><span class="pg-n"><b>${esc(s.n)}</b><small>${s.dur} min</small></span></summary>${exRows(s,true)}
@@ -1593,13 +1595,15 @@ const recCharge=(v,e)=>RC.charge(v,e.r,e.exo,hList(e,gq?.hf?hRead(gq.hf):halt())
 const recBad=l=>l.some(e=>{const x=recVal(e);return x&&!(x.v>0)});
 // répétitions de base de la case, sans réglage ni variation de la semaine
 const recBase=e=>e.base||e.r;
+// réglage des répétitions d'après un maximum, sans dépasser le haut de la fourchette s'il y en a une
+const recTune=(v,e)=>Math.min(RC.series(v)-recBase(e),e.haut?e.haut-recBase(e):Infinity);
 function recHint(e){const x=recVal(e);
  if(!x){const b=recHist()[e.exo.id]?.best;return b?(e.exo.load&&b.reps>1?`Déjà noté. 1RM estimé : ${fmtKg(b.v)}`:'Déjà noté'):e.exo.load?'':'Maximum en une série'}
  if(!(x.v>0))return'10 répétitions au plus';
  return e.exo.load?`${x.reps>1?`1RM estimé : ${fmtKg(x.v)}. `:''}Séries de ${e.r} à ${fmtKg(recCharge(x.v,e))}`:`Séries d'environ ${RC.series(x.v)}`}
 // charges et répétitions du programme d'après les records saisis
 function recPatch(cur,l){const kg={...(cur.kg||{})},tune={...(cur.tune||{})};
- for(const e of l){const x=recVal(e);if(!x||!(x.v>0))continue;if(e.exo.load)kg[e.exo.id]=recCharge(x.v,e);else if(e.r)tune[e.exo.id]=RC.series(x.v)-recBase(e)}
+ for(const e of l){const x=recVal(e);if(!x||!(x.v>0))continue;if(e.exo.load)kg[e.exo.id]=recCharge(x.v,e);else if(e.r)tune[e.exo.id]=recTune(x.v,e)}
  return{kg,tune}}
 const recDoc=(exo,x,src)=>({id:'rm-'+uid(),kind:'measure',m:'rm',exo:exo.id,label:exo.n,date:today(),v:x.v,unit:exo.load?'kg':'reps',kg:x.kg,reps:x.reps,src,ts:Date.now()});
 const recDocs=l=>l.map(e=>[e,recVal(e)]).filter(([,x])=>x?.v>0).map(([e,x])=>recDoc(e.exo,x,'saisi'));
@@ -1798,8 +1802,10 @@ function gRecs(){const h=recHist();
  return G.steps.filter(st=>st.got.length&&st.e.unit==='reps').map(st=>{const e=st.e.exo,x=RC.fait(e,num(st.kg),st.got),b=h[e.id]?.best||null;
   return x&&x.v>0?{exo:e,x,best:b,test:st.k==='test',up:!b||x.v>b.v}:null}).filter(y=>y&&(y.test||(y.up&&y.best)))}
 function gRing(){const l=gSecs(),tot=G.dur||1;return `<div class="gs-ring"><svg viewBox="0 0 270 270" aria-hidden="true"><circle cx="135" cy="135" r="120" class="bg"/><circle cx="135" cy="135" r="120" class="fg" data-ring style="stroke-dasharray:754;stroke-dashoffset:${754*(1-Math.min(1,l/tot))}" transform="rotate(-90 135 135)"/></svg><b data-left aria-live="off">${fmtT(l)}</b></div>`}
-function gAdj(){return G.steps.filter(st=>st.k==='count'&&st.got.length&&st.e.exo.role!=='souplesse').map(st=>{let a=PE.adjust(st.target,st.got,st.e.unit);if(a.dir==='up'&&st.got.length<st.sets)a={dir:'same',delta:0};
+function gAdj(){return G.steps.filter(st=>st.k==='count'&&st.got.length&&!st.e.stable&&st.e.exo.role!=='souplesse').map(st=>{let a=PE.adjust(st.target,st.got,st.e.unit);if(a.dir==='up'&&st.got.length<st.sets)a={dir:'same',delta:0};
  const kg=num(st.kg),l=hList(st.e);
+ if(st.e.haut){const id=st.e.exo.id,t0=Number(G.cur?.tune?.[id])||0,x=PE.suite({...a,min:Math.min(...st.got),target:st.target,base:recBase(st.e),haut:st.e.haut,tune:t0,kg,charges:l,tech:st.e.tech,unit:st.e.unit,load:st.e.exo.load});
+  return {st,a:{dir:a.dir,delta:x.tune-t0,kg:x.kg,tech:x.tech}}}
  // haltères réglables : la charge suivante existe-t-elle ? sinon, des répétitions en plus
  if(a.dir==='up'&&kg>0&&l.length){const t0=Number(G.cur?.tune?.[st.e.exo.id])||0,m=RC.monter(l,kg,t0);a={dir:'up',delta:m.tune-t0,kg:m.kg}}
  else if(a.dir==='up'&&kg>0)a={dir:'up',delta:0,kg:kg+2.5};return {st,a}})}
@@ -1808,7 +1814,7 @@ function gEnd(){const min=Math.max(1,Math.round((Date.now()-G.t0)/6e4));
  const ad=gAdj(),u=st=>st.e.unit==='s'?' s':'';
  return `<div class="gs-end"><div class="gs-top"><span></span><b></b><span></span></div><div class="gs-hd"><div class="gs-emo" aria-hidden="true">💪</div><h2>${G.steps.every(st=>st.got.length>=st.sets)?'Séance terminée !':'Séance arrêtée'}</h2><p>${esc(G.s.n)}</p></div>
   <div class="gs-stats"><div><b>${min}</b><span>minutes</span></div><div><b>${tot?`${ok}/${tot}`:G.steps.filter(st=>st.got.length).length+'/'+G.steps.length}</b><span>${tot?'séries réussies':'exercices faits'}</span></div><div><b>${G.steps.reduce((a,st)=>a+st.got.length,0)}</b><span>séries au total</span></div></div>
-  ${gRecs().map((y,i)=>{const u=y.exo.load?'kg':'reps',est=y.exo.load&&y.x.reps>1;return `${i?'':'<h3>Tes records</h3>'}<div class="gs-ad"><span><b>${esc(y.exo.n)}</b><small>${y.up?(y.best?`Nouveau record, contre ${esc(recF(u,y.best.v))}`:'Premier record'):`Ton record reste ${esc(recF(u,y.best.v))}`}${est?' (1RM estimé)':''}</small></span><em class="${y.up?'up':''}">${esc(recF(u,y.x.v))}</em></div>`}).join('')}${ad.length?`<h3>Pour la prochaine fois</h3>`+ad.map(({st,a})=>{const kg=num(st.kg);const t=a.dir==='up'&&a.kg>kg?`↑ ${fmtNum(a.kg)} kg`:a.dir==='up'?`↑ ${st.sets} × ${st.target+a.delta}${u(st)}`:a.dir==='down'?`↓ ${st.sets} × ${st.target+a.delta}${u(st)}`:`= ${st.sets} × ${st.target}${u(st)}`;
+  ${gRecs().map((y,i)=>{const u=y.exo.load?'kg':'reps',est=y.exo.load&&y.x.reps>1;return `${i?'':'<h3>Tes records</h3>'}<div class="gs-ad"><span><b>${esc(y.exo.n)}</b><small>${y.up?(y.best?`Nouveau record, contre ${esc(recF(u,y.best.v))}`:'Premier record'):`Ton record reste ${esc(recF(u,y.best.v))}`}${est?' (1RM estimé)':''}</small></span><em class="${y.up?'up':''}">${esc(recF(u,y.x.v))}</em></div>`}).join('')}${ad.length?`<h3>Pour la prochaine fois</h3>`+ad.map(({st,a})=>{const kg=num(st.kg);const t=a.tech>(st.e.tech||0)?(st.e.exo.load?`↑ ${a.tech>1?'pause en bas':'descente lente'}`:`↑ ${a.tech>1?'descente lente':'avec un sac à dos'}`):a.kg&&a.kg!==kg?`${a.kg>kg?'↑':'↓'} ${fmtNum(a.kg)} kg`:a.dir==='up'?`↑ ${st.sets} × ${st.target+a.delta}${u(st)}`:a.dir==='down'?`↓ ${st.sets} × ${st.target+a.delta}${u(st)}`:`= ${st.sets} × ${st.target}${u(st)}`;
    return `<div class="gs-ad"><span><b>${esc(st.e.exo.n)}</b><small>${st.got.join(', ')}${u(st)} sur ${st.target}${u(st)}${kg?` · ${fmtNum(kg)} kg`:''}</small></span><em class="${a.dir}">${t}</em></div>`}).join(''):''}
   <div class="gs-foot">${G.steps.some(st=>st.got.length)?`<button type="button" class="btn" data-gs="save">Enregistrer</button>`:''}<button type="button" class="lk gs-q" data-gs="quit">Fermer sans enregistrer</button></div></div>`}
 async function gSave(){const {cur,s,week,free}=G,t=today();
@@ -1824,13 +1830,13 @@ async function gSave(){const {cur,s,week,free}=G,t=today();
  if(s.type==='muscu')b.ex=G.steps.filter(st=>st.got.length).map(st=>({n:st.e.exo.n,s:String(st.got.length),...(st.k==='test'?{test:true}:{}),r:st.k!=='block'&&st.k!=='rounds'?(st.e.unit==='reps'?String(Math.min(...st.got)):`${Math.min(...st.got)} ${st.e.unit}`):`${st.target} ${st.e.unit}`,kg:st.kg?String(st.kg):'',done:st.got.join(', ')}));
  const lines=G.steps.filter(st=>st.got.length).map(st=>`${st.e.exo.n} : ${st.k==='test'?`${fmtDose(st.e).toLowerCase().replace('rm','RM')}, ${st.got[0]}${st.kg?' × '+fmtKg(num(st.kg)):' répétitions'}`:st.k==='count'?st.got.join(', ')+(st.e.unit==='s'?' s':''):st.k==='rounds'?st.got.length+' rounds':st.got.length+' × '+st.target+' min'}`);
  b.note=`${s.n} · semaine ${week} sur 4 · séance guidée. `+lines.join(' ; ')+'.';
- const tune={...(cur.tune||{})},kgs={...(cur.kg||{})};
+ const tune={...(cur.tune||{})},kgs={...(cur.kg||{})},tech={...(cur.tech||{})};
  for(const {st,a} of gAdj()){const id=st.e.exo.id,kg=num(st.kg);
-  if(kg>0)kgs[id]=a.kg||kg;if(a.delta)tune[id]=(Number(tune[id])||0)+a.delta}
+  if(kg>0)kgs[id]=a.kg||kg;if(a.tech!=null)tech[id]=a.tech;if(a.delta)tune[id]=(Number(tune[id])||0)+a.delta}
  // test : le record est gardé, et il ne fait que monter les charges ou répétitions des prochaines séances
  const ms=[];for(const y of gRecs())if(y.test){const e=G.steps.find(st=>st.e.exo.id===y.exo.id).e,id=y.exo.id;ms.push(recDoc(y.exo,y.x,'test'));
-  if(y.exo.load)kgs[id]=Math.max(num(kgs[id])||num(lastEx()[y.exo.n.toLowerCase()]?.kg),RC.charge(y.x.v,e.r,y.exo,hList(e)));else tune[id]=Math.max(Number(tune[id])||0,RC.series(y.x.v)-recBase(e))}
- gClose();await put(b);for(const m of ms)await put(m);await put({...items[cur.id]||cur,tune,kg:kgs});toast('Séance enregistrée, bien joué');
+  if(y.exo.load)kgs[id]=Math.max(num(kgs[id])||num(lastEx()[y.exo.n.toLowerCase()]?.kg),RC.charge(y.x.v,e.r,y.exo,hList(e)));else tune[id]=Math.max(Number(tune[id])||0,recTune(y.x.v,e))}
+ gClose();await put(b);for(const m of ms)await put(m);await put({...items[cur.id]||cur,tune,kg:kgs,...(Object.keys(tech).length?{tech}:{})});toast('Séance enregistrée, bien joué');
 }
 function gClose(){clearInterval(gI);gI=null;G=null;try{wl?.release()}catch(e){}wl=null;if($('gsdlg').open)$('gsdlg').close()}
 $('gsdlg').addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(!b||!G)return;const a=b.dataset.gs,st=gSt();

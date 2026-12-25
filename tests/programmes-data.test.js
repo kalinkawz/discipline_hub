@@ -35,7 +35,7 @@ test('chaque case de séance a un exercice pour chaque niveau de matériel', () 
 });
 
 test('sports : séances et indicateurs existants', () => {
-  assert.deepEqual(D.SPORTS.map(s => s.id), ['savate', 'muscu', 'course', 'foot', 'hand', 'footus', 'natation']);
+  assert.deepEqual(D.SPORTS.map(s => s.id), ['savate', 'muscu', 'athlete', 'course', 'foot', 'hand', 'footus', 'natation']);
   assert.deepEqual(D.SPORTS.find(s => s.id === 'footus').postes.map(p => p.id), ['lignes', 'rapides', 'lb-te', 'qb']);
   assert.deepEqual(D.SPORTS.find(s => s.id === 'natation').postes.map(p => p.id), ['sprint', 'demi-fond']);
   assert.ok(D.SPORTS.find(s => s.id === 'footus').match && !D.SPORTS.find(s => s.id === 'natation').match);
@@ -172,7 +172,7 @@ test('matériel précis : tout besoin existe dans la liste, les exercices sans m
   }
 });
 
-test('matériel précis : aucune des 256 combinaisons ne demande autre chose, ni ne répète un exercice', () => {
+test('matériel précis : aucune des combinaisons ne demande autre chose, ni ne répète un exercice', () => {
   for (const sp of D.SPORTS.filter(s => D.SHOWN.includes(s.id))) for (const po of sp.postes) for (let m = 0; m < 1 << G.length; m++) {
     const gear = G.filter((_, i) => m >> i & 1);
     const w = P.buildWeek(base({ sport: sp.id, poste: po.id, perWeek: 5, equip: 2, gear }), D, '2026-12-21');
@@ -241,7 +241,7 @@ test('mobilité : de vrais exercices, 15 à 25 min, les deux côtés gardés en 
 test('haltères à la maison : rowing, shrugs, épaules et jambes au choix, jamais posés d\'office', () => {
   const gear = ['traction', 'dips', 'halteres'], ch = D.EXOS.filter(e => e.choix);
   assert.ok(ch.length >= 8 && ch.every(e => e.h && P.canDo(e, 1, gear) && !P.canDo(e, 0, [])));
-  for (const sp of D.SPORTS.filter(s => D.SHOWN.includes(s.id))) for (const po of sp.postes)
+  for (const sp of D.SPORTS.filter(s => D.SHOWN.includes(s.id) && s.id !== 'athlete')) for (const po of sp.postes)
     for (const s of P.buildWeek(base({ sport: sp.id, poste: po.id, perWeek: 5, equip: 1, gear }), D, '2026-12-21').sessions) assert.ok(s.ex.every(e => !e.exo.choix), s.key);
   const e = P.buildWeek(base({ equip: 1, gear }), D, '2026-12-21').sessions.flatMap(s => s.ex).find(x => x.exo.role === 'tirage');
   assert.ok(P.alternatives(e.exo.id, 1, D, gear).some(x => x.id === 'rowing-haltere'));
@@ -251,4 +251,54 @@ test('haltères à la maison : rowing, shrugs, épaules et jambes au choix, jama
   // programme créé soi-même : l'exercice choisi reste
   const perso = { ...base({ equip: 1, gear }), sport: 'perso', poste: 'perso', custom: [{ k: 0, n: 'A', type: 'muscu', ex: [{ k: 0, id: 'shrugs', s: 3, r: 15 }] }] };
   assert.equal(P.buildWeek(perso, D, '2026-12-21').sessions[0].ex[0].exo.id, 'shrugs');
+});
+
+// ---- Athlète : le programme de Nico (docs/superpowers/specs/2026-12-25-programme-athlete-design.md) ----
+const NICO = ['traction', 'dips', 'halteres', 'roulette'];
+const ath = o => base({ sport: 'athlete', poste: 'athlete', equip: 1, gear: NICO, perWeek: 6, clubDays: [0, 2, 4], start: '2027-01-04', ...o });
+
+test('Athlète : semaine avec club, semaine sans club, et moins de séances', () => {
+  const k = (o, day = '2027-01-04') => P.buildWeek(ath(o), D, day).sessions.map(s => `${s.day}:${s.key}`);
+  assert.deepEqual(k(), ['0:club', '1:at-lourd', '1:at-footing', '2:club', '3:at-volume', '4:club', '5:at-jambes']);
+  assert.deepEqual(k({ clubDays: [] }), ['0:at-lourd', '1:at-jambes', '2:at-endu', '3:at-volume', '4:at-fract', '5:at-bras']);
+  assert.deepEqual(P.buildWeek(ath({ perWeek: 5 }), D, '2027-01-04').sessions.filter(s => !s.club && s.key !== 'at-footing').map(s => s.key), ['at-lourd', 'at-jambes']);
+  assert.ok(!k({ removed: ['at-footing'] }).some(x => /footing/.test(x)));
+  for (const s of P.buildWeek(ath(), D, '2027-01-04').sessions) assert.ok(s.dur <= 90, `${s.key} ${s.dur}`);
+});
+
+test('Athlète : exercices prévus avec le matériel de Nico, et version sans matériel', () => {
+  const ids = (key, o) => [ath(o), ath({ ...o, clubDays: [] })].flatMap(p => P.buildWeek(p, D, '2027-01-04').sessions).find(s => s.key === key).ex.map(e => e.exo.id).slice(1);
+  assert.deepEqual(ids('at-lourd'), ['pompes-explosives', 'tractions', 'dev-militaire-1bras', 'dips', 'elevations-laterales', 'cou']);
+  assert.deepEqual(ids('at-volume'), ['rowing-haltere', 'pompes-pieds-sureleves', 'tractions-supination', 'elevations-laterales', 'oiseau', 'shrugs', 'curl-halteres', 'extension-triceps-halteres']);
+  assert.deepEqual(ids('at-jambes'), ['squats-sautes', 'squat-bulgare-halteres', 'souleve-roumain-1j-haltere', 'mollets', 'roue-abdos', 'cou']);
+  assert.deepEqual(ids('at-lourd', { equip: 0, gear: [] }), ['pompes-explosives', 'rowing-table', 'pompes-pike', 'pompes-diamant', 'ytw', 'cou']);
+  for (const key of ['at-lourd', 'at-volume', 'at-jambes', 'at-bras']) assert.ok(ids(key, { equip: 0, gear: [] }).every(id => D.EXOS.find(e => e.id === id).eq === 0), key);
+});
+
+test('Athlète : les fourchettes ne bougent qu\'avec les séances réussies, une série de moins en semaine 4', () => {
+  const e = (day, o) => P.buildWeek(ath(o), D, day).sessions.flatMap(s => s.ex).find(x => x.exo.id === 'tractions');
+  assert.deepEqual([e('2027-01-04').s, e('2027-01-04').r, e('2027-01-04').haut], [4, 5, 8]);
+  assert.equal(e('2027-01-18').r, 5); assert.equal(e('2027-06-07').r, 5);
+  assert.equal(e('2027-01-25').s, 3);
+  assert.equal(e('2027-01-04', { tune: { tractions: 2 } }).r, 7);
+  assert.equal(P.buildWeek(ath({ tune: { 'pompes-explosives': 4 } }), D, '2027-01-18').sessions.flatMap(s => s.ex).find(x => x.exo.id === 'pompes-explosives').r, 5);
+  assert.match(e('2027-01-04', { tech: { tractions: 1 } }).exo.cons, /sac à dos/);
+  assert.equal(P.buildWeek(ath(), D, '2027-01-04').sessions.flatMap(s => s.ex).find(x => x.exo.id === 'roue-abdos').r, 6);
+});
+
+test('fourchette : répétitions, puis charge, puis consigne plus dure ; en cas d\'échec on redescend', () => {
+  const R = require('../js/records.js'), l = R.charges({ n: 2, barre: 2, disques: [{ kg: 2, n: 4 }, { kg: 1, n: 8 }] }, 2);
+  const o = { dir: 'up', delta: 1, min: 12, target: 12, base: 12, haut: 20, tune: 0, kg: 4, charges: l, tech: 0, unit: 'reps', load: true };
+  assert.deepEqual(P.suite(o), { kg: 4, tune: 1, tech: 0 });
+  assert.deepEqual(P.suite({ ...o, min: 15 }), { kg: 4, tune: 3, tech: 0 });
+  assert.deepEqual(P.suite({ ...o, tune: 8, min: 20, target: 20 }), { kg: 6, tune: 0, tech: 0 });
+  assert.deepEqual(P.suite({ ...o, kg: 10, tune: 8, min: 20, target: 20 }), { kg: 10, tune: 0, tech: 1 });
+  assert.deepEqual(P.suite({ ...o, kg: 10, tune: 8, tech: 2, min: 20, target: 20 }), { kg: 10, tune: 9, tech: 2 });
+  assert.deepEqual(P.suite({ ...o, kg: 0, tune: 8, min: 20, target: 20 }), { kg: 0, tune: 9, tech: 0 }); // charge inconnue
+  assert.deepEqual(P.suite({ ...o, dir: 'down', delta: -3, kg: 6 }), { kg: 4, tune: 0, tech: 0 });
+  assert.deepEqual(P.suite({ ...o, dir: 'down', delta: -3, tune: 2, kg: 6 }), { kg: 6, tune: 0, tech: 0 });
+  assert.deepEqual(P.suite({ ...o, dir: 'same', delta: 0, tune: 2 }), { kg: 4, tune: 2, tech: 0 });
+  // deux ans de séances réussies : jamais une charge impossible, jamais au-dessus de la fourchette avant les consignes
+  let s = { kg: 2, tune: 0, tech: 0 };
+  for (let i = 0; i < 200; i++) { s = P.suite({ ...o, ...s, target: 12 + s.tune, min: 12 + s.tune }); assert.ok(l.some(c => c.kg === s.kg)); if (s.tech < 2) assert.ok(s.tune <= 8); }
 });

@@ -236,8 +236,7 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 #v-profil .evc .m,#v-profil .card .m,#v-profil .evc .note{color:var(--sur2);font-size:.8824rem;font-weight:400}
 #v-profil .card{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;box-shadow:none;margin:0;padding:12px 0;color:var(--sur)}#v-profil .card::before{display:none}#v-profil .card .t{font-weight:650}
 #v-profil .month{font:750 1.47rem/1 var(--titre);text-transform:none;letter-spacing:0;color:var(--sur);margin:24px 0 4px}
-#v-profil .icat{margin:0;border-bottom:1px solid var(--trait)}#v-profil .icat summary{justify-content:space-between;min-height:60px;font-weight:650}#v-profil .icat summary::after{margin-right:5px}#v-profil .icat summary small{display:block;color:var(--sur2);font-weight:400;font-size:.8529rem}
-#v-profil .icat[open]{padding-bottom:14px}#v-profil .icat .mb2w{margin-top:12px}#v-profil .icat+.mb2w,#mIng+.mb2w{margin-top:16px}
+#mIng+.mb2w{margin-top:16px}
 
 /* ---------- Première ouverture et connexion ---------- */
 .first>.sol>:not(#todayProg){display:none}.first .mlk{display:block;text-align:left}html.first[data-vue=semaine] #localWarn{display:none}
@@ -252,3 +251,13 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 #pgBody>.mb1[data-gq]{margin-top:18px}
 .gq-h{padding:6px 0 10px}.gq-h .gq-l{margin-top:16px}.gq-t{margin:0 0 8px;font-weight:650;color:var(--sur)}.gq-d{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--sur)}.gq-d input{width:4.4rem;min-height:48px;padding:0 6px;text-align:center;font-size:1rem}
 .sit{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--trait);color:var(--sur)}.sit>span{flex:1;min-width:0}.sit b,.sit small{display:block}.sit b{font-weight:650}.sit small{color:var(--sur2);font-size:.8529rem}.sit .mlk{flex:none;min-height:44px}
+
+/* mes ingrédients : une ligne de types, puis la liste ; étiquettes dessous */
+.tyf{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:6px -22px 4px;padding:2px 22px}.tyf::-webkit-scrollbar{display:none}
+.tyf button{flex:none;min-height:44px;padding:0 14px;border-radius:8px;background:var(--sol2);color:var(--sur);font-weight:600;font-size:.9412rem}.tyf button[aria-pressed=true]{background:#fff;color:#1d5c4a;font-weight:700}
+.sol .rpick.ioff{opacity:.55}
+.tagl{display:flex;align-items:center;gap:8px;min-height:64px;border-bottom:1px solid var(--trait)}.tagl span{flex:1;min-width:0}.tagl b{display:block;font-weight:650;overflow-wrap:anywhere}.tagl small{display:block;color:var(--sur2);font-size:.8529rem}.tagl .mb2{flex:none;padding:6px 12px;font-size:.8824rem}.tagl .icdel{background:none;color:#ffb4a8;padding:6px 4px}
+/* fiche d'un ingrédient */
+.ilb{margin:4px 0 8px;font-weight:650;font-size:1rem}.ityp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ityp button{min-height:46px;border-radius:8px;padding:4px 8px;background:var(--fill);color:var(--ink);font-weight:600;font-size:.9412rem}.ityp button[aria-pressed=true]{background:#1d5c4a;color:#fff}
+.ierr{margin:8px 0 0;color:light-dark(#b3261e,#ffb4a8);font-size:.8824rem}#iPre{width:100%;min-height:46px;border-radius:8px;background:var(--fill);color:var(--ink);font-weight:600;font-size:.9412rem}
+#iRef{margin-top:8px}#iRef .sg{display:block;width:100%;text-align:left;min-height:48px;padding:8px 10px;border-radius:0;background:none;color:var(--ink);font-weight:600;border-bottom:1px solid var(--line)}#iRef .sg small{display:block;font-weight:400;color:var(--mute)}

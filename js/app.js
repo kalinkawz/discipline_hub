@@ -860,14 +860,15 @@ const GLI={poulet:[0,2],dinde:[0,1.5],boeuf:[0,5],saumon:[0,13],cabillaud:[0,.7]
 for(const[k,[g,l]]of Object.entries(GLI)){ING[k].gl=g;ING[k].li=l}
 // ingrédient d'une ligne de recette : base intégrée, ou aliment Ciqual (ses valeurs sont recopiées dans la ligne, k = 'c:code')
 // ingrédient créé par l'utilisateur (doc kind 'ingredient', valeurs pour 100 g) : ligne k = 'u:<id>', valeurs à jour s'il est modifié
-const myIng=x=>{const i=String(x.k).startsWith('u:')&&items[x.k.slice(2)];return i?.kind==='ingredient'?{n:i.name,k:num(i.kc),pr:num(i.pr),gl:num(i.gl),li:num(i.li),r:'Divers'}:null};
+const myIng=x=>{const i=String(x.k).startsWith('u:')&&items[x.k.slice(2)];return i?.kind==='ingredient'?{n:i.name,k:num(i.kc),pr:num(i.pr),gl:num(i.gl),li:num(i.li),r:AL.byK[AL.typeOf(i)].r,t:AL.typeOf(i)}:null};
 // catégories d'ingrédients mises en pause (ex. « Espagne » au retour en France) : réglage settings.ingOff, leurs ingrédients ne sont plus proposés
 const ingOff=()=>items.settings?.ingOff||[];
-// catégories créées (settings.ingCats) + celles déjà utilisées par un ingrédient
+// type d'un ingrédient (viande, féculent…) : js/aliments.js. La catégorie (cat) sert d'étiquette libre, ex. « Espagne »
+// étiquettes créées (settings.ingCats) + celles déjà utilisées par un ingrédient
 const ingCats=()=>[...new Set([...(items.settings?.ingCats||[]),...Object.values(items).filter(x=>x.kind==='ingredient'&&x.cat).map(x=>x.cat)])].sort((a,b)=>a.localeCompare(b,'fr'));
 const putSet=p=>put({...(items.settings||{}),id:'settings',kind:'settings',goal,...p});
 const myIngs=()=>Object.values(items).filter(x=>x.kind==='ingredient').sort((a,b)=>String(a.name).localeCompare(b.name,'fr'));
-const uLine=i=>({k:'u:'+i.id,c:1,n:i.name,kc:num(i.kc),pr:num(i.pr),gl:num(i.gl),li:num(i.li),r:'Divers'});
+const uLine=i=>({k:'u:'+i.id,c:1,n:i.name,kc:num(i.kc),pr:num(i.pr),gl:num(i.gl),li:num(i.li),r:AL.byK[AL.typeOf(i)].r});
 const ingOf=x=>ING[x.k]||myIng(x)||(x.c?{n:x.n,k:num(x.kc),pr:num(x.pr),gl:num(x.gl),li:num(x.li),r:x.r||'Divers'}:null);
 const kc=x=>{const i=ingOf(x);return i?i.k*num(x.q)/100:0};
 const pc=x=>{const i=ingOf(x);return i?num(i.pr)*num(x.q)/100:0};
@@ -897,8 +898,8 @@ function scaleFor(r,target,w,protT){
 const SLOTS=[{k:'pdj',n:'Petit-déj',m:'pdj'},{k:'midi',n:'Déjeuner',m:'repas'},{k:'soir',n:'Dîner',m:'repas'},{k:'col',n:'Collation',m:'col'}];
 const MEALN={pdj:'Petit-déjeuner',repas:'Déjeuner ou dîner',col:'Collation'};
 const PCOL=['#5856d6','#ff9500','#34c759','#ff2d55','#007aff'];
-// catégorie d'ingrédients dépliée (une seule à la fois)
-let icOpen=null;document.addEventListener('toggle',e=>{const d=e.target;if(!d?.matches?.('.icat')||!d.isConnected)return;if(d.open){icOpen=d.dataset.ic;for(const x of document.querySelectorAll('.icat[open]'))if(x!==d)x.open=false}else if(icOpen===d.dataset.ic)icOpen=null},true);
+// type affiché dans « Mes ingrédients » ('' : tous)
+let icType='';
 const mOpen=new Set([today()]);document.addEventListener('toggle',e=>{const d=e.target?.dataset?.md;if(d){if(e.target.open)mOpen.add(d);else mOpen.delete(d)}},true);
 let mWeek=monday(new Date()),pedit=null,redit=null,sedit=null;
 const profiles=()=>Object.values(items).filter(x=>x.kind==='profile').sort((a,b)=>(b.me?1:0)-(a.me?1:0)||(a.ts||0)-(b.ts||0));
@@ -973,10 +974,11 @@ function portions(r,d,slot){return eaters(slot).map(p=>portion1(p,r,d,slot))}
 // portions d'un repas du planning, chacun avec sa recette (plat commun ou variante)
 function slotPortions(pl,key,d,slot){return eaters(slot).map(p=>{const r=recFor(pl,key,p);return r?portion1(p,r,d,slot):null}).filter(Boolean)}
 const kcTxt=po=>'≈ '+Math.round(po.e/10)*10+' kcal'+(po.pr!=null?', '+Math.round(po.pr)+' g prot.':'');
+// repas déjà mangé (suivi) ou remplacé (écart) : plus rien à acheter pour lui
 function shopList(w){
  const pl=planOf(w),tot={},inf={};
  for(let i=0;i<7;i++){const d=ymd(addD(w,i));
-  for(const s of SLOTS){if(!pl.slots?.[i+'-'+s.k]||(s.k==='col'&&!hasCol(d))||foodOf(d)?.m?.[s.k]==='ok')continue;
+  for(const s of SLOTS){if(!pl.slots?.[i+'-'+s.k]||(s.k==='col'&&!hasCol(d))||foodOf(d)?.m?.[s.k])continue;
    for(const po of slotPortions(pl,i+'-'+s.k,d,s.k))for(const x of po.ing){const i=ingOf(x),key=i?x.k:'x:'+String(x.k).toLowerCase().trim();tot[key]=(tot[key]||0)+num(x.q);if(i)inf[key]=i}}}
  return Object.entries(tot).filter(([,g])=>g>0).map(([k,g])=>({k,g,n:inf[k]?.n||k.slice(2).replace(/^./,c=>c.toUpperCase()),r:inf[k]?.r||'Divers'}));
 }
@@ -1068,13 +1070,18 @@ function renderMeals(){
  // recettes perso
  const mr=myRecipes();
  const mi=myIngs();
- const cats=[...ingCats(),...(mi.some(i=>!i.cat)?['']:[])],off=ingOff();
- const ingBtn=i=>`<button type="button" class="rpick" data-ie="${esc(i.id)}">${esc(i.name)}<small>${esc(per100(uLine(i)))}</small></button>`;
- $('mIng').innerHTML=(mi.length?'':`<p class="note">Un aliment introuvable dans la liste ? Crée-le ici avec ses valeurs pour 100 g (sur l'étiquette), et range-le dans une catégorie si tu veux.</p>`)
-  +cats.map(c=>{const L=mi.filter(i=>(i.cat||'')===c),o=off.includes(c);
-   return cats.length===1&&!c?L.map(ingBtn).join(''):`<details class="mex icat${o?' off':''}" name="icat" data-ic="${esc(c)}"${icOpen===c?' open':''}><summary><span>${esc(c||'Sans catégorie')}<small>${L.length?`${L.length} ingrédient${L.length>1?'s':''}`:'Vide'}${o?', en pause':''}</small></span></summary>
-    ${L.map(ingBtn).join('')||'<p class="note">Aucun ingrédient dans cette catégorie.</p>'}${o?'<p class="note">En pause : ces ingrédients ne sont plus proposés quand tu composes un repas.</p>':''}
-    ${c?L.length?`<button type="button" class="mb2 mb2w" data-icoff="${esc(c)}">${o?'Proposer à nouveau':'Mettre en pause'}</button>`:`<button type="button" class="mb2 mb2w icdel" data-icdel="${esc(c)}">Supprimer la catégorie</button>`:''}</details>`}).join('');
+ const off=ingOff(),here=AL.TYPES.filter(t=>mi.some(i=>AL.typeOf(i)===t.k));if(icType&&!here.some(t=>t.k===icType))icType='';
+ const L=mi.map(i=>({i,t:AL.typeOf(i)})).filter(x=>!icType||x.t===icType),ord=k=>AL.TYPES.findIndex(t=>t.k===k);if(!icType)L.sort((a,b)=>ord(a.t)-ord(b.t));
+ const old=$('mIng').querySelector('.tyf')?.scrollLeft||0;
+ $('mIng').innerHTML=(mi.length?'':`<p class="note">Crée ici les aliments que tu manges vraiment, avec leurs valeurs pour 100 g (sur l'étiquette).</p>`)
+  +(here.length>1?`<div class="tyf" role="group" aria-label="Type d'aliment">${[{k:'',n:'Tout'},...here].map(t=>`<button type="button" data-ict="${t.k}" aria-pressed="${icType===t.k}">${esc(t.n)}</button>`).join('')}</div>`:'')
+  +L.map(({i,t})=>`<button type="button" class="rpick${off.includes(i.cat||'')?' ioff':''}" data-ie="${esc(i.id)}">${esc(i.name)}<small>${icType?'':esc(AL.byK[t].n)+', '}${esc(per100(uLine(i)))}${i.cat?', '+esc(i.cat):''}</small></button>`).join('');
+ // étiquettes : mise en pause (ses ingrédients ne sont plus proposés) et suppression (les ingrédients restent)
+ const tags=ingCats();
+ $('mTag').innerHTML=(tags.length?'<h2 class="nsec">Mes étiquettes</h2>':'')+tags.map(c=>{const n=mi.filter(i=>i.cat===c).length,o=off.includes(c);
+  return`<div class="tagl"><span><b>${esc(c)}</b><small>${n?`${n} ingrédient${n>1?'s':''}`:'Aucun ingrédient'}${o?', en pause':''}</small></span>${n?`<button type="button" class="mb2" data-icoff="${esc(c)}">${o?'Reprendre':'Mettre en pause'}</button>`:''}<button type="button" class="mb2 icdel" data-icdel="${esc(c)}" aria-label="Supprimer l'étiquette ${esc(c)}">Supprimer</button></div>`}).join('')
+  +(off.includes('')&&mi.some(i=>!i.cat)?`<div class="tagl"><span><b>Sans étiquette</b><small>En pause</small></span><button type="button" class="mb2" data-icoff="">Reprendre</button></div>`:'');
+ $('mIng').querySelector('.tyf')?.scrollTo(old,0);
  $('mRec').innerHTML=(mr.length?'':`<p class="note">Ajoute tes recettes pour les retrouver dans le planning.</p>`)+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
 }
 // profil
@@ -1145,24 +1152,19 @@ $('sdlg').addEventListener('click',e=>{if(!sedit)return;
  const b=e.target.closest('[data-pick]');if(!b)return;setSlot(sedit,b.dataset.pick);
  if(b.dataset.pick)openS(sedit);else $('sdlg').close()});
 // recettes perso
-// recherche d'aliments : base intégrée + table Ciqual (chargée à la première ouverture de l'éditeur)
+// recherche dans ses propres ingrédients. La table Ciqual ne sert plus qu'à préremplir la fiche d'un ingrédient
 const norm=t=>String(t).toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 let CQ=null;
 const loadCQ=()=>CQ||(CQ=fetch('data/ciqual.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{for(const a of d.f)a.s=norm(a[1]);return d}).catch(()=>{CQ=null;return null}));
-// src : '' tous les aliments, une de mes catégories, '__none' mes ingrédients sans catégorie, '__cq' table Ciqual seulement
-const isMineSrc=src=>!!src&&src!=='__cq';
-async function findFoods(q,src=''){
- const w=norm(q).split(/[\s,]+/).filter(Boolean),hit=t=>w.every(x=>t.includes(x));
- // une catégorie choisie : ses ingrédients (tous si rien n'est tapé)
- if(isMineSrc(src))return myIngs().filter(i=>(src==='__none'?!i.cat:i.cat===src)&&hit(norm(i.name))).slice(0,40).map(uLine);
- if(!w.length||norm(q).trim().length<2)return[];
- const mine=src==='__cq'?[]:myIngs().filter(i=>!ingOff().includes(i.cat||'')&&hit(norm(i.name))).slice(0,3).map(uLine);
- const base=[...mine,...Object.entries(ING).filter(([,i])=>hit(norm(i.n))).slice(0,3).map(([k,i])=>({k,n:i.n,kc:i.k,pr:i.pr}))];
- const d=await loadCQ();if(!d)return base;
- const cq=d.f.filter(a=>hit(a.s)).sort((a,b)=>(a.s.startsWith(w[0])?0:1)-(b.s.startsWith(w[0])?0:1)||a[1].length-b[1].length).slice(0,8-base.length)
-  .map(a=>({k:'c:'+a[0],c:1,n:a[1],kc:a[2],pr:a[3],gl:a[4],li:a[5],r:d.rays[a[6]]||'Divers'}));
- return[...base,...cq];
-}
+// src : '' tous mes ingrédients, 't:' + type, ou une étiquette
+function findFoods(q,src=''){
+ const w=norm(q).split(/[\s,]+/).filter(Boolean),off=ingOff();
+ return myIngs().filter(i=>(src.startsWith('t:')?AL.typeOf(i)===src.slice(2):!src||i.cat===src)&&!off.includes(i.cat||'')&&w.every(x=>norm(i.name).includes(x))).slice(0,40).map(uLine)}
+// valeurs moyennes pour 100 g d'un aliment courant : base intégrée, puis table Ciqual (Anses)
+async function refFoods(q){
+ const w=norm(q).split(/[\s,]+/).filter(Boolean),hit=t=>w.every(x=>t.includes(x));if(!w.length)return[];
+ const base=Object.values(ING).filter(i=>hit(norm(i.n))).slice(0,2).map(i=>({n:i.n,kc:i.k,pr:i.pr,gl:i.gl,li:i.li})),d=await loadCQ();if(!d)return base.length?base:null;
+ return[...base,...d.f.filter(a=>hit(a.s)).sort((a,b)=>(a.s.startsWith(w[0])?0:1)-(b.s.startsWith(w[0])?0:1)||a[1].length-b[1].length).slice(0,8-base.length).map(a=>({n:a[1],kc:a[2],pr:a[3],gl:a[4],li:a[5]}))]}
 const foodOfLine=x=>ING[x.k]?{k:x.k}:x.c?{k:x.k,c:1,n:x.n,kc:x.kc,pr:x.pr,gl:x.gl,li:x.li,r:x.r}:null;
 const per100=f=>{const i=ingOf(f);return i?`${Math.round(i.k)} kcal · ${String(Math.round(num(i.pr)*10)/10).replace('.',',')} g prot. / 100 g`:''};
 const ingRow=(x={})=>{const f=foodOfLine(x);return`<div class="ingr"${f?` data-f="${esc(JSON.stringify(f))}"`:''}><input type="text" data-in value="${esc(ingOf(x)?.n||x.k||'')}" placeholder="Ingrédient (ex. poulet, lentilles…)" aria-label="Ingrédient" autocomplete="off"><input type="number" data-iq inputmode="decimal" min="0" value="${esc(x.q||'')}" placeholder="g" aria-label="Quantité en grammes"><button type="button" data-irm aria-label="Retirer">✕</button><small class="ii">${f?esc(per100(f)):''}</small><div class="sugg" hidden></div></div>`};
@@ -1175,30 +1177,29 @@ let rOwn=null;
 function openR(r,ownKey){redit=r?.id||null;rOwn=ownKey||null;const sl=ownKey&&SLOTS.find(x=>x.k===ownKey.split('-')[1]);
  $('rTitle').textContent=ownKey?'Mon repas':r?'Ma recette':'Nouvelle recette';$('rName').value=r?.name||(ownKey?'Mon '+sl.n.toLowerCase():'');$('rMeal').value=r?.meal||sl?.m||'repas';
  $('rMealL').hidden=$('rKcalL').hidden=!!ownKey;$('rLeg').textContent=ownKey?'Ingrédients et quantités pour toi (cru)':'Ingrédients pour 1 portion (cru)';$('rDelB').hidden=!!ownKey;
- fillSrc();$('rIng').innerHTML=(r?.ing?.length?r.ing:[{},{},{}]).map(ingRow).join('');$('rKcal').value=r?.kcal||'';$('rDel').hidden=!r;rTot();$('rdlg').showModal();loadCQ()}
+ fillSrc();$('rIng').innerHTML=(r?.ing?.length?r.ing:[{},{},{}]).map(ingRow).join('');$('rKcal').value=r?.kcal||'';$('rDel').hidden=!r;rTot();$('rdlg').showModal()}
 $('rAddI').onclick=()=>$('rIng').insertAdjacentHTML('beforeend',ingRow());
-// « Chercher dans » : choisir la catégorie, puis l'aliment
-function fillSrc(){const sel=$('rSrc'),cur=sel.value,off=ingOff(),mi=myIngs();
- const cats=ingCats().filter(c=>!off.includes(c)).map(c=>[c,`${c} (${mi.filter(i=>i.cat===c).length})`]);
- sel.innerHTML=[['','Tous les aliments'],...cats,...(mi.some(i=>!i.cat)&&!off.includes('')?[['__none','Mes ingrédients sans catégorie']]:[]),['__cq','Table Ciqual seulement']].map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
- sel.value=[...sel.options].some(o=>o.value===cur)?cur:''}
+// « Chercher dans » : tous mes ingrédients, un type ou une étiquette
+function fillSrc(){const sel=$('rSrc'),cur=sel.value,off=ingOff(),mi=myIngs().filter(i=>!off.includes(i.cat||''));
+ const o=(v,l)=>`<option value="${esc(v)}">${esc(l)}</option>`,ty=AL.TYPES.map(t=>[t,mi.filter(i=>AL.typeOf(i)===t.k).length]).filter(x=>x[1]),tg=ingCats().filter(c=>mi.some(i=>i.cat===c));
+ sel.innerHTML=o('','Tous mes ingrédients')+(ty.length?`<optgroup label="Par type">${ty.map(([t,n])=>o('t:'+t.k,`${t.n} (${n})`)).join('')}</optgroup>`:'')+(tg.length?`<optgroup label="Par étiquette">${tg.map(c=>o(c,`${c} (${mi.filter(i=>i.cat===c).length})`)).join('')}</optgroup>`:'');
+ sel.value=[...sel.options].some(x=>x.value===cur)?cur:''}
 $('rSrc').onchange=()=>{for(const row of $('rIng').querySelectorAll('.ingr')){const b=row.querySelector('.sugg');b.hidden=true;b.innerHTML=''}
- const row=[...$('rIng').querySelectorAll('.ingr')].find(r=>!r.querySelector('[data-in]').value.trim());if(row&&isMineSrc($('rSrc').value)){row.querySelector('[data-in]').focus();suggest(row)}};
-$('rIng').addEventListener('focusin',e=>{if(!e.target.matches('[data-in]')||!isMineSrc($('rSrc').value))return;const row=e.target.closest('.ingr');if(!rowFood(row))suggest(row)});
-let sgSeq=0;
-async function suggest(row){const inp=row.querySelector('[data-in]'),box=row.querySelector('.sugg'),q=inp.value,seq=++sgSeq,src=$('rSrc').value,catSrc=isMineSrc(src)&&src!=='__none';
- const res=await findFoods(q,src);if(seq!==sgSeq||inp.value!==q)return;
- row._res=res;box.hidden=!res.length;
- const nw=q.trim().length>=2||catSrc?`<button type="button" class="sg" data-sgnew>+ Créer ${q.trim()?`l'ingrédient « ${esc(q.trim())} »`:'un ingrédient'}${catSrc?` dans « ${esc(src)} »`:''}<small>Avec ses calories et protéines pour 100 g</small></button>`:'';
- box.innerHTML=res.map((f,i)=>`<button type="button" class="sg" data-sg="${i}">${esc(f.n)}<small>${esc(String(f.k).startsWith('u:')?'Mon ingrédient · ':'')}${esc(per100(f))}</small></button>`).join('')+nw;
- if(!res.length&&nw){box.hidden=false;box.innerHTML=`<p class="note">${isMineSrc(src)?'Aucun ingrédient ici'+(q.trim()?' avec ce nom':'')+'.':'Aucun aliment trouvé. Crée-le avec ses valeurs, sinon il sera gardé tel quel, sans calcul.'}</p>`+nw}}
+ const row=[...$('rIng').querySelectorAll('.ingr')].find(r=>!r.querySelector('[data-in]').value.trim());if(row){row.querySelector('[data-in]').focus();suggest(row)}};
+// une seule liste ouverte à la fois
+$('rIng').addEventListener('focusin',e=>{if(!e.target.matches('[data-in]'))return;const row=e.target.closest('.ingr');for(const b of $('rIng').querySelectorAll('.sugg'))if(!row.contains(b))b.hidden=true;if(!rowFood(row))suggest(row)});
+function suggest(row){const q=row.querySelector('[data-in]').value,box=row.querySelector('.sugg'),src=$('rSrc').value,res=findFoods(q,src);
+ row._res=res;box.hidden=false;
+ box.innerHTML=(res.length?'':`<p class="note">${q.trim()?'Tu n\'as pas encore cet aliment.':'Tu n\'as pas encore créé d\'aliment ici.'}</p>`)
+  +res.map((f,i)=>`<button type="button" class="sg" data-sg="${i}">${esc(f.n)}<small>${esc(per100(f))}</small></button>`).join('')
+  +`<button type="button" class="sg" data-sgnew>+ Créer ${q.trim()?`« ${esc(q.trim())} »`:'un ingrédient'}</button>`}
 function pickFood(row,f){row.dataset.f=JSON.stringify(foodOfLine({...f,kc:f.kc}));row.querySelector('[data-in]').value=f.n;row.querySelector('.ii').textContent=per100(f);
  const box=row.querySelector('.sugg');box.hidden=true;box.innerHTML='';const q=row.querySelector('[data-iq]');if(!q.value)q.focus();rTot()}
 $('rIng').addEventListener('input',e=>{const row=e.target.closest('.ingr');if(!row)return;
  if(e.target.matches('[data-in]')){delete row.dataset.f;row.querySelector('.ii').textContent='';suggest(row)}rTot()});
 $('rIng').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('[data-in]'))return;e.preventDefault();const row=e.target.closest('.ingr');if(row._res?.length&&!row.querySelector('.sugg').hidden)pickFood(row,row._res[0])});
 $('rIng').onclick=e=>{const b=e.target.closest('[data-irm]');if(b){b.parentElement.remove();rTot();return}
- const nw=e.target.closest('[data-sgnew]');if(nw){const row=nw.closest('.ingr');const src=$('rSrc').value;openI(null,row,row.querySelector('[data-in]').value.trim(),isMineSrc(src)&&src!=='__none'?src:'');return}
+ const nw=e.target.closest('[data-sgnew]');if(nw){const row=nw.closest('.ingr');openI(null,row,row.querySelector('[data-in]').value.trim(),$('rSrc').value);return}
  const s=e.target.closest('[data-sg]');if(s){const row=s.closest('.ingr');pickFood(row,row._res[+s.dataset.sg])}};
 $('rCancel').onclick=()=>$('rdlg').close();
 $('rfrm').addEventListener('submit',e=>{e.preventDefault();const o=redit?items[redit]:null;
@@ -1213,20 +1214,33 @@ $('rfrm').addEventListener('submit',e=>{e.preventDefault();const o=redit?items[r
 $('rDel').onclick=()=>{const b=$('rDel');if(b.dataset.sure){const id=redit;$('rdlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};
 $('rdlg').addEventListener('close',()=>{const b=$('rDel');b.dataset.sure='';b.textContent='Supprimer la recette';redit=null;rOwn=null});
 // mes ingrédients : création depuis l'éditeur de recette (choisi aussitôt dans la ligne) ou depuis le profil
-let iedit=null,iRow=null;
-function openI(i,row,name,cat){iedit=i?.id||null;iRow=row||null;$('iTitle').textContent=i?'Mon ingrédient':'Nouvel ingrédient';
- $('iName').value=i?.name||name||'';
- $('iCat').innerHTML=[['','Sans catégorie'],...ingCats().map(c=>[c,c]),['__new','+ Nouvelle catégorie…']].map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
- $('iCat').value=i?.cat||cat||'';$('iNew').value='';$('iNewL').hidden=true;for(const[f,k]of[['iKc','kc'],['iPr','pr'],['iGl','gl'],['iLi','li']])$(f).value=i?.[k]??'';
- $('iDelB').hidden=!i;$('idlg').showModal();if(!i&&name)$('iKc').focus()}
+let iedit=null,iRow=null,iType='',iTouched=false,iRef=[];
+const IV=[['iKc','kc'],['iPr','pr'],['iGl','gl'],['iLi','li']];
+function renderIT(){$('iType').innerHTML=AL.TYPES.map(t=>`<button type="button" data-it="${t.k}" aria-pressed="${iType===t.k}">${esc(t.b)}</button>`).join('');if(iType)$('iTypeE').hidden=true}
+// src : ce qui était choisi dans « Chercher dans » (type ou étiquette), repris dans la fiche
+function openI(i,row,name,src=''){iedit=i?.id||null;iRow=row||null;$('iTitle').textContent=i?'Mon ingrédient':'Nouvel ingrédient';$('iOk').textContent=i?'Enregistrer':'Ajouter';
+ $('iName').value=i?.name||name||'';const st=src.startsWith('t:')?src.slice(2):'';
+ iTouched=!!(i||st);iType=i?AL.typeOf(i):st||AL.byName(name||'');renderIT();$('iTypeE').hidden=true;$('iRef').hidden=true;
+ $('iCat').innerHTML=[['','Aucune'],...ingCats().map(c=>[c,c]),['__new','+ Nouvelle étiquette…']].map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+ $('iCat').value=i?.cat||(st?'':src);$('iNew').value='';$('iNewL').hidden=true;for(const[f,k]of IV)$(f).value=i?.[k]??'';
+ $('iDelB').hidden=!i;$('idlg').showModal();$('idlg').scrollTop=0}
 $('iCancel').onclick=()=>$('idlg').close();
 $('iCat').onchange=()=>{const n=$('iCat').value==='__new';$('iNewL').hidden=!n;if(n)$('iNew').focus()};
+// le type suit le nom tant qu'il n'a pas été choisi à la main
+$('iName').addEventListener('input',()=>{$('iRef').hidden=true;if(!iTouched){iType=AL.byName($('iName').value);renderIT()}});
+$('iType').onclick=e=>{const b=e.target.closest('[data-it]');if(b){iType=b.dataset.it;iTouched=true;renderIT()}};
+// préremplir : valeurs moyennes d'un aliment au nom proche
+$('iPre').onclick=async()=>{const q=$('iName').value.trim(),box=$('iRef');if(!q){$('iName').focus();return}
+ const res=await refFoods(q);if($('iName').value.trim()!==q)return;iRef=res||[];box.hidden=false;
+ box.innerHTML=iRef.length?iRef.map((f,i)=>`<button type="button" class="sg" data-ir="${i}">${esc(f.n)}<small>${Math.round(num(f.kc))} kcal, ${esc(String(Math.round(num(f.pr)*10)/10).replace('.',','))} g de protéines</small></button>`).join(''):`<p class="note">${res?'Rien trouvé avec ce nom. Essaie plus court, ou recopie l\'étiquette.':'Pas de réseau : recopie les valeurs de l\'étiquette.'}</p>`};
+$('iRef').onclick=e=>{const f=iRef[e.target.closest('[data-ir]')?.dataset.ir];if(!f)return;for(const[x,k]of IV)$(x).value=f[k]==null||f[k]===''?'':Math.round(num(f[k])*10)/10;$('iRef').hidden=true};
 $('mAddI').onclick=()=>openI(null);
 $('ifrm').addEventListener('submit',e=>{e.preventDefault();const o=iedit?items[iedit]:null,name=$('iName').value.trim();if(!name)return;
+ if(!iType){$('iTypeE').hidden=false;$('iType').scrollIntoView({block:'center'});return}
  const v=f=>{const x=$(f).value;return x===''?'':Math.max(0,num(x))};
  let cat=$('iCat').value;if(cat==='__new'){cat=$('iNew').value.trim();if(!cat){$('iNew').focus();return}
   const ex=ingCats().find(c=>norm(c)===norm(cat));if(ex)cat=ex;else putSet({ingCats:[...(items.settings?.ingCats||[]),cat]})}
- const it={...(o||{}),id:o?.id||'ing-'+uid(),kind:'ingredient',name,cat,kc:v('iKc'),pr:v('iPr'),gl:v('iGl'),li:v('iLi'),ts:o?.ts||Date.now()};
+ const it={...(o||{}),id:o?.id||'ing-'+uid(),kind:'ingredient',name,type:iType,cat,kc:v('iKc'),pr:v('iPr'),gl:v('iGl'),li:v('iLi'),ts:o?.ts||Date.now()};
  const row=iRow;$('idlg').close();put(it);if($('rdlg').open)fillSrc();if(row&&row.isConnected)pickFood(row,uLine(it));toast(o?'Ingrédient mis à jour':'Ingrédient ajouté')});
 $('iDel').onclick=()=>{const b=$('iDel');if(b.dataset.sure){const id=iedit;$('idlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};
 $('idlg').addEventListener('close',()=>{const b=$('iDel');b.dataset.sure='';b.textContent="Supprimer l'ingrédient";iedit=null;iRow=null});
@@ -1248,7 +1262,7 @@ const TAGRX=[['porc',/porc|jambon|lard|saucis|chorizo|bacon|rillette|pancetta/],
  ['gluten',/\bble\b|pain|pates|semoule|farine|avoine|seigle|orge|biscuit|tortilla|couscous|boulgour|chapelure/],
  ['lactose',/lait|fromage|yaourt|creme|beurre|emmental|mozzarella|feta|skyr|ricotta|comte/],
  ['oeuf',/(^|[^b])oeuf/],['coque',/amande|noix|noisette|cajou|pistache/],['arachide',/cacahuete|arachide/]];
-function tagsOf(x){if(ING[x.k])return(TAGK[x.k]||'').split(' ').filter(Boolean);const n=norm(ingOf(x)?.n||x.k);return TAGRX.filter(([,rx])=>rx.test(n)).map(([t])=>t)}
+function tagsOf(x){const mt=!ING[x.k]&&AL.byK[ingOf(x)?.t]?.tag;if(ING[x.k])return(TAGK[x.k]||'').split(' ').filter(Boolean);const n=norm(ingOf(x)?.n||x.k);return TAGRX.filter(([,rx])=>rx.test(n)).map(([t])=>t).concat(mt||[])}
 const tasteOf=p=>p.taste||{};
 // ce qui empêche une recette de convenir à une personne ('' si elle convient)
 function noWhy(p,r){const t=tasteOf(p),al=t.al||[],bad=new Set();
@@ -1327,7 +1341,10 @@ document.addEventListener('click',e=>{
  const gp=e.target.closest('[data-goplan]');if(gp){if(tab!=='nutrition')showTab('nutrition');setNSeg('semaine');mWeek=monday(new Date());renderMeals();scrollTo(0,0);return}
  const g=e.target.closest('[data-got]');if(g){const pl=planOf(mWeek);put({...pl,got:{...(pl.got||{}),[g.dataset.got]:!pl.got?.[g.dataset.got]},ts:pl.ts||Date.now()});return}
  const re=e.target.closest('[data-re]');if(re){openR(items[re.dataset.re]);return}
- const icd=e.target.closest('[data-icdel]');if(icd){const c=icd.dataset.icdel;putSet({ingCats:(items.settings?.ingCats||[]).filter(x=>x!==c),ingOff:ingOff().filter(x=>x!==c)});return}
+ const ict=e.target.closest('[data-ict]');if(ict){icType=ict.dataset.ict;renderMeals();return}
+ const icd=e.target.closest('[data-icdel]');if(icd){const c=icd.dataset.icdel,L=myIngs().filter(i=>i.cat===c),st={ingCats:items.settings?.ingCats||[],ingOff:ingOff()};
+  for(const i of L)put({...i,cat:''});putSet({ingCats:st.ingCats.filter(x=>x!==c),ingOff:st.ingOff.filter(x=>x!==c)});
+  toast('Étiquette supprimée',()=>{for(const i of L)if(items[i.id])put({...items[i.id],cat:c});putSet(st)});return}
  const io=e.target.closest('[data-icoff]');if(io){const c=io.dataset.icoff,off=ingOff();put({...(items.settings||{}),id:'settings',kind:'settings',goal,ingOff:off.includes(c)?off.filter(x=>x!==c):[...off,c]});return}
  const ie=e.target.closest('[data-ie]');if(ie){const i=items[ie.dataset.ie];if(i)openI(i);return}
  const ok=e.target.closest('[data-calok]');if(ok){const p=items[ok.dataset.calok];if(p)put({...p,cal:ymd(monday(new Date()))});return}
@@ -1338,7 +1355,7 @@ document.addEventListener('click',e=>{
 /* ---------- programmes ---------- */
 /* Catalogue : js/programmes-data.js ; moteur (cycles, dosage, placement) : js/programmes.js.
    Le choix de l'utilisateur est un doc kind 'program' ; un seul en cours (sans `ended`). */
-const PD=window.carnetProgData,PE=window.carnetProg,BL=window.carnetBilan,RC=window.carnetRecords;
+const PD=window.carnetProgData,PE=window.carnetProg,BL=window.carnetBilan,RC=window.carnetRecords,AL=window.carnetAliments;
 const programs=()=>Object.values(items).filter(x=>x.kind==='program');
 const currentProgram=()=>programs().filter(p=>!p.ended).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
 const pgSport=id=>PD.SPORTS.find(s=>s.id===id)||(id==='perso'?{id:'perso',n:'Mon programme',club:null,ind:['poids'],postes:[{id:'perso',n:'Perso',sessions:[]}]}:undefined);

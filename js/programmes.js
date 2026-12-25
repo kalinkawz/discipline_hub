@@ -111,10 +111,12 @@
 
   // Jours (0 = lundi) des séances de prépa : hors jours de club, bien réparties,
   // si possible pas la veille du match.
-  function placeWeek(perWeek, clubDays, matchDay) {
+  // off = jours de repos complet : jamais de séance, et la semaine raccourcit.
+  function placeWeek(perWeek, clubDays, matchDay, off = []) {
     const club = [...new Set(clubDays || [])];
-    let free = [0, 1, 2, 3, 4, 5, 6].filter(d => !club.includes(d));
-    if (!free.length) free = [0, 1, 2, 3, 4, 5, 6];
+    let free = [0, 1, 2, 3, 4, 5, 6].filter(d => !club.includes(d) && !off.includes(d));
+    if (!free.length) free = [0, 1, 2, 3, 4, 5, 6].filter(d => !off.includes(d));
+    if (!free.length) return [];
     const n = Math.min(free.length, Math.max(1, perWeek - club.length));
     const avoid = matchDay == null ? null : (matchDay + 6) % 7;
     let best = null, bestScore = null;
@@ -176,6 +178,24 @@
     return { ...program, equip: g.equip, gear: g.gear || null, swaps: g.swaps || {}, gears: null, gi };
   }
 
+  // Situation qui change : program.periodes = [{ id, type, from, to, clubDays, n }], jours inclus, to vide = sans fin.
+  // type : 'coupure' (pas de club), 'club' (nouveaux jours de club), 'rythme' (n séances par semaine),
+  // 'repos' (aucune séance). Deux périodes du même type : la dernière ajoutée compte.
+  // program.annules = { 'AAAA-MM-JJ': 'footing' | 'shadow' | 'repos' } : séance de club annulée, et ce qu'on fait à la place.
+  const periode = (program, type, day) => (program.periodes || []).filter(p => p.type === type && p.from <= day && (!p.to || p.to >= day)).pop() || null;
+  // Jours de club (0 = lundi) valables ce jour-là.
+  const clubDays = (program, day) => (periode(program, 'coupure', day) ? [] : (periode(program, 'club', day) || program).clubDays || []);
+  // Nombre de séances de la semaine : un changement de rythme compte pour toute semaine qu'il touche.
+  const rythme = (program, mon, sun) => ((program.periodes || []).filter(p => p.type === 'rythme' && p.from <= sun && (!p.to || p.to >= mon)).pop() || {}).n || program.perWeek || 3;
+  const REMPLACE = { footing: 'club-footing', shadow: 'club-shadow' };
+
+  // Semaine type avec toutes les séances du programme, sans tenir compte des coupures ni des repos :
+  // sert à comparer deux matériels et à demander les records.
+  function complet(program, data) {
+    const { po } = findPoste(program, withCustom(program, data));
+    return { ...program, phase: null, periodes: null, annules: null, ...(po && po.prio ? { clubDays: [], perWeek: po.prio.sans.length } : {}) };
+  }
+
   const ymdUTC = t => new Date(t).toISOString().slice(0, 10);
 
   // Nouvelle liste de périodes : ce matériel à partir de `from`, et l'ancien après `to` si c'est temporaire.
@@ -183,7 +203,7 @@
   // que ce que le nouveau matériel permet.
   function changeGear(program, data, { from, to, equip, gear }) {
     const old = at(program, from), swaps = {}, l = program.gears || [];
-    const w = buildWeek({ ...old, equip, gear: gear || null, swaps: {}, phase: null }, data, from);
+    const w = buildWeek(complet({ ...old, equip, gear: gear || null, swaps: {} }, data), data, from);
     for (const s of w.sessions) for (const e of s.ex) {
       const sw = data.EXOS.find(x => x.id === old.swaps[e.slotKey]);
       if (sw && canDo(sw, equip, gear) && sw.eq >= e.exo.eq) swaps[e.slotKey] = sw.id;
@@ -198,7 +218,7 @@
 
   // Exercices qui changent entre deux versions du programme : [{ n, ex: [{ a, b }] }] par séance.
   function gearDiff(before, after, data, day) {
-    const wk = p => buildWeek({ ...p, phase: null }, data, day).sessions, A = {}, out = [], seen = new Set();
+    const wk = p => buildWeek(complet(p, data), data, day).sessions, A = {}, out = [], seen = new Set();
     let same = 0;
     for (const s of wk(before)) for (const e of s.ex) A[e.slotKey] = e;
     for (const s of wk(after)) {
@@ -267,35 +287,46 @@
     const { sp, po } = findPoste(program, data);
     if (!sp || !po) return { ...ci, phase, sessions: [] };
     const md = sp.club && sp.match && Number.isInteger(program.matchDay) ? program.matchDay : null;
-    const club = sp.club ? [...new Set(program.clubDays || [])].filter(d => d !== md) : [];
-    const occ = md == null ? club : [...club, md];
-    const n0 = Math.max(1, (program.perWeek || 3) - club.length);
+    const mon = mondayUTC(day), dateDe = d => ymdUTC(mon + d * DAY), SEM = [0, 1, 2, 3, 4, 5, 6];
+    const off = SEM.filter(d => periode(program, 'repos', dateDe(d)));
+    const club = sp.club ? SEM.filter(d => d !== md && !off.includes(d) && clubDays(program, dateDe(d)).includes(d)) : [];
+    const occ = md == null ? club : [...club, md], perWeek = rythme(program, dateDe(0), dateDe(6));
+    // semaine avec du repos : pas plus d'une séance par jour restant
+    const libres = SEM.filter(d => !off.includes(d) && !occ.includes(d)).length;
+    const n0 = off.length ? Math.min(libres, Math.max(1, perWeek - club.length)) : Math.max(1, perWeek - club.length);
     const keys = [];
     // poste avec priorités : les n séances les plus importantes, dans l'ordre de la semaine
     const cas = club.length ? 'club' : 'sans';
     if (po.prio) { const k = po.prio[cas].slice(0, n0); keys.push(...po.ordre[cas].filter(x => k.includes(x))); }
     else if (po.sessions.length) for (let i = 0; i < n0; i++) keys.push(po.sessions[i % po.sessions.length]);
     for (const k of program.removed || []) { const i = keys.indexOf(k); if (i >= 0) keys.splice(i, 1); }
-    for (const k of program.added || []) if (data.SESSIONS[k]) keys.push(k);
-    const days = keys.length ? placeWeek(keys.length + occ.length, occ, md).slice(0, keys.length) : [];
+    for (const k of program.added || []) if (data.SESSIONS[k] && (!off.length || keys.length < libres)) keys.push(k);
+    const days = keys.length ? placeWeek(keys.length + occ.length, occ, md, off).slice(0, keys.length) : [];
     // semaine pleine : les séances en trop partagent un jour déjà pris
     for (let i = 0, base = days.slice(); days.length < keys.length; i++) days.push(base[i % base.length]);
     days.sort((a, b) => a - b);
-    const mon = mondayUTC(day), pAt = d => { const x = ymdUTC(mon + d * DAY); return at(program, asOf || (x > day ? x : day)); };
-    const out = club.map(d => ({ key: 'club', n: sp.club.n, type: sp.club.type, dur: sp.club.dur || 90, day: d, club: true, ex: [] }));
-    if (md != null) out.push({ key: 'match', n: 'Match', type: sp.club.type, dur: sp.club.matchDur || 90, day: md, club: true, ex: [] });
+    const pAt = d => { const x = dateDe(d); return at(program, asOf || (x > day ? x : day)); };
+    const out = [], annules = [];
+    for (const d of club) {
+      const non = (program.annules || {})[dateDe(d)], k = REMPLACE[non];
+      if (non) annules.push({ day: d, date: dateDe(d), choix: non });
+      if (!non) out.push({ key: 'club', n: sp.club.n, type: sp.club.type, dur: sp.club.dur || 90, day: d, club: true, ex: [] });
+      else if (k && data.SESSIONS[k] && phase !== 'recup') out.push({ ...makeSession(k, data.SESSIONS[k], pAt(d), data, ci, phase, d), annule: true });
+    }
+    if (md != null && !off.includes(md)) out.push({ key: 'match', n: 'Match', type: sp.club.type, dur: sp.club.matchDur || 90, day: md, club: true, ex: [] });
     const mobKey = po.sessions.find(k => data.SESSIONS[k]?.type === 'mobilite')
       || Object.keys(data.SESSIONS).find(k => data.SESSIONS[k].type === 'mobilite');
     keys.forEach((k, i) => {
       if (phase === 'recup' && mobKey) out.push(makeSession(mobKey, data.SESSIONS[mobKey], pAt(days[i]), data, ci, null, days[i]));
       else out.push(makeSession(k, data.SESSIONS[k], pAt(days[i]), data, ci, phase, days[i]));
     });
-    if (club.length && phase !== 'recup') for (const x of po.plus || []) {
+    // semaine allégée exprès (moins de séances que prévu au départ) : pas de séance en plus
+    if (club.length && phase !== 'recup' && perWeek >= (program.perWeek || 3)) for (const x of po.plus || []) {
       const i = keys.indexOf(x.avec);
       if (i >= 0 && !(program.removed || []).includes(x.key)) out.push(makeSession(x.key, data.SESSIONS[x.key], pAt(days[i]), data, ci, phase, days[i]));
     }
     out.sort((a, b) => a.day - b.day);
-    return { ...ci, phase, sessions: out };
+    return { ...ci, phase, sessions: out, annules, repos: off.length };
   }
 
   // Indicateurs de progrès du sport / poste, selon le matériel.
@@ -308,7 +339,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { canDo, cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, suite, withCustom, at, changeGear, gearDiff };
+  const api = { canDo, cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, suite, withCustom, at, periode, clubDays, complet, changeGear, gearDiff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

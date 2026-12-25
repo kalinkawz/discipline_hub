@@ -213,7 +213,7 @@ const DLW=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 function dayLabel(k){const t=today();if(k===t)return "Aujourd'hui";if(k===ymd(addD(new Date(),1)))return'Demain';if(k===ymd(addD(new Date(),-1)))return'Hier';const d=parse(k);return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())}
 function sessCard(s){
  const t=T[s.type]||TYPES[0],plan=s.status!=='done',det=detail(s).filter(x=>!/^(intensité|forme)/.test(x));
- const canG=plan&&s.date===today()&&((s.ex||[]).some(e=>e.n)||s.type==='muscu'),canT=!canG&&plan&&['savate','sparring','cardio'].includes(s.type)&&s.date===today();
+ const canG=plan&&s.date===today()&&((s.ex||[]).some(e=>e.n)||s.type==='muscu'||s.type==='mobilite'),canT=!canG&&plan&&['savate','sparring','cardio'].includes(s.type)&&s.date===today();
  return `<div class="sess${plan?' plan':''}" style="--c:${t.c}"><button type="button" class="sess-m" data-open="${esc(s.id)}">${tic(t)}<span class="sess-t"><b>${esc(t.n)}</b><small>${esc([plan?'Prévue':'Faite ✓',...det].join(' · '))}</small>${s.theme?`<small>${esc(s.theme)}</small>`:''}</span></button>${plan?`<div class="sess-a">${canG?`<button type="button" class="sa1" data-guide="${esc(s.id)}">Commencer</button>`:''}${canT?`<button type="button" class="sa2" data-start="${esc(s.id)}">Commencer</button>`:''}<button type="button" class="${canG?'sa2':'sa1'}" data-open="${esc(s.id)}">C'est fait</button></div>`:''}</div>`;
 }
 // en haut de l'accueil : la séance du jour (prévue à la main, sinon celle du programme)
@@ -226,6 +226,7 @@ function renderToday(){
  const t=today(),el=$('todayProg'),pl=sessions().filter(x=>x.date===t&&x.status!=='done'&&!x.prog).sort((a,b)=>(a.ts||0)-(b.ts||0))[0];
  const dn=done().filter(x=>x.date===t);
  if(pl){const ty=T[pl.type]||TYPES[0],ex=(pl.ex||[]).filter(e=>e.n).map(e=>[e.n,e.s&&e.r?`${e.s} × ${e.r}`:'',num(e.kg)]);
+  if(!ex.length&&pl.type==='mobilite')ex.push(...mobSess().ex.map(e=>[e.exo.n,fmtDose(e),0]));
   el.innerHTML=heroHTML({t:ty.n,p:[pl.theme,pl.dur?pl.dur+' min':''],ex,btn:`data-guide="${esc(pl.id)}"`,l:'Commencer',lk:`data-open="${esc(pl.id)}"`})}
  else if(!el.innerHTML){
   el.innerHTML=dn.length?`<div class="mh"><h2>${esc([...new Set(dn.map(x=>(T[x.type]||TYPES[0]).n))].join(', '))}</h2><p>Séance du jour enregistrée.</p><div class="mh-l"><button type="button" class="mlk" data-open="${esc(dn[0].id)}">Voir ma séance</button><button type="button" class="mlk" data-add="${t}">Noter une autre séance</button></div></div>`
@@ -264,12 +265,15 @@ function progDays(mon){
  const pl=sessions().filter(x=>x.status!=='done'&&x.prog===cur.id&&x.date>=k&&x.date<=to);
  for(const s of w.sessions){const d=ymd(addD(mon,s.day));if(s.doneId||d<t||pl.some(x=>x.blk===s.key))continue;(o[d]??=[]).push(s)}
  return o}
+// séance de mobilité type, pour une séance prévue à la main sans exercices
+const mobSess=()=>PE.buildWeek({sport:'muscu',poste:'force',equip:0,level:currentProgram()?.level||'reg',perWeek:4,start:today(),clubDays:[]},PD,today()).sessions.find(s=>s.key==='mob');
 // séance guidée d'une séance prévue : ses exercices, sinon ceux du programme, sinon ceux de la dernière fois
 function gsGuide(x){
  if(gsFree(x))return;
  const cur=currentProgram(),ps=cur&&pgWeek?pgWeek.sessions.find(s=>!s.club&&s.ex?.length&&s.type===x.type):null;
  if(ps)return gsStart(cur,pgNow(cur,ps),pgWeek.week);
  const last=done().filter(s=>s.type===x.type&&(s.ex||[]).some(e=>e.n)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))[0];
+ if(x.type==='mobilite')return gsStart(cur,mobSess(),1,x);
  if(last&&gsFree({...x,ex:last.ex.map(e=>({...e,r:e.r}))}))return;
  openForm(x,false);toast('Ajoute tes exercices pour lancer la séance guidée');
 }
@@ -1418,7 +1422,7 @@ function wzAct(a,v){
  renderProg()}
 const pcNew=i=>({k:'s'+Date.now().toString(36)+i,n:'Séance '+(i+1),type:'muscu',ex:[]});
 const pcClean=cs=>(cs||[]).map(c=>({...c,n:(c.n||'').trim()||'Séance',ex:(c.ex||[]).filter(e=>PD.EXOS.some(x=>x.id===e.id))})).filter(c=>c.ex.length);
-const ROLE_N={'force-haut':'Pousser (pectoraux, épaules)',tirage:'Tirer (dos)','force-bas':'Jambes',ischios:'Ischios et fessiers',mollets:'Mollets',biceps:'Biceps',triceps:'Triceps',gainage:'Gainage et abdos',prevention:'Épaules et dos',explo:'Explosivité','puissance-haut':'Puissance haut du corps',cardio:'Cardio',rounds:'Boxe',endurance:'Course',fractionne:'Course : fractionné','sortie-longue':'Course : sortie longue',seuil:'Course : seuil',mobilite:'Mobilité et étirements'};
+const ROLE_N={'force-haut':'Pousser (pectoraux, épaules)',tirage:'Tirer (dos)','force-bas':'Jambes',ischios:'Ischios et fessiers',mollets:'Mollets',biceps:'Biceps',triceps:'Triceps',gainage:'Gainage et abdos',prevention:'Épaules et dos',explo:'Explosivité','puissance-haut':'Puissance haut du corps',cardio:'Cardio',rounds:'Boxe',endurance:'Course',fractionne:'Course : fractionné','sortie-longue':'Course : sortie longue',seuil:'Course : seuil',souplesse:'Mobilité',mobilite:'Mobilité et étirements au temps'};
 function pcExoSelect(i){const by={};for(const e of PD.EXOS)(by[e.role]??=[]).push(e);
  const roles=Object.keys(ROLE_N).filter(r=>by[r]).concat(Object.keys(by).filter(r=>!ROLE_N[r]));
  return `<select class="pc-add" data-pcadd="${i}" aria-label="Ajouter un exercice"><option value="">+ Ajouter un exercice</option>${roles.map(r=>`<optgroup label="${esc(ROLE_N[r]||'Autres')}">${by[r].map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</optgroup>`).join('')}</select>`}
@@ -1721,7 +1725,7 @@ function gDone(){const st=gSt();
 function gNext(){G.i++;
  if(G.i>=G.steps.length){G.ph='end';gRender();return}
  G.val=gSt().target;
- const prev=G.steps[G.i-1];if(prev.got.length){gTimer('rest',Math.max(prev.rest,60));return}
+ const prev=G.steps[G.i-1];if(prev.got.length){gTimer('rest',Math.max(prev.rest,prev.e.exo.role==='souplesse'?15:60));return}
  G.ph='ex';gRender();
 }
 const gUnit=st=>st.e.unit==='s'?'secondes tenues':st.e.unit==='m'?'mètres':'répétitions faites';
@@ -1762,7 +1766,7 @@ function gRecs(){const h=recHist();
  return G.steps.filter(st=>st.got.length&&st.e.unit==='reps').map(st=>{const e=st.e.exo,x=RC.fait(e,num(st.kg),st.got),b=h[e.id]?.best||null;
   return x&&x.v>0?{exo:e,x,best:b,test:st.k==='test',up:!b||x.v>b.v}:null}).filter(y=>y&&(y.test||(y.up&&y.best)))}
 function gRing(){const l=gSecs(),tot=G.dur||1;return `<div class="gs-ring"><svg viewBox="0 0 270 270" aria-hidden="true"><circle cx="135" cy="135" r="120" class="bg"/><circle cx="135" cy="135" r="120" class="fg" data-ring style="stroke-dasharray:754;stroke-dashoffset:${754*(1-Math.min(1,l/tot))}" transform="rotate(-90 135 135)"/></svg><b data-left aria-live="off">${fmtT(l)}</b></div>`}
-function gAdj(){return G.steps.filter(st=>st.k==='count'&&st.got.length).map(st=>{let a=PE.adjust(st.target,st.got,st.e.unit);if(a.dir==='up'&&st.got.length<st.sets)a={dir:'same',delta:0};return {st,a}})}
+function gAdj(){return G.steps.filter(st=>st.k==='count'&&st.got.length&&st.e.exo.role!=='souplesse').map(st=>{let a=PE.adjust(st.target,st.got,st.e.unit);if(a.dir==='up'&&st.got.length<st.sets)a={dir:'same',delta:0};return {st,a}})}
 function gEnd(){const min=Math.max(1,Math.round((Date.now()-G.t0)/6e4));
  const cs=G.steps.filter(st=>st.k==='count');let ok=0,tot=0;for(const st of cs)for(const v of st.got){tot++;if(v>=st.target)ok++}
  const ad=gAdj(),u=st=>st.e.unit==='s'?' s':'';
@@ -1775,6 +1779,8 @@ async function gSave(){const {cur,s,week,free}=G,t=today();
  if(free){const b={...free,status:'done',date:t,dur:Math.max(1,Math.round((Date.now()-G.t0)/6e4)),
    ex:G.steps.filter(st=>st.got.length).map(st=>({n:st.e.exo.n,s:String(st.got.length),r:String(Math.min(...st.got)),kg:st.kg?String(st.kg):'',done:st.got.join(', ')})),
    note:[free.note,'Séance guidée.'].filter(Boolean).join(' ')};
+  // la mobilité n'est pas une performance : exercices dans la note, pas dans le Suivi
+  if(free.type==='mobilite'&&!free.ex?.length){b.note+=' '+b.ex.map(e=>e.n).join(', ')+'.';b.ex=[]}
   gClose();await put(b);toast('Séance enregistrée, bien joué');return}
  const b=pgSessTpl(cur,s,t,'done',week),from=ymd(pgWeek?.mon||monday(new Date())),to=ymd(addD(pgWeek?.mon||monday(new Date()),6));
  const pl=sessions().find(x=>x.status!=='done'&&x.prog===cur.id&&x.blk===s.key&&x.date>=from&&x.date<=to)||sessions().find(x=>x.status!=='done'&&!x.prog&&x.date===t&&x.type===s.type);

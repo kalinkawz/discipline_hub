@@ -228,3 +228,12 @@ test('aperçu : exercices qui changent, séance par séance', () => {
   assert.ok(d.same > 0);
   assert.equal(P.gearDiff(p, p, D, '2026-12-21').list.length, 0);
 });
+
+test('mobilité : de vrais exercices, 15 à 25 min, les deux côtés gardés en semaine 4 et en affûtage', () => {
+  for (const level of ['deb', 'reg', 'conf']) for (const [day, phase] of [['2026-12-21', null], ['2027-01-11', null], ['2026-12-21', 'aff']]) {
+    const s = P.buildWeek(base({ perWeek: 4, level, phase }), D, day).sessions.find(x => x.key === 'mob');
+    assert.ok(s.ex.length >= 8);
+    assert.ok(s.dur >= 15 && s.dur <= 25, `${level} : ${s.dur} min`);
+    assert.equal(s.ex.find(e => e.exo.id === 'mob-fente').s, 2);
+  }
+});

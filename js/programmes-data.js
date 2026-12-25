@@ -123,6 +123,17 @@
     // Mobilité
     X('mobilite', 'Mobilité hanches, épaules, chevilles', 'mobilite', 0, 'min', 'Cercles, fentes basses, ouverture des épaules.'),
     X('etirements', 'Étirements', 'mobilite', 0, 'min', 'Jambes, dos et épaules, 30 s par position.'),
+    // Séance de mobilité : un mouvement à la fois. En secondes, une série = un côté quand c'est précisé.
+    X('mob-chat', 'Dos rond, dos creux', 'souplesse', 0, 'reps', 'À quatre pattes, enroule puis creuse le dos, au rythme de ta respiration.'),
+    X('mob-dos', 'Rotations du dos', 'souplesse', 0, 'reps', 'À quatre pattes, une main derrière la tête : amène le coude vers le sol, puis ouvre-le vers le plafond. Répétitions par côté.'),
+    X('mob-epaules', 'Passages d\'épaules', 'souplesse', 0, 'reps', 'Serviette tenue large, bras tendus : passe-la de devant à derrière la tête. Écarte plus les mains si ça bloque.'),
+    X('mob-hanches', 'Rotations de hanches assis', 'souplesse', 0, 'reps', 'Assis, pieds larges, genoux pliés : laisse tomber les deux genoux d\'un côté, puis de l\'autre.'),
+    X('mob-fente', 'Fente basse', 'souplesse', 0, 's', 'Genou arrière au sol, fessier serré, avance le bassin sans cambrer. Une série de chaque côté.'),
+    X('mob-squat', 'Squat profond tenu', 'souplesse', 0, 's', 'Talons au sol, coudes contre les genoux, dos long. Tiens-toi à un meuble si besoin.'),
+    X('mob-chevilles', 'Genou au mur', 'souplesse', 0, 'reps', 'Pied à quelques centimètres du mur : va toucher le mur avec le genou sans décoller le talon. Répétitions par jambe.'),
+    X('mob-grenouille', 'Grenouille', 'souplesse', 0, 's', 'À quatre pattes, genoux écartés, recule doucement les fesses vers les talons. Pour l\'intérieur des cuisses.'),
+    X('mob-ischios', 'Étirement arrière de cuisse', 'souplesse', 0, 's', 'Talon posé devant toi, jambe tendue, penche-toi dos plat. Une série de chaque côté.'),
+    X('mob-enfant', 'Posture de l\'enfant', 'souplesse', 0, 's', 'Fesses sur les talons, bras loin devant, respire lentement par le ventre.'),
     X('rouleau', 'Rouleau de massage', 'mobilite', 1, 'min', 'Mollets, cuisses, dos, lentement.'),
   ];
 
@@ -136,6 +147,11 @@
   const ECH = (m = 8) => C('ech', 'echauffement', 1, [m, m, m], { pick: ['echauffement'], fix: true });
   const ECH_CO = (m = 15) => C('ech', 'echauffement-course', 1, [m, m, m], { pick: ['echauffement-course'], fix: true });
   const CALME = (m = 10) => C('calme', 'retour-calme', 1, [m, m, m], { pick: ['retour-calme'], fix: true });
+  // Mobilité : exercice, séries, [deb, reg, conf]. Pas de progression : l'amplitude compte, pas le volume.
+  const MOB_L = [['chat', 1, [8, 10, 10]], ['dos', 1, [6, 8, 8]], ['epaules', 1, [8, 10, 10]], ['hanches', 1, [10, 12, 12]], ['chevilles', 1, [8, 10, 10]],
+    ['fente', 2, [30, 40, 45]], ['squat', 2, [20, 30, 45]], ['grenouille', 2, [30, 40, 45]], ['ischios', 2, [30, 40, 45]], ['enfant', 1, [60, 60, 60]]];
+  const MOB_RX = Object.fromEntries(MOB_L.map(([k, , r]) => ['mob-' + k, r]));
+  const MOB = MOB_L.map(([k, s, r]) => C(k, 'souplesse', s, r, { pick: ['mob-' + k, ...Object.keys(MOB_RX).filter(x => x !== 'mob-' + k)], rx: MOB_RX, fix: true }));
   const SQUAT = ['squat-barre', 'goblet-squat', 'squat-bulgare'], BULG = { 'squat-bulgare': [8, 10, 12] };
   const DEV = ['dev-couche', 'dev-halteres', 'pompes'], POMP = { pompes: [10, 12, 15] };
   const FACE = { pick: ['face-pull', 'rotation-externe-elastique', 'superman'] };
@@ -271,7 +287,7 @@
     'na-explo': S('Départs et virages', 'muscu', 35, [['explo', 4, [5, 6, 8]], ['force-bas', 3, [8, 10, 12]], ['gainage', 3, [30, 40, 50]], ['prevention-jambes', 2, [20, 30, 40]]]),
     'na-gainage': S('Gainage et mobilité des épaules', 'mobilite', 30, [['gainage', 3, [30, 40, 50]], ['mobilite', 1, [10, 15, 15]]]),
     // Commun
-    'mob': Q('Mobilité', 'mobilite', 20, [C('mob', 'mobilite', 1, [15, 20, 20], { pick: ['mobilite'], max: 25 })]),
+    'mob': Q('Mobilité', 'mobilite', 20, MOB),
   };
 
   const SPORTS = [

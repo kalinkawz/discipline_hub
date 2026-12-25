@@ -14,4 +14,5 @@
 - Programmes : catalogue dans `js/programmes-data.js`, moteur pur dans `js/programmes.js`
   (testé par `node --test tests/*.test.js`, à lancer après chaque changement de ces fichiers).
 - Haltères réglables : `settings.halt` = `{ n, barre, disques: [{ kg, n }] }`, calcul dans `js/records.js` (`charges`, `monter`). Exercice aux haltères : `h` (1 ou 2 haltères) ; `choix` = jamais posé d'office à la maison.
+- « Ma situation change » : `program.periodes` = `[{ id, type: coupure|club|rythme|repos, from, to, clubDays, n }]` et `program.annules` = `{ 'AAAA-MM-JJ': footing|shadow|repos }`, lus par `PE.buildWeek` (matériel : `program.gears`). Une semaine de repos ne casse pas la série (`weekGoal`).
 - Programme Athlète (`athlete`) : `prio`/`ordre`/`plus` choisissent les séances selon le club ; cases à fourchette (`haut`), progression dans `PE.suite`, consignes en plus dans `program.tech`. Conception : `docs/superpowers/specs/2026-12-25-programme-athlete-design.md`.

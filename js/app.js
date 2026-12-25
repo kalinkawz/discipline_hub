@@ -177,13 +177,17 @@ function renderSuivi(){
  if(tab==='progres')$('hDate').innerHTML=pg?`<button type="button" class="mbk" data-svback>${history.state?.from==='tous'?'Tous mes exercices':history.state?.from==='records'?'Mes records':'Suivi'}</button>`:'Suivi';
 }
 function weekCounts(){const m={};for(const s of done()){const k=ymd(monday(parse(s.date)));m[k]=(m[k]||0)+1}return m}
+// objectif d'une semaine selon ce qui a été noté dans « Ma situation change » : moins de séances demandées, ou 0 si elle a du repos complet
+function weekGoal(mon){const a=ymd(mon),b=ymd(addD(mon,6)),l=Object.values(items).filter(x=>x.kind==='program').flatMap(x=>x.periodes||[]).filter(p=>p.from<=b&&(!p.to||p.to>=a));
+ if(l.some(p=>p.type==='repos'))return 0;const r=l.filter(p=>p.type==='rythme').pop();return r?Math.min(goal,r.n):goal}
 function streaks(){
- const wc=weekCounts(),cur=monday(new Date());
+ const wc=weekCounts(),cur=monday(new Date()),nb=w=>wc[ymd(w)]||0;
  let w=cur,n=0;
- if((wc[ymd(w)]||0)<goal)w=addD(w,-7);
- while((wc[ymd(w)]||0)>=goal){n++;w=addD(w,-7)}
+ // une semaine de repos ne compte pas, mais ne casse pas la série
+ if(nb(w)<(weekGoal(w)||goal))w=addD(w,-7);
+ for(;;w=addD(w,-7)){const g=weekGoal(w);if(nb(w)>=(g||goal))n++;else if(g)break}
  const keys=Object.keys(wc).sort();let best=0,run=0;
- if(keys.length){let x=parse(keys[0]);while(x<=cur){if((wc[ymd(x)]||0)>=goal){run++;best=Math.max(best,run)}else if(ymd(x)!==ymd(cur))run=0;x=addD(x,7)}}
+ if(keys.length){let x=parse(keys[0]);while(x<=cur){const g=weekGoal(x);if(nb(x)>=(g||goal)){run++;best=Math.max(best,run)}else if(g&&ymd(x)!==ymd(cur))run=0;x=addD(x,7)}}
  return{n,best:Math.max(best,n),wc};
 }
 const secs=t=>{if(!t)return 0;const p=String(t).trim().split(':').map(Number);if(p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)};
@@ -199,10 +203,10 @@ function chip(s){
 let weekT='';
 function render(){
  const {n,best,wc}=streaks();
- const curK=ymd(monday(new Date())),cw=wc[curK]||0;
- weekT=`Ma semaine : ${cw} sur ${goal}`;
- $('hMsg').innerHTML=cw>=goal?`<b>${cw>goal?'Objectif dépassé, bravo.':'Objectif de la semaine atteint.'}</b> ${n?`Série : ${n} semaine${n>1?'s':''} d'affilée.`:''}`
-  :`<b>Encore ${goal-cw} séance${goal-cw>1?'s':''}</b> pour tenir ${n?`ta ${n+1}e semaine d'affilée`:'la semaine'}.`;
+ const curK=ymd(monday(new Date())),cw=wc[curK]||0,wg=weekGoal(monday(new Date()));
+ weekT=wg?`Ma semaine : ${cw} sur ${wg}`:'Ma semaine';
+ $('hMsg').innerHTML=!wg?`<b>Semaine de repos.</b> ${n?`Ta série de ${n} semaine${n>1?'s':''} est gardée.`:'Rien à tenir.'}`:cw>=wg?`<b>${cw>wg?'Objectif dépassé, bravo.':'Objectif de la semaine atteint.'}</b> ${n?`Série : ${n} semaine${n>1?'s':''} d'affilée.`:''}`
+  :`<b>Encore ${wg-cw} séance${wg-cw>1?'s':''}</b> pour tenir ${n?`ta ${n+1}e semaine d'affilée`:'la semaine'}.`;
  renderWeek();renderLog();renderStats(n,best,wc);renderEvents();renderProgress();renderFood();renderProg();renderToday();renderMe();
  for(const b of document.querySelectorAll('#goalSeg button'))b.setAttribute('aria-pressed',+b.dataset.g===goal);
  for(const b of document.querySelectorAll('#phSeg button'))b.setAttribute('aria-pressed',(b.dataset.ph==='1')===usePh());
@@ -230,6 +234,7 @@ function renderToday(){
   el.innerHTML=heroHTML({t:ty.n,p:[pl.theme,pl.dur?pl.dur+' min':''],ex,btn:`data-guide="${esc(pl.id)}"`,l:'Commencer',lk:`data-open="${esc(pl.id)}"`})}
  else if(!el.innerHTML){
   el.innerHTML=dn.length?`<div class="mh"><h2>${esc([...new Set(dn.map(x=>(T[x.type]||TYPES[0]).n))].join(', '))}</h2><p>Séance du jour enregistrée.</p><div class="mh-l"><button type="button" class="mlk" data-open="${esc(dn[0].id)}">Voir ma séance</button><button type="button" class="mlk" data-add="${t}">Noter une autre séance</button></div></div>`
+  :currentProgram()&&PE.periode(currentProgram(),'repos',t)?`<div class="mh"><h2>Repos complet</h2><p>Jusqu'au ${esc(jour(PE.periode(currentProgram(),'repos',t).to))}. Dors, marche, récupère : c'est là que tu progresses.</p></div>`
   :currentProgram()?`<div class="mh"><h2>Rien de prévu</h2><p>Récupère bien, ou bouge si tu en as envie.</p><button type="button" class="mb2" data-add="${t}">Prévoir une séance</button></div>`
   :`<div class="mh"><h2>Choisis ton programme</h2><p>Musculation, course ou sport de combat. Il remplit ta semaine tout seul.</p><button type="button" class="mb1" data-tab="programme">Choisir un programme</button><div class="mh-l"><button type="button" class="mlk" data-add="${t}">Prévoir une séance</button></div></div>`;
  }
@@ -242,7 +247,7 @@ function heroHTML(o){const ex=o.ex||[],k=ex.find(e=>e[2]>0);
  return `<div class="mh"><h2>${esc(o.t)}</h2><p>${esc((o.pre?o.pre+' ':'')+(p?p.replace(/^./,c=>c.toUpperCase())+'.':''))}${k?` Objectif : ${esc(k[0].toLowerCase())} à ${esc(fmtKg(k[2]))}.`:''}</p>
   <button type="button" class="mb1" ${o.btn}>${esc(o.l)}</button>
   <div class="mh-x">${ex.length?`<details class="mex" id="hEx"${hexOpen?' open':''}><summary>${ex.length>1?`Voir les ${ex.length} exercices`:'Voir l\'exercice'}</summary><ul>${ex.map(e=>`<li><span>${esc(e[0])}</span><b>${esc(e[1])}${e[2]>0?' à '+esc(fmtKg(e[2])):''}</b></li>`).join('')}</ul></details>`:''}
-  ${o.lk?`<div class="mh-l"><button type="button" class="mlk" ${o.lk}>Je l'ai déjà faite</button></div>`:''}</div></div>`}
+  ${o.lk?`<div class="mh-l"><button type="button" class="mlk" ${o.lk}>${o.lt||'Je l\'ai déjà faite'}</button></div>`:''}</div></div>`}
 // le mur : un bâton par séance des 30 derniers jours, et ce que ça rapporte
 let wallN=null,wallT=0;
 function renderWall(doneToday,todo){
@@ -1361,7 +1366,8 @@ function exRows(s,edit){return `<ul class="pg-ex">${s.ex.map(e=>`<li><span>${esc
 
 /* parcours de choix */
 function wzStart(from,step){const g1=gearNext(from)[0]||null;if(from)from=PE.at(from,from.start>today()?from.start:today());wiz={step:step||'sport',edit:(step==='prop'||step==='perso')&&from?from.id:null,d:{perWeek:4,weeks:8,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg',...(from?JSON.parse(JSON.stringify(from)):{})}};
- if(!step){delete wiz.d.ended;wiz.g0=from?{equip:from.equip,gear:from.gear}:null;wiz.g1=g1;wiz.d.swaps={};wiz.d.removed=[];wiz.d.added=[];wiz.d.dur={}}
+ if(!step){delete wiz.d.ended;if(from){wiz.d.clubDays=[...PE.clubDays({...from,periodes:(from.periodes||[]).filter(p=>p.type==='club'&&!p.to)},today())];wiz.d.perWeek=(from.periodes||[]).filter(p=>p.type==='rythme'&&!p.to&&p.from<=today()).pop()?.n||from.perWeek||4;
+  wiz.cp=(from.periodes||[]).filter(p=>p.type==='coupure'&&(!p.to||p.to>=today())).map(p=>({from:p.from,rep:p.to?plus(p.to,1):''}));wiz.rp=(from.periodes||[]).filter(p=>p.type==='repos'&&p.to>=today())}wiz.g0=from?{equip:from.equip,gear:from.gear}:null;wiz.g1=g1;wiz.d.swaps={};wiz.d.removed=[];wiz.d.added=[];wiz.d.dur={}}
  pgRep=null;pgAddOpen=false;renderProg();scrollTo(0,0)}
 const WZ=['sport','poste','equip','level','week','prop'];
 // premier programme (wiz.auto) : quatre questions en tout, les jours de club seulement pour les sports qui en ont
@@ -1371,19 +1377,21 @@ function wzNext(){let i=WZ.indexOf(wiz.step)+1;while(wzSkip(WZ[i])){if(WZ[i]==='
 function wzBack(){if(wiz.edit||wiz.step==='sport'){wiz=null;renderProg();return}if(wiz.step==='perso0'||wiz.step==='perso'){wiz.step=wiz.step==='perso'?'perso0':'sport';if(wiz.step==='sport'&&isNew()){showTab('semaine');return}renderProg();scrollTo(0,0);return}let i=WZ.indexOf(wiz.step)-1;while(wzSkip(WZ[i]))i--;wiz.step=WZ[i];if(wiz.step==='sport'&&isNew()){showTab('semaine');return}renderProg();scrollTo(0,0)}
 // Un programme démarre le lundi : aujourd'hui si c'est lundi, sinon lundi prochain.
 const pgStartDate=()=>{const d=new Date();return d.getDay()===1?today():ymd(addD(monday(d),7))};
+// périodes du nouveau programme : coupures saisies dans l'assistant, et repos déjà notés
+const wzPer=sp=>[...(sp?.club&&wiz.d.clubDays.length?(wiz.cp||[]).filter(c=>c.from).map((c,i)=>({id:'pe-'+i+'-'+uid(),type:'coupure',from:c.from,to:c.rep?plus(c.rep,-1):null})):[]),...(wiz.rp||[])];
 async function wzLaunch(){
  const first=wiz.auto,home=()=>{if(first)showTab('semaine')};
  const d=wiz.d,cur=currentProgram(),t=today();
  if(d.sport==='perso'){const cs=pcClean(d.custom);if(!cs.length){toast('Ajoute au moins une séance avec un exercice');return}
   const pd={name:(d.name||'').trim()||'Mon programme',custom:cs,perWeek:d.perWeek||cs.length,weeks:d.weeks||null};
   if(wiz.edit){const base=items[wiz.edit];if(base)await put({...base,...pd});toast('Programme enregistré')}
-  else{if(cur)await put({...cur,ended:t});await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:'perso',poste:'perso',equip:2,gears:gearNext(cur),level:'reg',clubDays:[],matchDay:null,start:pgStartDate(),swaps:{},removed:[],added:[],dur:{},...pd,ts:Date.now()});
+  else{if(cur)await put({...cur,ended:t});await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:'perso',poste:'perso',equip:2,gears:gearNext(cur),periodes:wzPer(null),level:'reg',clubDays:[],matchDay:null,start:pgStartDate(),swaps:{},removed:[],added:[],dur:{},...pd,ts:Date.now()});
    toast(pgStartDate()===t?'Programme lancé, bonne séance !':'Programme prêt, il démarre lundi')}
   wiz=null;renderProg();scrollTo(0,0);home();return}
  if(wiz.edit){const base=items[wiz.edit];if(base){await put({...base,...(d.gi>=0?{gears:base.gears.map((g,i)=>i===d.gi?{...g,swaps:d.swaps}:g)}:{swaps:d.swaps}),removed:d.removed,added:d.added,dur:d.dur,weeks:d.weeks||null});toast('Programme ajusté')}wiz=null;renderProg();return}
  if(cur)await put({...cur,ended:t});
  const sp=pgSport(d.sport);
- await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:d.sport,poste:d.poste,equip:d.equip,gear:d.gear||null,gears:gearNext(cur),level:d.level,perWeek:d.perWeek,
+ await put({id:'pg-'+t+'-'+uid().slice(-4),kind:'program',sport:d.sport,poste:d.poste,equip:d.equip,gear:d.gear||null,gears:gearNext(cur),periodes:wzPer(sp),level:d.level,perWeek:d.perWeek,
   clubDays:sp.club?d.clubDays:[],matchDay:sp.match?d.matchDay??null:null,start:pgStartDate(),swaps:d.swaps,removed:d.removed,added:d.added,dur:d.dur,weeks:d.weeks||null,ts:Date.now()});
  wiz=null;renderProg();scrollTo(0,0);home();toast(pgStartDate()===t?'Programme lancé, bonne séance !':'Programme prêt, il démarre lundi')}
 function wzAct(a,v){
@@ -1402,7 +1410,10 @@ function wzAct(a,v){
  if(a==='weeks')d.weeks=+v||null;
  if(a==='club'){const n=+v,i=d.clubDays.indexOf(n);if(i>=0)d.clubDays.splice(i,1);else d.clubDays.push(n);d.clubDays.sort((x,y)=>x-y)}
  if(a==='match')d.matchDay=+v<0?null:+v;
- if(a==='next')return wzNext();
+ if(a==='cpadd')(wiz.cp??=[]).push({from:'',rep:''});
+ if(a==='cprm')wiz.cp.splice(+v,1);
+ if(a==='vue')wiz.vue=v;
+ if(a==='next'){if(d.clubDays.length&&(wiz.cp||[]).some(c=>!c.from||c.rep&&c.rep<=c.from)){toast('Vérifie les dates de la coupure');return}wiz.vue=null;return wzNext()}
  if(a==='rep')pgRep=pgRep===v?null:v;
  if(a==='swap'){const[k,id]=v.split('|');d.swaps[k]=id;pgRep=null}
  if(a==='rm'){const i=d.added.lastIndexOf(v);if(i>=0)d.added.splice(i,1);else d.removed.push(v)}
@@ -1468,17 +1479,21 @@ function renderWizard(){
   h=head(sp.n,sp.club?'Tu vas quand au club ?':'Ta semaine',wiz.auto&&sp.club?wzNum():'')+`<div class="pcard"><h3 class="pg-q">Combien de séances par semaine${sp.club?', club compris'+(sp.match?' (hors match)':''):''} ?</h3>
    <div class="seg" role="group" aria-label="Séances par semaine">${[2,3,4,5,6].map(n=>`<button type="button" data-wz="pw" data-v="${n}" aria-pressed="${d.perWeek===n}">${n}</button>`).join('')}</div>
    ${sp.club?`<h3 class="pg-q">Tes jours d'entraînement au club</h3><div class="chips">${DL.map((l,i)=>`<button type="button" class="gchip" data-wz="club" data-cd="${i}" aria-pressed="${d.clubDays.includes(i)}">${l}</button>`).join('')}</div>
-   <p class="note" style="margin:4px 0 0">La préparation physique se place les autres jours.${d.clubDays.length>=d.perWeek?' Tu as au moins autant de jours de club que de séances : il restera 1 séance de prépa.':''}</p>`:''}
+   <p class="note" style="margin:4px 0 0">La préparation physique se place les autres jours.${d.clubDays.length>=d.perWeek?' Tu as au moins autant de jours de club que de séances : il restera 1 séance de prépa.':''}</p>${d.clubDays.length?`<h3 class="pg-q">Une coupure du club est prévue ?</h3><p class="note" style="margin:0 0 8px">Vacances, été… Pendant ce temps, tu passes à une semaine sans club.</p>${(wiz.cp||[]).map((c,i)=>`<label class="gq-l">Début de la coupure<input type="date" data-wzc="${i}" data-k="from" value="${esc(c.from)}"></label><label class="gq-l">Jour de la reprise, si tu le connais<input type="date" data-wzc="${i}" data-k="rep" value="${esc(c.rep)}"></label><button type="button" class="mlk" data-wz="cprm" data-v="${i}">Retirer cette coupure</button>`).join('')}<div class="pg-acts"><button type="button" data-wz="cpadd">${wiz.cp?.length?'Ajouter une autre coupure':'Ajouter une coupure'}</button></div>`:''}`:''}
    ${sp.match?`<h3 class="pg-q">Ton jour de match</h3><div class="chips"><button type="button" class="gchip" data-wz="match" data-cd="-1" aria-pressed="${d.matchDay==null}">Pas de match fixe</button>${DL.map((l,i)=>`<button type="button" class="gchip" data-wz="match" data-cd="${i}" aria-pressed="${d.matchDay===i}">${l}</button>`).join('')}</div>
    <p class="note" style="margin:4px 0 0">Pas de préparation physique la veille du match, sauf si la semaine est trop pleine.</p>`:''}
    <div class="pg-acts"><button type="button" class="go" data-wz="next">Voir le programme</button></div></div>`;
  }else{
   const st=wiz.edit?d.start:pgStartDate(),ref=wiz.edit&&today()>st?today():st;
-  const w=PE.buildWeek({...d,clubDays:sp.club?d.clubDays:[],start:st,phase:wiz.edit?pgPhase():null},PD,ref);
+  // avec une coupure notée, on peut regarder les deux semaines : avec le club et sans
+  const pe=wiz.edit?d.periodes||[]:wzPer(sp),cds=sp.club?PE.clubDays({...d,periodes:pe.filter(p=>p.type==='club')},ref):[],deux=cds.length&&pe.some(p=>p.type==='coupure');
+  const vue=deux?wiz.vue||(PE.periode({periodes:pe},'coupure',ref)?'sans':'club'):'club';
+  const w=PE.buildWeek({...d,periodes:null,annules:null,clubDays:vue==='sans'?[]:cds,start:st,phase:wiz.edit?pgPhase():null},PD,ref);
   const keys=[...new Set(po.sessions)];
   h=head(wiz.edit?'Ajuster le programme':'Programme proposé',wiz.auto?'Ton programme est prêt.':`${sp.n}${sp.postes.length>1?', '+po.n.toLowerCase():''}`,
    `${gearTxt(d)}, niveau ${PD.LEVELS.find(x=>x.id===d.level).n.toLowerCase()}, ${w.sessions.length} séance${w.sessions.length>1?'s':''} par semaine. ${sp.id==='athlete'?'Tu montes dès que tes séries passent, avec une semaine légère sur quatre.':'Trois semaines qui montent, une plus légère.'}`)
    +(wiz.auto?`<button type="button" class="mb1" data-wz="launch">Lancer ce programme</button><button type="button" class="mlk" data-wz="toweek">Changer le nombre de séances</button>`:'')
+   +(deux?`<div class="seg" role="group" aria-label="Semaine affichée"><button type="button" data-wz="vue" data-v="club" aria-pressed="${vue==='club'}">Avec le club</button><button type="button" data-wz="vue" data-v="sans" aria-pressed="${vue==='sans'}">Pendant la coupure</button></div>`:'')
    +w.sessions.map(s=>s.club?`<div class="pcard pg-blk" style="--c:${T[s.type].c}"><div class="pg-row"><span class="dsq">${DN[s.day]}</span><span class="pg-n"><b>${esc(s.n)}</b><small>Tu le notes simplement après ${s.key==='match'?'le match':'l\'entraînement'}.</small></span></div></div>`
     :`<details class="pcard pg-blk" data-pgk="w${s.day}-${esc(s.key)}"${pgOpen.has(`w${s.day}-${s.key}`)?' open':''} style="--c:${T[s.type].c}"><summary><span class="dsq">${DN[s.day]}</span><span class="pg-n"><b>${esc(s.n)}</b><small>${s.dur} min</small></span></summary>${exRows(s,true)}
      <div class="pg-acts"><label class="pg-dur">Durée <select data-wzdur="${esc(s.key)}">${[20,25,30,35,40,45,50,60,75,90].concat(s.dur).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===s.dur?' selected':''}>${v} min</option>`).join('')}</select></label>
@@ -1490,7 +1505,7 @@ function renderWizard(){
  }
  $('pgBody').innerHTML=h;
 }
-document.addEventListener('change',e=>{const s=e.target.closest('[data-wzdur]');if(s&&wiz){wiz.d.dur[s.dataset.wzdur]=+s.value;renderProg()}});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-wzc]');if(c&&wiz?.cp?.[+c.dataset.wzc])wiz.cp[+c.dataset.wzc][c.dataset.k]=c.value;const s=e.target.closest('[data-wzdur]');if(s&&wiz){wiz.d.dur[s.dataset.wzdur]=+s.value;renderProg()}});
 
 /* Haltères réglables : réglage settings.halt = { n, barre, disques: [{ kg, n }] }. Les charges proposées à la maison
    sont toujours montables avec ces disques ; rien de saisi = pas de limite. hf = saisie en cours (textes). */
@@ -1516,7 +1531,7 @@ const hBlock=f=>`<div class="gq-h"><div class="seg" role="group" aria-label="Nom
 const hHas=cur=>[PE.at(cur,today()),...gearNext(cur)].some(g=>Array.isArray(g.gear)?g.gear.includes('halteres'):g.equip===1);
 function haltOpen(){gq={only:'halt',step:2,from:today(),gear:['halteres'],rec:{},hf:hForm()};renderProg();scrollTo(0,0)}
 
-/* « Mon matériel change » : trois questions puis un aperçu ; le programme garde son départ, ses réglages et ses charges.
+/* « Ma situation change », « Mon matériel » : trois questions puis un aperçu ; le programme garde son départ, ses réglages et ses charges.
    gq = réponses en cours { step, from, to, gym, gear, rec } ; rien n'est enregistré avant la validation. */
 let gq=null;
 const gearNext=cur=>(cur?.gears||[]).filter(g=>g.from>today());
@@ -1532,7 +1547,7 @@ function gearNew(cur){
 function gearCmp(cur){
  const p=gearNew(cur),day=gq.from<cur.start?cur.start:gq.from,D=PE.withCustom(cur,PD),d=PE.gearDiff(PE.at(cur,gq.from),PE.at(p,gq.from),D,day);
  const news=new Set(d.list.flatMap(s=>s.ex.map(x=>x.b.exo.id))),load=recAsk(p,day,gq.from).filter(e=>!e.exo.load||news.has(e.exo.id));
- const pa=recPatch(cur,load),pr={};if(gq.step===4)for(const s of PE.buildWeek({...p,...pa,phase:null},PD,day,gq.from).sessions)for(const e of s.ex)pr[e.slotKey]=e.r;
+ const pa=recPatch(cur,load),pr={};if(gq.step===4)for(const s of PE.buildWeek(PE.complet({...p,...pa},PD),PD,day,gq.from).sessions)for(const e of s.ex)pr[e.slotKey]=e.r;
  if(gq.step===4)for(const s of d.list)for(const x of s.ex){const id=x.b.exo.id;x.b={...x.b,kg:num(hPose(x.b,num(pa.kg[id]),gq.gym||!gq.gear.includes('halteres')?null:hRead(gq.hf))),r:pr[x.b.slotKey]||x.b.r}}
  return {p,d,load}}
 function gearBack(){if(gq.step===1||gq.only)gq=null;else{gq.step--;if(gq.step===3&&!gearCmp(currentProgram()).load.length)gq.step--}renderProg();scrollTo(0,0)}
@@ -1575,12 +1590,112 @@ $('pgBody').addEventListener('click',e=>{const b=e.target.closest('[data-gq]');i
  renderProg()});
 for(const ev of ['input','change'])$('pgBody').addEventListener(ev,e=>{if(!gq)return;const d=e.target.dataset;if(d.gqh1||d.gqd2){if(d.gqh1)gq.hf.barre=e.target.value;else gq.hf.d[+d.gqd2][d.k]=e.target.value;$('pgBody').querySelector('[data-hsay]').textContent=hSay(gq.hf);return}if(d.gqd)gq[d.gqd]=e.target.value;if(d.gqr){(gq.rec[d.gqr]??={})[d.k]=e.target.value;const c=currentProgram(),x=(gq.only?recList(c):gearCmp(c).load).find(y=>y.exo.id===d.gqr),h=$('pgBody').querySelector(`[data-gqh="${d.gqr}"]`);if(x&&h)h.textContent=recHint(x)}});
 
+/* « Ma situation change » : matériel (ci-dessus), coupure du club, jours de club, nombre de séances, repos complet.
+   sq = réponses en cours { step: list | coupure | club | rythme | repos | annule, vue: aperçu, from, to, … }.
+   Enregistré dans program.periodes et program.annules, lus par PE.buildWeek ; départ, charges et records ne bougent pas. */
+let sq=null;
+const jour=x=>fmtDay(parse(x)).replace(/\.$/,''),jourLong=x=>parse(x).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(' 1 ',' 1er ');
+const plus=(x,n)=>ymd(addD(parse(x),n)),liste=l=>l.length>1?l.slice(0,-1).join(', ')+' et '+l.at(-1):l[0]||'';
+const joursTxt=l=>l.length?liste(l.map(i=>DL[i].toLowerCase())):'aucun jour de club';
+const hasClub=cur=>!cur.custom&&!!pgSport(cur.sport)?.club;
+const perNext=cur=>(cur?.periodes||[]).filter(p=>!p.to||p.to>=today()).sort((a,b)=>a.from.localeCompare(b.from));
+function perTxt(p){
+ const du=p.to===p.from?`Le ${jour(p.from)}`:p.to?`Du ${jour(p.from)} au ${jour(p.to)}`:`À partir du ${jour(p.from)}`;
+ return p.type==='coupure'?['Coupure du club',p.to?`Du ${jour(p.from)}, reprise le ${jour(plus(p.to,1))}`:du+', reprise pas encore connue']
+  :p.type==='repos'?['Repos complet',du]:p.type==='club'?[`Club : ${joursTxt(p.clubDays)}`,du]:[`${p.n} séances par semaine`,du]}
+function sitOpen(step){if(tab!=='programme')showTab('programme');wiz=null;gq=null;if(!pgMenu){pgMenu=true;history.pushState({pg:1},'')}sq={step:'list',...(step||{})};renderProg();scrollTo(0,0)}
+function sitStep(cur,step){const t=today(),o={step,from:t,to:''};
+ if(step==='coupure')Object.assign(o,{rep:'',fin:true,repos:true});
+ if(step==='club')o.days=[...PE.clubDays({...cur,periodes:(cur.periodes||[]).filter(p=>p.type==='club')},t)];
+ if(step==='rythme')o.n=PE.periode(cur,'rythme',t)?.n||cur.perWeek||3;
+ if(step==='repos')o.tmp=true;
+ return o}
+// longue coupure : une vraie semaine de repos, du lundi au dimanche, juste avant la reprise
+function sitRepos(){if(sq.step!=='coupure'||!sq.fin||!sq.rep||!sq.from||(parse(sq.rep)-parse(sq.from))/864e5<28)return null;const m=ymd(addD(monday(parse(sq.rep)),-7));return{from:m,to:plus(m,6)}}
+// périodes à enregistrer d'après les réponses, ou le message de ce qui manque
+function sitRead(){
+ const s=sq,id=()=>'pe-'+uid();
+ if(!s.from)return'Choisis une date de début';
+ if(s.step==='coupure'){if(s.fin&&!(s.rep>s.from))return'La reprise doit être après le début';if(s.fin&&s.rep<=today())return'La reprise doit être après aujourd\'hui';
+  const r=s.repos&&sitRepos();return[{id:id(),type:'coupure',from:s.from,to:s.fin?plus(s.rep,-1):null},...(r?[{id:id(),type:'repos',...r}]:[])]}
+ if(s.from<today())return'Choisis une date à partir d\'aujourd\'hui';
+ if(s.tmp&&!(s.to>=s.from))return'La date de fin doit être après le début';
+ const p={id:id(),type:s.step,from:s.from,to:s.tmp?s.to:null};
+ return[s.step==='club'?{...p,clubDays:[...s.days].sort((a,b)=>a-b)}:s.step==='rythme'?{...p,n:s.n}:p]}
+// semaines montrées avant de valider : la première semaine entière concernée, puis celle du retour
+function sitWeeks(cur,l){
+ const p=l[0],t0=cur.start>today()?cur.start:today(),a0=p.from>t0?p.from:t0,np={...cur,phase:null,periodes:[...(cur.periodes||[]),...l]};
+ let a=a0;const m=ymd(monday(parse(a0))),nx=plus(m,7);if(a0!==m&&(!p.to||p.to>=plus(nx,6)))a=nx;
+ const w=x=>({mon:ymd(monday(parse(x))),ss:PE.buildWeek(np,PD,x).sessions});
+ return[w(a),...(p.to&&plus(p.to,1)>=t0?[w(plus(p.to,1))]:[])].filter((x,i,r)=>!i||x.mon!==r[0].mon)}
+function sitBack(){if(sq.vue)sq.vue=false;else if(sq.step==='list'||sq.step==='annule'){if(sq.step==='annule')return history.state?.pg?history.back():(pgMenu=false,renderProg());sq=null}else sq={step:'list'};renderProg();scrollTo(0,0)}
+async function sitGo(){
+ const cur=currentProgram();if(!cur)return;const l=sitRead();if(typeof l==='string'){toast(l);return}
+ if(!sq.vue){sq.vue=true;renderProg();scrollTo(0,0);return}
+ const old=cur.periodes||[];sq={step:'list'};await put({...items[cur.id],periodes:[...old,...l]});renderProg();scrollTo(0,0);
+ toast('Changement enregistré',()=>put({...items[cur.id],periodes:old}))}
+async function sitRm(id){
+ const cur=currentProgram(),old=cur?.periodes||[],p=old.find(x=>x.id===id);if(!p)return;
+ // déjà commencé : on l'arrête hier pour garder l'historique, sinon on l'enlève
+ await put({...items[cur.id],periodes:p.from<today()?old.map(x=>x===p?{...p,to:plus(today(),-1)}:x):old.filter(x=>x!==p)});
+ toast(p.from<today()?'Changement arrêté':'Changement annulé',()=>put({...items[cur.id],periodes:old}))}
+async function clubNon(date,choix){
+ const cur=currentProgram();if(!cur)return;const old=cur.annules||{},n={...old};if(choix)n[date]=choix;else delete n[date];
+ if(choix)history.state?.pg?history.back():(pgMenu=false,sq=null);
+ await put({...items[cur.id],annules:n});toast(choix?'Club annulé':'Séance de club remise',()=>put({...items[cur.id],annules:old}))}
+function renderSit(cur){
+ const s=sq,D=(k,l,min,note)=>`<label class="gq-l">${l}<input type="date" data-sqd="${k}"${min?` min="${esc(min)}"`:''} value="${esc(s[k]||'')}"></label>${note?`<p class="note">${note}</p>`:''}`;
+ const seg=(a,l,sel,lab)=>`<div class="seg" role="group" aria-label="${lab}">${l.map(([v,x])=>`<button type="button" data-sq="${a}" data-v="${v}" aria-pressed="${String(sel)===String(v)}">${x}</button>`).join('')}</div>`;
+ const head=(t,n,b='Retour')=>{$('pgHead').innerHTML=`<button type="button" class="mbk" data-pg="back">${b}</button><p class="mur-h">${esc(t)}</p><p class="mur-p">${esc(n)}</p>`};
+ const li=(k,b,x)=>`<button type="button" class="mli" data-sq="open" data-v="${k}"><span><b>${b}</b><small>${esc(x)}</small></span></button>`,cl=hasClub(cur),go=x=>`<button type="button" class="mb1" data-sq="go">${x}</button>`;
+ let h='';
+ if(s.step==='list'){
+  head('Qu\'est-ce qui change ?','Ta semaine s\'adapte à la date choisie. Tes charges, tes records et tes semaines sont gardés.');
+  const g=gearNext(cur),p=perNext(cur),t=today(),row=(b,x,btn)=>`<div class="sit"><span><b>${esc(b)}</b><small>${esc(x)}</small></span>${btn}</div>`;
+  h=(g.length||p.length?`<h2 class="nsec">Déjà noté</h2>${p.map(x=>row(...perTxt(x),`<button type="button" class="mlk" data-sq="rm" data-v="${esc(x.id)}">${x.from<t?'Arrêter':'Annuler'}</button>`)).join('')}${g.length?row('Matériel',g.map(x=>`À partir du ${jour(x.from)} : ${gearTxt(x).replace(/^./,c=>c.toLowerCase())}`).join('. '),'<button type="button" class="mlk" data-pg="gearno">Annuler</button>'):''}<h2 class="nsec">Noter un changement</h2>`:'')
+   +li('gear','Mon matériel',gearTxt(PE.at(cur,t)))
+   +(cl?li('coupure','Coupure du club','Vacances, été, fin de saison')+li('club','Mes jours de club',joursTxt(PE.clubDays({...cur,periodes:(cur.periodes||[]).filter(x=>x.type==='club')},t)).replace(/^./,c=>c.toUpperCase())):'')
+   +li('rythme','Mon nombre de séances',`${PE.periode(cur,'rythme',t)?.n||cur.perWeek||3} par semaine${cl?', club compris':''}`)
+   +li('repos','Repos complet','Quelques jours ou une semaine sans rien de prévu');
+ }else if(s.step==='annule'){
+  head('Club annulé.',`${jourLong(s.date).replace(/^./,c=>c.toUpperCase())}. Rien ne sera compté comme manqué. Tu fais quoi à la place ?`,'Annuler');
+  const lv=['deb','reg','conf'].indexOf(cur.level),mn=PD.SESSIONS['club-footing'].slots[0].r[lv<0?1:lv];
+  const sh=pgSport(cur.sport)?.club?.type==='savate';
+  h=`<div class="gq-g">${[['footing','Footing facile',`${mn} min, tu dois pouvoir parler.`],...(sh?[['shadow','Shadow et abdos','À la maison, sans matériel obligatoire.']]:[]),['repos','Repos','Le reste de ta semaine ne change pas.']].map(([v,b,x])=>`<button type="button" class="gchip" data-sq="non" data-v="${v}">${b}<small>${x}</small></button>`).join('')}</div>`;
+ }else if(s.vue){
+  const l=sitRead(),ws=sitWeeks(cur,l);
+  head(l[0].type==='repos'?'Du repos, c\'est noté.':'Voilà ta semaine.',perTxt(l[0]).join('. ')+'. '+(l[1]?`Repos complet du ${jour(l[1].from)} au ${jour(l[1].to)}.`:'Rien d\'autre ne bouge.'));
+  h=ws.map(w=>`<h2 class="nsec">Semaine du ${jour(w.mon)}</h2>${w.ss.length?`<ul class="pg-ex">${w.ss.map(x=>`<li><span>${DL[x.day]}<small>${esc(x.n)}</small></span><b>${x.dur} min</b></li>`).join('')}</ul>`:'<p class="note">Rien de prévu. Dors, marche, récupère.</p>'}`).join('')+go('Valider');
+ }else if(s.step==='coupure'){
+  head('Le club s\'arrête quand ?','Pendant la coupure, tu passes à la semaine sans club. À la reprise, tout revient tout seul.');
+  const r=sitRepos();
+  h=D('from','Début de la coupure')+seg('fin',[['1','Je connais la reprise'],['','Pas encore']],s.fin?'1':'','Date de reprise')+(s.fin?D('rep','Jour de la reprise',s.from?plus(s.from,1):''):'<p class="note">Tu reviendras noter la reprise ici, avec « Arrêter ».</p>')
+   +(r?`<h2 class="nsec">Du repos avant la reprise ?</h2><p class="note">Du ${jour(r.from)} au ${jour(r.to)}, rien de prévu, pour revenir au club frais.</p>${seg('repos',[['1','Oui'],['','Non']],s.repos?'1':'','Semaine de repos')}`:'')+go('Voir ma semaine');
+ }else{
+  const T={club:['Tu vas quand au club ?','Tes autres séances se placent autour.'],rythme:['Combien de séances par semaine ?',(cl?'Club compris. ':'')+'S\'il y en a moins, les plus importantes restent.'],repos:['Du repos, quand ?','Aucune séance prévue ces jours-là, et rien de compté comme manqué.']}[s.step];
+  head(...T);
+  h=(s.step==='club'?`<div class="chips">${DL.map((l,i)=>`<button type="button" class="gchip" data-sq="day" data-v="${i}" aria-pressed="${s.days.includes(i)}">${l}</button>`).join('')}</div>`:s.step==='rythme'?seg('n',[2,3,4,5,6].map(n=>[n,n]),s.n,'Séances par semaine'):'')
+   +D('from',s.step==='repos'?'Premier jour de repos':'À partir du',today(),s.step==='rythme'?'La semaine de cette date compte en entier.':'')
+   +(s.step==='repos'?'':seg('tmp',[['','Sans date de fin'],['1','Temporaire']],s.tmp?'1':'','Durée'))+(s.tmp?D('to',s.step==='repos'?'Dernier jour de repos':'Dernier jour',s.from):'')+go('Voir ma semaine');
+ }
+ $('pgBody').innerHTML=h}
+$('pgBody').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b||!sq)return;const a=b.dataset.sq,v=b.dataset.v,cur=currentProgram();if(!cur)return;
+ if(a==='go')return void sitGo();if(a==='rm')return void sitRm(v);if(a==='non')return void clubNon(sq.date,v);
+ if(a==='open'){if(v==='gear')return gearOpen(cur);sq=sitStep(cur,v);renderProg();scrollTo(0,0);return}
+ if(a==='day'){const n=+v;sq.days=sq.days.includes(n)?sq.days.filter(x=>x!==n):[...sq.days,n]}
+ else if(a==='n')sq.n=+v;else sq[a]=!!v;
+ renderProg()});
+$('pgBody').addEventListener('change',e=>{const k=e.target.dataset.sqd;if(!k||!sq)return;sq[k]=e.target.value;if(sq.step==='coupure')renderProg()});
+// ce que le mur ajoute quand une période est en cours
+function sitSay(cur){const t=today(),r=PE.periode(cur,'repos',t),c=hasClub(cur)&&PE.periode(cur,'coupure',t);
+ return r?`Repos complet jusqu'au ${jour(r.to)}.`:c?c.to?`Club en coupure, reprise ${jourLong(plus(c.to,1))}.`:'Club en coupure.':''}
+
 /* Records : 1RM (testé ou estimé) et répétitions max. Un doc measure m 'rm' par saisie ou test ; les séances faites comptent aussi. */
 const recHist=()=>RC.histoire(PD.EXOS,measures(),done(),today());
 const recF=(u,v)=>u==='kg'?fmtKg(v):`${v} rép.`;
 function recOpen(){if(tab!=='programme')showTab('programme');wiz=null;pgMenu=true;gq={only:true,step:3,from:today(),rec:{}};renderProg();scrollTo(0,0)}
 // exercices dont on demande le record : pompes, tractions et dips (si le matériel le permet), puis ceux avec poids du programme
-function recAsk(prog,ref,asOf){const c=PE.at(prog,asOf),ex=PE.buildWeek({...prog,phase:null},PD,ref,asOf).sessions.flatMap(s=>s.ex),seen=new Set();
+function recAsk(prog,ref,asOf){const c=PE.at(prog,asOf),ex=PE.buildWeek(PE.complet(prog,PD),PD,ref,asOf).sessions.flatMap(s=>s.ex),seen=new Set();
  const reps=PD.EXOS.filter(x=>RC.REPS.includes(x.id)&&PE.canDo(x,c.equip,c.gear)).sort((a,b)=>RC.REPS.indexOf(a.id)-RC.REPS.indexOf(b.id)).map(x=>ex.find(e=>e.exo.id===x.id)||{exo:x});
  return [...reps,...ex.filter(e=>e.exo.load&&!seen.has(e.exo.id)&&seen.add(e.exo.id))]}
 const recList=cur=>recAsk(cur,cur.start>today()?cur.start:today(),today());
@@ -1590,7 +1705,7 @@ function recIn(e){const b=recHist()[e.exo.id]?.best;return{...(b?{kg:b.kg?String
 function recVal(e){if(!gq.rec[e.exo.id])return null;const x=recIn(e),kg=num(x.kg),n=Math.round(num(x.reps));
  if(!e.exo.load)return n>0?{v:n,kg:0,reps:n}:null;
  return kg>0?{v:RC.rm(kg,n||1),kg,reps:n||1}:null}
-// charge de travail : montable avec les haltères notés, ou en cours de saisie dans « Mon matériel change »
+// charge de travail : montable avec les haltères notés, ou en cours de saisie dans « Mon matériel »
 const recCharge=(v,e)=>RC.charge(v,e.r,e.exo,hList(e,gq?.hf?hRead(gq.hf):halt()));
 const recBad=l=>l.some(e=>{const x=recVal(e);return x&&!(x.v>0)});
 // répétitions de base de la case, sans réglage ni variation de la semaine
@@ -1632,16 +1747,18 @@ function pgNow(cur,s){
 function pgAct(a,pid,d){
  const cur=currentProgram();
  if(a==='back'&&gq)return gearBack();
+ if(a==='back'&&sq)return sitBack();
+ if(a==='sit')return cur&&sitOpen();
  if(a==='back')return history.state?.pg?history.back():(pgMenu=false,renderProg());
  if(a==='new'||a==='adjust')pgMenu=false;
- if(a==='gear')return cur&&gearOpen(cur);
  if(a==='rec')return cur&&recOpen();
  if(a==='halt')return cur&&haltOpen();
  if(a==='gearno'){if(cur)put({...cur,gears:(cur.gears||[]).filter(g=>g.from<=today())}).then(()=>toast('Changement annulé'));return}
  if(a==='new')return wzStart(cur);
  if(a==='adjust')return cur&&wzStart(cur,cur.custom?'perso':'prop');
  if(a==='more4'){if(cur)put({...cur,weeks:(cur.weeks||0)+4}).then(()=>toast('C\'est reparti pour 4 semaines'));return}
- if(!cur||!pgWeek)return;let s=pgWeek.sessions[+d];if(!s)return;if(a==='go'||a==='do')s=pgNow(cur,s);
+ if(a==='clubok')return void clubNon(d,null);
+ if(!cur||!pgWeek)return;let s=pgWeek.sessions[+d];if(!s)return;if(a==='nonclub')return sitOpen({step:'annule',date:s.date});if(a==='go'||a==='do')s=pgNow(cur,s);
  if(a==='go'&&!s.club&&s.ex?.length)return gsStart(cur,s,pgWeek.week);
  if(a==='do'||a==='go'){if(s.doneId){const x=items[s.doneId];if(x)openForm(x,false);return}
   const from=ymd(pgWeek.mon),to=ymd(addD(pgWeek.mon,6));
@@ -1654,9 +1771,11 @@ function pgAct(a,pid,d){
 $('dlg').addEventListener('close',()=>{pgTag=null});
 // part faite de chaque semaine du programme (0 à 1), pour les bâtons du mur
 function pgRatios(cur,n,wkN){const c={};for(const x of done())if(x.prog===cur.id&&x.date>=cur.start){const i=Math.floor((parse(x.date)-parse(cur.start))/(7*864e5)+.01);c[i]=(c[i]||0)+1}
- return Array.from({length:Math.max(0,wkN)},(_,i)=>Math.min(1,(c[i]||0)/Math.max(1,n)))}
+ // avec des changements notés, chaque semaine a son propre nombre de séances ; une semaine de repos est tenue
+ const nb=i=>{if(!cur.periodes?.length&&!cur.annules)return n;const m=plus(cur.start,i*7);return PE.buildWeek({...cur,phase:null},PD,m).sessions.length};
+ return Array.from({length:Math.max(0,wkN)},(_,i)=>{const k=nb(i);return k?Math.min(1,(c[i]||0)/k):1})}
 function pgOpenMenu(){pgMenu=true;history.pushState({pg:1},'');renderProg();scrollTo(0,0)}
-addEventListener('popstate',()=>{if(pgMenu){pgMenu=false;gq=null;renderProg();scrollTo(0,0)}});
+addEventListener('popstate',()=>{if(pgMenu){pgMenu=false;gq=null;sq=null;renderProg();scrollTo(0,0)}});
 // la séance touchée se déplie, une seule à la fois
 $('pgBody').addEventListener('click',e=>{const d=e.target.closest('summary')?.parentElement;if(d?.dataset.pgi!=null)pgSel=d.open?'':d.dataset.pgi});
 const PHN={aff:'Affûtage : volume réduit avant ton échéance.',recup:'Récupération : mobilité seulement cette semaine.'};
@@ -1676,21 +1795,22 @@ function pgWeekSay(w,n,nDone,wkN,cur){
  const left=n-nDone,nb=k=>`${NB[k]||k} séance${k>1?'s':''}`,end=cur.weeks?`Fin du programme le ${fmtDay(addD(parse(cur.start),cur.weeks*7-1)).replace(/\.$/,'')}.`:'';
  if(w.pending)return [`Ça commence ${parse(cur.start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}.`,`${nb(n).replace(/^./,c=>c.toUpperCase())} la première semaine. Tu peux déjà les prévoir.`];
  const from=ymd(w.mon),to=ymd(addD(w.mon,6)),plus=done().filter(x=>x.date>=from&&x.date<=to).length-nDone;
- return [(cur.weeks&&wkN===cur.weeks?'Dernière semaine.':`Semaine ${wkN}.`)+(left<=0?' Tout est fait.':nDone?` Encore ${nb(left)}.`:` ${nb(n).replace(/^./,c=>c.toUpperCase())} t'attend${n>1?'ent':''}.`),
-  [w.phase?PHN[w.phase]:'',w.tests?.length?`Semaine allégée, idéale pour tester tes records : ${w.tests.join(', ')}.`:'',plus>0?`Tu as aussi fait ${nb(plus)} hors programme cette semaine.`:'',end].filter(Boolean).join(' ')]}
+ return [(cur.weeks&&wkN===cur.weeks?'Dernière semaine.':`Semaine ${wkN}.`)+(!n?' Tu récupères.':left<=0?' Tout est fait.':nDone?` Encore ${nb(left)}.`:` ${nb(n).replace(/^./,c=>c.toUpperCase())} t'attend${n>1?'ent':''}.`),
+  [sitSay(cur),w.phase?PHN[w.phase]:'',w.tests?.length?`Semaine allégée, idéale pour tester tes records : ${w.tests.join(', ')}.`:'',plus>0?`Tu as aussi fait ${nb(plus)} hors programme cette semaine.`:'',end].filter(Boolean).join(' ')]}
 function drawProg(){
  const cur=currentProgram();
- if(cur&&wiz?.auto)wiz=null;if(!cur||wiz)gq=null;
- $('pgTipsD').hidden=!(!wiz&&!gq&&cur&&pgMenu);
+ if(cur&&wiz?.auto)wiz=null;if(!cur||wiz)gq=null;if(!cur||wiz||!pgMenu)sq=null;
+ $('pgTipsD').hidden=!(!wiz&&!gq&&!sq&&cur&&pgMenu);
  if(!cur&&!wiz)wiz={auto:true,step:'sport',edit:null,d:{perWeek:4,weeks:8,clubDays:[],matchDay:null,swaps:{},removed:[],added:[],dur:{},level:'reg'}};
  if(wiz){pgWeek=null;$('pgToday').innerHTML='';$('todayProg').innerHTML='';renderWizard();return}
  const sp=pgSport(cur.sport),po=pgPoste(sp,cur.poste),t=today();
  const nm=cur.custom?(cur.name||'Mon programme'):(sp?.n||'')+(sp&&sp.postes.length>1?', '+po.n.toLowerCase():'');
  pgTtl=pgMenu?'':nm;
  const menuH=`<button type="button" class="mbk" data-pg="back">Retour</button><p class="mur-h">Modifier mon programme</p>`,
-  menuB=`<button type="button" class="mli" data-pg="gear"><span><b>Mon matériel change</b><small>${esc(gearTxt(PE.at(cur,t)))}</small></span></button>${gearNext(cur).length?`<p class="note">${gearNext(cur).map(g=>`À partir du ${esc(fmtDay(parse(g.from)).replace(/\.$/,''))} : ${esc(gearTxt(g).replace(/^./,c=>c.toLowerCase()))}.`).join('<br>')}</p><button type="button" class="mlk" data-pg="gearno">Annuler ce changement</button>`:''}${hHas(cur)?`<button type="button" class="mli" data-pg="halt"><span><b>Mes haltères</b><small>${esc(hTxt())}</small></span></button>`:''}<button type="button" class="mli" data-pg="rec"><span><b>Mes records</b><small>1RM et répétitions max</small></span></button><button type="button" class="mli" data-pg="adjust"><span><b>Ajuster ce programme</b><small>Séances, exercices, durée</small></span></button><button type="button" class="mli" data-pg="new"><span><b>Changer de programme</b><small>Choisir ou créer un autre programme</small></span></button>`;
+  menuB=`<button type="button" class="mli" data-pg="sit"><span><b>Ma situation change</b><small>${esc((k=>k?`${k} changement${k>1?'s':''} déjà noté${k>1?'s':''}`:hasClub(cur)?'Matériel, club, nombre de séances, repos':'Matériel, nombre de séances, repos')(perNext(cur).length+(gearNext(cur).length?1:0)))}</small></span></button>${hHas(cur)?`<button type="button" class="mli" data-pg="halt"><span><b>Mes haltères</b><small>${esc(hTxt())}</small></span></button>`:''}<button type="button" class="mli" data-pg="rec"><span><b>Mes records</b><small>1RM et répétitions max</small></span></button><button type="button" class="mli" data-pg="adjust"><span><b>Ajuster ce programme</b><small>Séances, exercices, durée</small></span></button><button type="button" class="mli" data-pg="new"><span><b>Changer de programme</b><small>Choisir ou créer un autre programme</small></span></button>`;
  if(gq){pgTtl='';renderGear(cur);return}
- const wkN=Math.max(1,Math.floor((parse(t)-parse(cur.start))/(7*864e5))+1);
+ if(sq){pgTtl='';renderSit(cur);return}
+ const wkN=Math.max(1,Math.floor((parse(t)-parse(cur.start))/(7*864e5)+.05)+1);
  if(cur.weeks&&!(cur.start>t)&&wkN>cur.weeks){pgWeek=null;$('pgToday').innerHTML='';$('todayProg').innerHTML='';
   $('pgHead').innerHTML=pgMenu?menuH:`${BL.semaines(pgRatios(cur,pgN(cur),cur.weeks),cur.weeks)}<p class="mur-h">Programme terminé. Tu enchaînes ?</p><p class="mur-p">${cur.weeks} semaines de ${esc(nm)}.</p>`;
   $('pgBody').innerHTML=pgMenu?menuB:`<button type="button" class="mb1" data-pg="more4">Continuer 4 semaines</button><button type="button" class="mb2 mb2w" data-pg="new">Choisir un autre programme</button>`;return}
@@ -1706,7 +1826,8 @@ function drawProg(){
   if(s.doneId)return `<button type="button" class="mli" data-pg="do" data-d="${i}">${row}</button>`;
   if(w.pending&&s.club)return `<div class="pg-row pg-blk">${row}</div>`;
   return `<details class="pg-blk" name="pgs" data-pgi="${esc(k)}"${open===k?' open':''}><summary>${row}</summary>${w.pending?`<button type="button" class="mb2 mb2w" data-pg="plan" data-d="${i}">Prévoir un jour</button>`:`<button type="button" class="mb1" data-pg="${s.club?'do':'go'}" data-d="${i}">${s.club?'C\'est fait':'Commencer'}</button>
-   <div class="mh-l">${s.club?'':`<button type="button" class="mlk" data-pg="do" data-d="${i}">Je l'ai déjà faite</button>`}<button type="button" class="mlk" data-pg="plan" data-d="${i}">Prévoir un jour</button></div>`}${s.club?'':gearNext(cur).some(g=>g.from>t&&g.from<=s.date)?`<p class="note">Exercices adaptés au matériel que tu auras ce jour-là.</p>`:''}${s.club?'':exRows(s,false)}</details>`}).join('');
+   <div class="mh-l">${s.club?'':`<button type="button" class="mlk" data-pg="do" data-d="${i}">Je l'ai déjà faite</button>`}<button type="button" class="mlk" data-pg="plan" data-d="${i}">Prévoir un jour</button>${s.key==='club'?`<button type="button" class="mlk" data-pg="nonclub" data-d="${i}">Club annulé</button>`:s.annule?`<button type="button" class="mlk" data-pg="clubok" data-d="${s.date}">Le club a lieu</button>`:''}</div>`}${s.club?'':gearNext(cur).some(g=>g.from>t&&g.from<=s.date)?`<p class="note">Exercices adaptés au matériel que tu auras ce jour-là.</p>`:''}${s.club?'':exRows(s,false)}</details>`}).join('')
+  +(pgMenu?'':w.annules.filter(x=>x.choix==='repos').map(x=>`<div class="sit"><span><b>Club annulé</b><small>${esc(jourLong(x.date).replace(/^./,c=>c.toUpperCase()))}, repos à la place</small></span><button type="button" class="mlk" data-pg="clubok" data-d="${x.date}">Le club a lieu</button></div>`).join('')+(n?'':'<p class="note">Rien de prévu cette semaine. Dors, marche, récupère.</p>'));
  let td=w.pending?-1:tdI>=0?tdI:w.sessions.findIndex(s=>!s.doneId&&!s.club&&s.date<=t);
  // programme qui commence lundi : on peut déjà faire une séance de la semaine 1 aujourd'hui
  if(w.pending&&!done().some(x=>x.date===t&&x.prog===cur.id)){const pt=sessions().find(x=>x.date===t&&x.status!=='done'&&!x.prog)?.type;
@@ -1715,7 +1836,7 @@ function drawProg(){
  {const x=td>=0?w.sessions[td]:null;
  $('todayProg').innerHTML=x?heroHTML({t:x.n,pre:w.pending?'Semaine 1 de ton programme, qui commence lundi.':x.date===t?'':'À rattraper.',p:[x.dur+' min'],
   ex:x.club?[]:(x.ex||[]).map(e=>[e.exo.n,fmtDose(e),pgKg(e)]),
-  btn:x.club?`data-pg="do" data-d="${td}"`:`data-pg="go" data-d="${td}"`,l:x.club?'C\'est fait':'Commencer',lk:x.club?'':`data-pg="do" data-d="${td}"`}):''}
+  btn:x.club?`data-pg="do" data-d="${td}"`:`data-pg="go" data-d="${td}"`,l:x.club?'C\'est fait':'Commencer',lk:x.key==='club'?`data-pg="nonclub" data-d="${td}"`:x.club?'':`data-pg="do" data-d="${td}"`,lt:x.key==='club'?'Club annulé':''}):''}
  $('pgTips').innerHTML=`<h4>Régularité</h4><p>Mieux vaut des séances un peu plus courtes que des séances sautées. Si tu rates un jour, fais la séance le lendemain.</p>
   <h4>Progression</h4><p>Avec des charges, les répétitions restent fixes : ajoute 2,5 kg dès que toutes les séries passent (la séance guidée te le propose). Au poids du corps et en course, répétitions et durées montent sur 3 semaines. La 4e semaine est plus légère pour récupérer, puis le cycle suivant repart un cran au-dessus.</p>
   <h4>Repos</h4><p>Respecte les repos indiqués : 2 à 3 min sur les gros mouvements lourds, c'est ce qui permet de soulever lourd à chaque série.</p>

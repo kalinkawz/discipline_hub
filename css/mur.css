@@ -251,3 +251,4 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .rmh small{display:block;color:var(--sur2);font-size:.8529rem}.rmh .mlk{display:block;min-height:44px;padding:0;font-size:.8824rem}
 #pgBody>.mb1[data-gq]{margin-top:18px}
 .gq-h{padding:6px 0 10px}.gq-h .gq-l{margin-top:16px}.gq-t{margin:0 0 8px;font-weight:650;color:var(--sur)}.gq-d{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--sur)}.gq-d input{width:4.4rem;min-height:48px;padding:0 6px;text-align:center;font-size:1rem}
+.sit{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--trait);color:var(--sur)}.sit>span{flex:1;min-width:0}.sit b,.sit small{display:block}.sit b{font-weight:650}.sit small{color:var(--sur2);font-size:.8529rem}.sit .mlk{flex:none;min-height:44px}

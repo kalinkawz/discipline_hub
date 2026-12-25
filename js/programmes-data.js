@@ -226,6 +226,9 @@
       F('rj', 'gainage', 3, [8, 10, 12], [15, 18, 20], { pick: ['releves-jambes'], rx: { 'releves-jambes': [8, 10, 12] }, rest: 45 })]),
     'at-fract': Q('Fractionné court et abdos', 'course', 45, [ECH_CO(12),
       C('fr', 'fractionne', [1, 2, 2], [8, 8, 10], { pick: ['fractionne-30-30'], fix: true, rest: 180 }), CALME(8), ROUE(3)]),
+    // Club annulé : ce qu'on peut faire à la place (program.annules)
+    'club-footing': Q('Footing facile', 'course', 40, [C('foot', 'endurance', 1, [30, 40, 40], { pick: ['footing'], fix: true })]),
+    'club-shadow': Q('Shadow et abdos', 'savate', 35, [ECH(5), C('rd', 'rounds', 1, [4, 5, 6], { pick: ['shadow-savate'], fix: true }), ROUE(3)]),
     'at-bras': Q('Bras, épaules et cou', 'muscu', 45, [ECH(5), BI(4), TRI(4),
       F('lat', 'prevention', [3, 4, 4], [12, 12, 12], [20, 20, 20], { pick: ['elevations-laterales', 'ytw'], rest: 60 }),
       F('ois', 'prevention', [2, 3, 3], [12, 12, 12], [20, 20, 20], { pick: ['face-pull', 'oiseau', 'superman'], rest: 60 }), COU]),
@@ -425,7 +428,7 @@
   const LEVELS = [{ id: 'deb', n: 'Débutant', d: 'Je commence ou je reprends.' }, { id: 'reg', n: 'Régulier', d: 'Je m\'entraîne depuis quelques mois.' }, { id: 'conf', n: 'Confirmé', d: 'Plusieurs années de pratique.' }];
   const EQUIP = [{ id: 0, n: 'Rien', d: 'Poids du corps uniquement.' }, { id: 1, n: 'Petit matériel', d: 'Haltères, élastiques, barre de traction, corde, sac…' }, { id: 2, n: 'Salle', d: 'Barres, machines, poulies.' }];
 
-  // Matériel précis (écran « Mon matériel change ») : need = ce qu'un exercice demande.
+  // Matériel précis (écran « Mon matériel ») : need = ce qu'un exercice demande.
   // 'salle' = seulement avec une salle complète. Un exercice sans need se fait sans rien.
   // Choix de Nico : à la maison, les haltères servent aux curls, aux triceps et au militaire (24/12/2026),
   // puis aussi au rowing, aux shrugs, aux épaules et aux jambes (25/12/2026). Ces derniers sont

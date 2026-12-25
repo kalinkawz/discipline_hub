@@ -160,7 +160,7 @@ test('combat : force, puissance, cou et adducteurs, rien de plus de 60 min', () 
   for (const { sp, w: wk } of shownWeeks({ day: '2027-01-18' })) if (sp.id === 'savate') assert.ok(wk.sessions.every(s => s.dur <= 60), wk.sessions.map(s => s.key + ' ' + s.dur).join());
 });
 
-// Matériel précis (« Mon matériel change »)
+// Matériel précis (« Mon matériel »)
 const G = D.GEAR.map(g => g.id);
 const base = o => ({ sport: 'muscu', poste: 'force', equip: 0, level: 'reg', perWeek: 3, clubDays: [], matchDay: null, start: '2026-12-21', swaps: {}, removed: [], added: [], dur: {}, ...o });
 const names = (p, day, asOf) => P.buildWeek(p, D, day, asOf).sessions.map(s => s.ex.map(e => e.exo.id));
@@ -301,4 +301,66 @@ test('fourchette : répétitions, puis charge, puis consigne plus dure ; en cas 
   // deux ans de séances réussies : jamais une charge impossible, jamais au-dessus de la fourchette avant les consignes
   let s = { kg: 2, tune: 0, tech: 0 };
   for (let i = 0; i < 200; i++) { s = P.suite({ ...o, ...s, target: 12 + s.tune, min: 12 + s.tune }); assert.ok(l.some(c => c.kg === s.kg)); if (s.tech < 2) assert.ok(s.tune <= 8); }
+});
+
+// ---- Ma situation change : coupures, repos, jours de club, nombre de séances, club annulé ----
+const sem = (o, day) => P.buildWeek(ath(o), D, day).sessions.map(s => `${s.day}:${s.key}`);
+const CLUB = ['0:club', '1:at-lourd', '1:at-footing', '2:club', '3:at-volume', '4:club', '5:at-jambes'];
+const SANS = ['0:at-lourd', '1:at-jambes', '2:at-endu', '3:at-volume', '4:at-fract', '5:at-bras'];
+
+test('coupure du club : semaine sans club pendant, retour tout seul après, cycles inchangés', () => {
+  const o = { start: '2026-12-28', periodes: [{ id: 'a', type: 'coupure', from: '2026-12-14', to: '2027-01-03' }, { id: 'b', type: 'coupure', from: '2027-07-01', to: '2027-08-31' }] };
+  assert.deepEqual(sem(o, '2026-12-30'), SANS);
+  assert.deepEqual(sem(o, '2027-01-03'), SANS);
+  assert.deepEqual(sem(o, '2027-01-04'), CLUB);
+  assert.deepEqual(sem(o, '2027-07-14'), SANS);
+  assert.deepEqual(sem(o, '2027-09-08'), CLUB);
+  assert.equal(P.buildWeek(ath(o), D, '2027-01-04').week, 2);
+  // semaine coupée en deux : le club compte jusqu'au dernier jour, le reste se remplit
+  const w = sem(o, '2027-06-30');
+  assert.ok(w.includes('0:club') && w.includes('2:club') && !w.includes('4:club'));
+  assert.equal(new Set(w.map(x => x[0])).size, 6);
+  // sans date de reprise
+  assert.deepEqual(sem({ periodes: [{ type: 'coupure', from: '2027-02-01', to: null }] }, '2027-12-01'), SANS);
+});
+
+test('repos complet : rien de prévu, et seulement les jours restants si la semaine est entamée', () => {
+  const r = (from, to) => ({ periodes: [{ type: 'repos', from, to }] });
+  assert.deepEqual(sem(r('2027-01-11', '2027-01-17'), '2027-01-13'), []);
+  assert.deepEqual(sem(r('2027-01-11', '2027-01-17'), '2027-01-18'), CLUB);
+  assert.deepEqual(sem(r('2027-01-06', '2027-01-10'), '2027-01-04').filter(x => !/footing/.test(x)), ['0:club', '1:at-lourd']);
+  for (let a = 4; a <= 10; a++) for (const pw of [2, 4, 6]) for (const cd of [[], [0, 2, 4], [0, 1, 2, 3, 4, 5, 6]]) {
+    const x = n => `2027-01-${String(n).padStart(2, '0')}`, w = P.buildWeek(ath({ perWeek: pw, clubDays: cd, added: ['at-bras'], ...r(x(a), x(10)) }), D, x(4)).sessions;
+    assert.ok(w.every(s => s.day < a - 4 && s.day >= 0), `${a} ${pw} ${cd}`);
+  }
+});
+
+test('rythme et jours de club : semaines entières, séances importantes d\'abord, dernière demande gagnante', () => {
+  const n = (k, from, to) => ({ type: 'rythme', n: k, from, to });
+  assert.deepEqual(sem({ periodes: [n(4, '2027-01-13', '2027-01-17')] }, '2027-01-11'), ['0:club', '1:at-lourd', '2:club', '4:club']);
+  assert.deepEqual(sem({ periodes: [n(4, '2027-01-13', '2027-01-17')] }, '2027-01-18'), CLUB);
+  assert.deepEqual(sem({ clubDays: [], periodes: [n(5, '2027-01-04', null), n(2, '2027-01-11', '2027-01-17')] }, '2027-01-11').map(x => x.slice(2)), ['at-lourd', 'at-jambes']);
+  assert.equal(sem({ clubDays: [], periodes: [n(5, '2027-01-04', null), n(2, '2027-01-11', '2027-01-17')] }, '2027-01-18').length, 5);
+  const c = sem({ periodes: [{ type: 'club', clubDays: [1, 3], from: '2027-02-01', to: null }] }, '2027-02-03');
+  assert.deepEqual(c.filter(x => /club/.test(x)), ['1:club', '3:club']);
+  assert.equal(new Set(c.map(x => x[0])).size, 6);
+});
+
+test('club annulé : footing, shadow et abdos, ou repos, et le reste de la semaine ne bouge pas', () => {
+  const w = c => P.buildWeek(ath({ annules: { '2027-01-08': c } }), D, '2027-01-04'), k = c => w(c).sessions.map(s => `${s.day}:${s.key}`);
+  assert.deepEqual(k('footing'), CLUB.map(x => (x === '4:club' ? '4:club-footing' : x)));
+  assert.deepEqual(k('shadow'), CLUB.map(x => (x === '4:club' ? '4:club-shadow' : x)));
+  assert.deepEqual(k('repos'), CLUB.filter(x => x !== '4:club'));
+  assert.deepEqual(w('repos').annules, [{ day: 4, date: '2027-01-08', choix: 'repos' }]);
+  assert.ok(w('footing').sessions.find(s => s.key === 'club-footing').ex[0].r === 40);
+  for (const c of ['footing', 'shadow']) assert.ok(w(c).sessions.every(s => s.club || s.ex.length), c);
+  assert.deepEqual(P.buildWeek(ath({ annules: { '2027-01-08': 'footing' } }), D, '2027-01-11').sessions.map(s => `${s.day}:${s.key}`), CLUB);
+});
+
+test('changement de matériel pendant une coupure ou un repos : toutes les séances sont comparées', () => {
+  const o = ath({ equip: 0, gear: [], periodes: [{ type: 'repos', from: '2027-01-04', to: '2027-01-10' }] });
+  const n = { ...o, gears: P.changeGear(o, D, { from: '2027-01-05', equip: 1, gear: NICO }) };
+  const d = P.gearDiff(P.at(o, '2027-01-05'), P.at(n, '2027-01-05'), D, '2027-01-05');
+  assert.ok(d.list.some(s => s.n === 'Bras, épaules et cou') && d.list.some(s => s.n === 'Haut du corps lourd'));
+  assert.deepEqual(P.at(n, '2027-01-06').periodes, o.periodes);
 });

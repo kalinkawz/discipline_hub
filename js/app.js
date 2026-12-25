@@ -732,7 +732,7 @@ function nHeadOf(nSeg){
    h=mur(t+(left.length===1&&ok?', et tes protéines sont bonnes.':'.'),'')+(dp?`<div class="mgs">${mGauge(dp.x?'Calories du jour':'Calories prévues',Math.round(dp.e/10)*10,Math.round(dayKcal(me,k)/10)*10,'kcal')}${mGauge(dp.x?'Protéines du jour':'Protéines prévues',dp.pr,dayProt(me),'g')}</div>`:'')}
  }else if(nSeg==='semaine'){
   const pl=planOf(mWeek);let n=0,v=0;for(let i=0;i<7;i++)for(const x of SLOTS)if(x.k!=='col'||hasCol(ymd(addD(mWeek,i))))recipe(pl.slots?.[i+'-'+x.k])?n++:v++;
-  h=mur(n?`${n} repas prévu${n>1?'s':''}.`:'Rien de prévu pour l\'instant.',v?`${v} case${v>1?'s':''} encore vide${v>1?'s':''}.`:'La semaine est complète.');$('mFill').hidden=!v;$('mClear').hidden=!n;
+  h=mur(n?`${n} repas prévu${n>1?'s':''}.`:'Rien de prévu pour l\'instant.',v?`${v} case${v>1?'s':''} encore vide${v>1?'s':''}.`:'La semaine est complète.');$('mFill').hidden=ymd(addD(mWeek,6))<today();$('mFill').textContent=!myIngs().length?'Créer mes aliments':envOf(pl).length?'Changer mes envies':'Choisir mes envies';$('mClear').hidden=!n;
  }else{
   const sh=shopList(mWeek),got=planOf(mWeek).got||{},n=sh.filter(x=>!got[x.k]).length,cw=ymd(mWeek)===ymd(monday(new Date()));
   h=mur(!sh.length?'Rien à acheter.':n?`Encore ${n} article${n>1?'s':''}.`:'Tout est dans le panier.',sh.length?`Pour les repas ${cw?'de cette semaine':'de la semaine du '+fmtDay(mWeek)}.`:'Choisis des repas dans la semaine : la liste se remplit toute seule.')}
@@ -844,8 +844,6 @@ const R0=[
  ['b-shake','Shake lait, banane, avoine','col',{lait:300,banane:120,avoine:40}],
  ['b-yaourt','Yaourt grec, miel, fruits rouges','col',{ygrec:150,miel:10,frouges:100}]
 ].map(([id,name,meal,g])=>({id,name,meal,ing:Object.entries(g).map(([k,q])=>({k,q})),base:true}));
-const PROT=new Set(['poulet','dinde','boeuf','saumon','cabillaud','jambon','oeuf','fblanc','skyr','ygrec','thon']),VEG=new Set(['brocoli','courgette','poivron','tomate','epinards','carotte','hverts','salade','oignon','champi','sauce','frouges']);
-const FAT=new Set(['huile','coco','miel','cacahuete']);
 // protéines des ingrédients de base (g pour 100 g, cru)
 const PRO={poulet:23,dinde:24,boeuf:21,saumon:20,cabillaud:18,jambon:20,oeuf:12.5,fblanc:7.5,skyr:10,ygrec:4,lait:3.3,emmental:28,feta:15,mozza:18,
  riz:7,pates:12.5,quinoa:13,semoule:12,lentilles:24,pchiche:7,hrouge:7,thon:25,avoine:13,sauce:1.5,coco:1.6,huile:0,cacahuete:25,amandes:21,miel:.4,tortilla:8.5,
@@ -874,27 +872,15 @@ const kc=x=>{const i=ingOf(x);return i?i.k*num(x.q)/100:0};
 const pc=x=>{const i=ingOf(x);return i?num(i.pr)*num(x.q)/100:0};
 const gc=x=>{const i=ingOf(x);return i?num(i.gl)*num(x.q)/100:0};
 const lc=x=>{const i=ingOf(x);return i?num(i.li)*num(x.q)/100:0};
-// rôle dans l'assiette : p protéine, v légume, f matière grasse, s féculent (complète l'énergie), u inconnu
-function cls(x){if(PROT.has(x.k))return'p';if(VEG.has(x.k))return'v';if(FAT.has(x.k))return'f';
- const i=ingOf(x);if(!i)return'u';if(ING[x.k])return's';
- if(i.k>0&&i.pr*4/i.k>=.3)return'p';if(i.k<60)return'v';if(i.li*9>=i.k*.6)return'f';return's'}
+// type d'une ligne de recette (js/aliments.js), aussi pour les anciennes lignes de la liste générique ; '' si inconnu
+const lineType=x=>{const i=ingOf(x);return i?i.t||AL.typeOf({name:i.n,kc:i.k,pr:i.pr,gl:i.gl,li:i.li}):''};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-// portion d'une personne : légumes et matières grasses selon le gabarit, protéines dosées pour viser la cible du repas,
-// féculents ajustés pour compléter l'énergie
-function scaleFor(r,target,w,protT){
- const ing=r.ing||[],c=ing.map(cls),sz=clamp((w||70)/75,.8,1.25);
- const known=ing.some(x=>ingOf(x)),sk=ing.reduce((a,x,i)=>a+(c[i]==='s'?kc(x):0),0);
- if(!sk||num(r.kcal)>0&&!known){const f=target/recKcal(r);return ing.map(x=>({...x,q:num(x.q)*f}))}
- const sum=(f,pf,fn)=>ing.reduce((a,x,i)=>a+fn(x)*(c[i]==='s'?f:c[i]==='p'?pf:sz),0);
- const pp=ing.reduce((a,x,i)=>a+(c[i]==='p'?pc(x):0),0);
- let pf=clamp((w||70)/75,.7,1.3),f=1;
- for(let n=0;n<3;n++){
-  f=clamp((target-sum(0,pf,kc))/sk,.3,2.5);
-  if(protT&&pp)pf=clamp((protT-sum(f,0,pc))/pp,.6,1.8);
- }
- f=clamp((target-sum(0,pf,kc))/sk,.3,2.5);
- return ing.map((x,i)=>({...x,q:num(x.q)*(c[i]==='s'?f:c[i]==='p'?pf:sz)}));
-}
+// quantités d'un repas pour une personne : js/assiette.js (calories et protéines du repas, limites par type d'aliment)
+function scaleFor(r,target,w,protT,sport){
+ const ing=r.ing||[];
+ if(!ing.some(x=>ingOf(x))){const f=target/recKcal(r);return ing.map(x=>({...x,q:num(x.q)*f}))}
+ const q=AS.portions(ing.map(x=>{const i=ingOf(x);return{type:lineType(x),name:i?.n,kc:num(i?.k),pr:num(i?.pr),gl:num(i?.gl),li:num(i?.li),q:num(x.q)}}),{kcal:target,prot:protT,w,sport});
+ return ing.map((x,i)=>({...x,q:q[i]}))}
 const SLOTS=[{k:'pdj',n:'Petit-déj',m:'pdj'},{k:'midi',n:'Déjeuner',m:'repas'},{k:'soir',n:'Dîner',m:'repas'},{k:'col',n:'Collation',m:'col'}];
 const MEALN={pdj:'Petit-déjeuner',repas:'Déjeuner ou dîner',col:'Collation'};
 const PCOL=['#5856d6','#ff9500','#34c759','#ff2d55','#007aff'];
@@ -907,7 +893,7 @@ const myRecipes=()=>Object.values(items).filter(x=>x.kind==='recipe'&&!x.own).so
 // recettes de base (R0) retirées des choix pour l'instant : seules les recettes perso sont proposées
 // (R0 reste pour lire les plannings déjà faits)
 const allRecipes=()=>myRecipes();
-const recipe=id=>id?(String(id).startsWith('gen-')?genRecipe(id):items[id]?.kind==='recipe'?items[id]:R0.find(r=>r.id===id)):null;
+const recipe=id=>id?(String(id).startsWith('gen-')?genRecipe(id):String(id).startsWith('mix:')?mixRecipe(id):items[id]?.kind==='recipe'?items[id]:R0.find(r=>r.id===id)):null;
 // recette d'une personne pour un repas : sa variante s'il y en a une, sinon le plat commun
 const recFor=(pl,key,p)=>recipe(pl.alt?.[key]?.[p.id]||pl.slots?.[key]);
 const recKcal=r=>num(r.kcal)>0?num(r.kcal):Math.round((r.ing||[]).reduce((s,x)=>s+(ingOf(x)?ingOf(x).k*num(x.q)/100:0),0))||(r.meal==='repas'?600:r.meal==='pdj'?450:250);
@@ -959,14 +945,16 @@ const dayProt=p=>Math.round(pWeight(p)*protKg(p));
 const slotProt=(p,d,slot)=>dayProt(p)*share(p,d,slot);
 const hasCol=d=>profiles().some(p=>p.me)&&sessOn(d).length>0;
 const r5=g=>Math.max(5,Math.round(g/5)*5);
-function qtyTxt(k,g,shop){const i=ING[k];
- if(i?.p){const n=g/i.p,v=shop?Math.ceil(n-.15):Math.max(.5,Math.round(n*2)/2);return`${String(v).replace('.',',')} ${i.pn}${v>1?'s':''}`}
+// œufs : comptés en pièces, aussi pour ceux de Nico (sauf les blancs en brique)
+const oeufPc=k=>{const m=myIng({k});return m?.t==='oeuf'&&!/blanc|liquide|poudre/i.test(m.n)?ING.oeuf:null};
+function qtyTxt(k,g,shop){const i=ING[k]||oeufPc(k);
+ if(i?.p){const n=g/i.p,v=shop?Math.ceil(n-.15):i===ING.oeuf?Math.max(1,Math.round(n)):Math.max(.5,Math.round(n*2)/2);return`${String(v).replace('.',',')} ${i.pn}${v>1?'s':''}`}
  if(shop&&g>=1000)return(Math.round(g/100)/10).toLocaleString('fr-FR')+(i?.u==='mL'?' L':' kg');
  return r5(g)+' '+(i?.u||'g')}
 function portion1(p,r,d,slot){const t=slotKcal(p,d,slot);let ing;
  // repas composé à la main (r.fix) : quantités saisies pour moi ; les autres du foyer ont la même chose, ajustée à leurs besoins
  if(r.fix){const me=profiles().find(x=>x.me),f=!me||p.id===me.id||!slotKcal(me,d,slot)?1:clamp(t/slotKcal(me,d,slot),.5,2);ing=(r.ing||[]).map(x=>({...x,q:num(x.q)*f}))}
- else ing=scaleFor(r,t,pWeight(p),slotProt(p,d,slot));
+ else ing=scaleFor(r,t,pWeight(p),slotProt(p,d,slot),p.me&&sessOn(d).length>0);
  const known=ing.some(x=>ingOf(x));
  return{p,r,ing,e:known?ing.reduce((a,x)=>a+kc(x),0):t,pr:known?ing.reduce((a,x)=>a+pc(x),0):null,gl:known?ing.reduce((a,x)=>a+gc(x),0):0,li:known?ing.reduce((a,x)=>a+lc(x),0):0}}
 const eaters=slot=>profiles().filter(p=>slot!=='col'||p.me);
@@ -1120,24 +1108,26 @@ function openS(key,keep){
   const cell=(y,z)=>{const x=y.ing.find(x=>(ingOf(x)?x.k:'x:'+x.k)===z.id);return x?esc(qtyTxt(x.k,num(x.q))):'—'};
   $('sCur').innerHTML=`<div class="pcard"><div class="hd"><h3>${va?'Chacun son plat':esc(r.name)}</h3></div>${va?`<p class="note">${po.map(y=>esc(y.p.name+' : '+y.r.name)).join('<br>')}</p>`:''}${po.length?`<table class="ptab"><tr><th>Ingrédient</th>${po.map(x=>`<th>${esc(x.p.name)}</th>`).join('')}</tr>${rows.map(z=>`<tr><td>${esc(z.n)}</td>${po.map(y=>`<td>${cell(y,z)}</td>`).join('')}</tr>`).join('')}<tr><td><b>Énergie (kcal)</b></td>${po.map(y=>`<td><b>≈ ${Math.round(y.e/10)*10}</b></td>`).join('')}</tr>${po.some(y=>y.pr!=null)?`<tr><td><b>Protéines (g)</b></td>${po.map(y=>`<td><b>${y.pr!=null?'≈ '+Math.round(y.pr):'?'}</b></td>`).join('')}</tr>`:''}</table>`:'<p class="note">Ajoute une personne au foyer pour voir les portions.</p>'}
    ${d<=today()?`<div class="seg" role="group" aria-label="Ce repas"><button type="button" data-meal="${s}" data-mj="${d}" data-mv="ok" aria-pressed="${mv==='ok'}">Suivi</button><button type="button" data-meal="${s}" data-mj="${d}" data-mv="ecart" aria-pressed="${mv==='ecart'}">Écart</button></div>${mv==='ecart'?xFields(s,foodOf(d)?.x?.[s]):''}`:''}
-   <p class="note">Quantités crues, arrondies. ${s==='col'?'Collation d\'après séance, comptée seulement pour toi.':''}</p>
+   ${(()=>{const c=po.filter(y=>{const t=slotKcal(y.p,d,s);return!y.r.fix&&t>0&&y.e<t*.9});return c.length?`<p class="note">Il manque ${c.map(y=>`≈ ${Math.round((slotKcal(y.p,d,s)-y.e)/10)*10} kcal${po.length>1?' pour '+esc(y.p.name):''}`).join(' et ')} : ajoute du pain, un fruit ou des noix.</p>`:''})()}<p class="note">Quantités crues, arrondies. ${s==='col'?'Collation d\'après séance, comptée seulement pour toi.':''}</p>
    <div class="qd">${r.own?`<button type="button" data-own="edit">Modifier mes ingrédients</button>`:`<button type="button" id="sOther">Autre idée</button>`}<button type="button" data-pick="">Laisser vide</button></div></div>`}
  else $('sCur').innerHTML='';
+ for(const x of r?.ing||[])ctx.n[x.k]=(ctx.n[x.k]||0)+1;
  const best=rank(ps,sl,ctx).filter(x=>x.r.id!==r?.id||va).slice(0,4);
  sVar=ps.length>1?variants(ps,sl,ctx).slice(0,3):[];
  const why=x=>ps.map(p=>{const w=noWhy(p,x);return w?`${p.name} : ${w}`:''}).filter(Boolean).join(' · ');
  const all=allRecipes().filter(x=>x.meal===sl.m).map(x=>({x,w:why(x)})).sort((a,b)=>(a.w?1:0)-(b.w?1:0));
  const tabs=`<div class="s3">${[['own','Composer mon repas'],['idees',ps.length>1?'Idées pour vous':'Idées pour toi'],['toutes','Toutes les recettes']].map(([m,l])=>`<button type="button" data-smode="${m}" aria-pressed="${sMode===m}">${l}</button>`).join('')}</div>`;
- const ideas=(best.length?`<div class="ray">${ps.length>1?'Idées pour tout le monde':'Idées pour toi'}</div>`+best.map(({r:x})=>`<button type="button" class="rpick" data-pick="${esc(x.id)}">${esc(x.name)}<small>${x.gen?'Assiette composée avec vos goûts':esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join(''):(ps.some(p=>p.taste)?'<p class="note">Aucune recette ne convient à tout le monde : essaie « Chacun son plat ».</p>':''))
+ const ideas=(best.length?`<div class="ray">${ps.length>1?'Idées pour tout le monde':'Idées pour toi'}</div>`+best.map(({r:x})=>`<button type="button" class="rpick" data-pick="${esc(x.id)}">${esc(x.name)}<small>${x.gen?'Composé avec tes aliments':esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join(''):(ps.some(p=>p.taste)?'<p class="note">Aucune recette ne convient à tout le monde : essaie « Chacun son plat ».</p>':''))
   +(sVar.length?`<div class="ray">Chacun son plat</div><p class="note">${sl.m==='repas'?'Même accompagnement, une protéine différente pour chacun.':'Chacun le sien, selon ses goûts.'}</p>`+sVar.map((v,j)=>`<button type="button" class="rpick" data-var="${j}">${esc(v.name)}</button>`).join(''):'')
   ;const allH=all.map(({x,w})=>`<button type="button" class="rpick${w?' no':''}" data-pick="${esc(x.id)}" aria-pressed="${!va&&x.id===r?.id}">${esc(x.name)}<small>${w?'Ne convient pas · '+esc(w):esc((x.ing||[]).map(y=>ingOf(y)?.n||y.k).join(', '))}</small></button>`).join('');
- $('sList').innerHTML=tabs+(sMode==='idees'?ideas||'<p class="note">Pas d\'idée pour ce repas pour l\'instant.</p>':sMode==='toutes'?allH||'<p class="note">Pas encore de recette perso pour ce repas. Ajoute-en dans ton profil, « Recettes et ingrédients ».</p>':'');
+ $('sList').innerHTML=tabs+(sMode==='idees'?ideas||`<p class="note">Pas d'idée pour ce repas avec ${envOf(pl).length?'tes envies de la semaine':'tes ingrédients'} : il en faudrait d'autres.</p>`:sMode==='toutes'?allH||'<p class="note">Pas encore de recette perso pour ce repas. Ajoute-en dans ton profil, « Recettes et ingrédients ».</p>':'');
  if(!$('sdlg').open)$('sdlg').showModal();
  $('sdlg').scrollTop=0;
 }
 function setSlot(key,id,alt){const pl=planOf(mWeek),slots={...(pl.slots||{})},al={...(pl.alt||{})};
  delete al[key];if(alt){al[key]=alt;slots[key]=Object.values(alt)[0]}else if(id)slots[key]=id;else delete slots[key];
- put({...pl,slots,alt:al,ts:pl.ts||Date.now()})}
+ const auto={...(pl.auto||{})};delete auto[key];
+ put({...pl,slots,alt:al,auto,ts:pl.ts||Date.now()})}
 // écart noté depuis la fiche du repas : enregistré dès qu'un champ change
 $('sCur').addEventListener('change',e=>{const b=e.target.closest('.xf');if(b&&sedit)putFood(ymd(addD(mWeek,+sedit.split('-')[0])),{x:{[b.dataset.xf]:xRead(b)}})});
 $('sCancel').onclick=()=>$('sdlg').close();
@@ -1145,7 +1135,7 @@ $('sdlg').addEventListener('click',e=>{if(!sedit)return;
  const o=e.target.closest('#sOther');
  if(o){const pl=planOf(mWeek),[i,s]=sedit.split('-'),sl=SLOTS.find(x=>x.k===s),ps=eaters(s),ctx=ctxFor(pl,sedit),cur=pl.slots?.[sedit],va=pl.alt?.[sedit];
   if(va){const v=variants(ps,sl,ctx).find(v=>JSON.stringify(v.alt)!==JSON.stringify(va));if(v){setSlot(sedit,null,v.alt);openS(sedit)}return}
-  ctx.used[cur]=(ctx.used[cur]||0)+5;const n=rank(ps,sl,ctx).find(x=>x.r.id!==cur);if(n){setSlot(sedit,n.r.id);openS(sedit)}else toast('Pas d\'autre idée pour l\'instant');return}
+  for(const x of recipe(cur)?.ing||[])ctx.n[x.k]=(ctx.n[x.k]||0)+2;const n=rank(ps,sl,ctx).find(x=>x.r.id!==cur);if(n){setSlot(sedit,n.r.id);openS(sedit)}else toast('Pas d\'autre idée pour l\'instant');return}
  const sm=e.target.closest('[data-smode]');if(sm){if(sm.dataset.smode==='own'){const r=recipe(planOf(mWeek).slots?.[sedit]);openR(r?.own?r:null,sedit);return}sMode=sMode===sm.dataset.smode?'':sm.dataset.smode;openS(sedit,true);return}
  const ow=e.target.closest('[data-own]');if(ow){const r=recipe(planOf(mWeek).slots?.[sedit]);openR(ow.dataset.own==='edit'&&r?.own?r:null,sedit);return}
  const v=e.target.closest('[data-var]');if(v){setSlot(sedit,null,sVar[+v.dataset.var].alt);openS(sedit);return}
@@ -1247,11 +1237,6 @@ $('idlg').addEventListener('close',()=>{const b=$('iDel');b.dataset.sure='';b.te
 /* ---------- goûts et propositions de repas ---------- */
 const DIETS={tout:'Je mange de tout',sansporc:'Sans porc (ou halal)',pesco:'Pas de viande, poisson oui',vege:'Végétarien'};
 const ALLERG={gluten:'Gluten',lactose:'Lactose',oeuf:'Œufs',poisson:'Poisson',coque:'Fruits à coque',arachide:'Arachide'};
-const FAM=[['Viandes et œufs',['poulet','dinde','boeuf','jambon','oeuf']],['Poissons',['saumon','cabillaud','thon']],
- ['Laitages',['fblanc','skyr','ygrec','lait','emmental','feta','mozza']],
- ['Féculents',['riz','pates','quinoa','semoule','lentilles','pchiche','hrouge','pdt','patate','pain','tortilla','avoine']],
- ['Légumes',['brocoli','courgette','poivron','tomate','epinards','carotte','hverts','salade','champi','oignon','avocat']],
- ['Fruits et autres',['banane','pomme','frouges','amandes','cacahuete','coco','miel']]];
 // étiquettes d'un ingrédient (régime, allergènes) : connues pour la base intégrée, devinées d'après le nom sinon
 const TAGK={poulet:'viande',dinde:'viande',boeuf:'viande',jambon:'viande porc',saumon:'poisson',cabillaud:'poisson',thon:'poisson',oeuf:'oeuf',
  fblanc:'lactose',skyr:'lactose',ygrec:'lactose',lait:'lactose',emmental:'lactose',feta:'lactose',mozza:'lactose',
@@ -1264,41 +1249,66 @@ const TAGRX=[['porc',/porc|jambon|lard|saucis|chorizo|bacon|rillette|pancetta/],
  ['oeuf',/(^|[^b])oeuf/],['coque',/amande|noix|noisette|cajou|pistache/],['arachide',/cacahuete|arachide/]];
 function tagsOf(x){const mt=!ING[x.k]&&AL.byK[ingOf(x)?.t]?.tag;if(ING[x.k])return(TAGK[x.k]||'').split(' ').filter(Boolean);const n=norm(ingOf(x)?.n||x.k);return TAGRX.filter(([,rx])=>rx.test(n)).map(([t])=>t).concat(mt||[])}
 const tasteOf=p=>p.taste||{};
+// goût pour un ingrédient : 1 j'aime, -1 je n'aime pas. Les goûts donnés sur l'ancienne liste (« poulet ») valent pour « Poulet fermier »
+const tasteV=(v,x)=>{if(!v)return 0;if(v[x.k]!=null)return v[x.k];if(!String(x.k).startsWith('u:'))return 0;
+ const n=norm(ingOf(x)?.n||'');for(const k in v)if(ING[k]&&(n===norm(ING[k].n)||!['lait','pomme','miel'].includes(k)&&new RegExp('\\b'+k).test(n)))return v[k];return 0};
 // ce qui empêche une recette de convenir à une personne ('' si elle convient)
 function noWhy(p,r){const t=tasteOf(p),al=t.al||[],bad=new Set();
  for(const x of r.ing||[]){const tg=tagsOf(x),n=ingOf(x)?.n||x.k;
-  if(t.v?.[x.k]===-1||al.some(a=>tg.includes(a))||t.diet==='vege'&&(tg.includes('viande')||tg.includes('poisson'))||t.diet==='pesco'&&tg.includes('viande')||t.diet==='sansporc'&&tg.includes('porc'))bad.add(n)}
+  if(tasteV(t.v,x)===-1||al.some(a=>tg.includes(a))||t.diet==='vege'&&(tg.includes('viande')||tg.includes('poisson'))||t.diet==='pesco'&&tg.includes('viande')||t.diet==='sansporc'&&tg.includes('porc'))bad.add(n)}
  return[...bad].join(', ')}
-const likeScore=(p,r)=>(r.ing||[]).reduce((a,x)=>a+(tasteOf(p).v?.[x.k]===1?1:0),0);
-// assiettes composées : une protéine + un féculent + un légume + un filet d'huile
+const likeScore=(p,r)=>(r.ing||[]).reduce((a,x)=>a+(tasteV(tasteOf(p).v,x)===1?1:0),0);
+// anciennes assiettes composées avec la liste générique : gardées seulement pour lire les plannings déjà faits
 const GP={poulet:130,dinde:130,boeuf:125,saumon:120,cabillaud:150,thon:120,oeuf:150},GS={riz:75,pates:85,quinoa:70,semoule:75,lentilles:70,pdt:250,patate:250},
  GV={brocoli:'brocoli',courgette:'courgettes',poivron:'poivrons',hverts:'haricots verts',epinards:'épinards',carotte:'carottes',champi:'champignons',tomate:'tomates'};
 const GPN={poulet:'Poulet',dinde:'Dinde',boeuf:'Bœuf haché',saumon:'Saumon',cabillaud:'Cabillaud',thon:'Thon',oeuf:'Œufs'},
  GSN={riz:'riz',pates:'pâtes',quinoa:'quinoa',semoule:'semoule',lentilles:'lentilles corail',pdt:'pommes de terre',patate:'patate douce'};
 function genRecipe(id){const[,p,s,v]=String(id).split('-');if(!GP[p]||!GS[s]||!GV[v])return null;
  return{id,gen:true,meal:'repas',name:`${GPN[p]}, ${GSN[s]} et ${GV[v]}`,ing:[{k:p,q:GP[p]},{k:s,q:GS[s]},{k:v,q:200},{k:'huile',q:10}]}}
-let GEN=null;
-const genAll=()=>GEN||(GEN=Object.keys(GP).flatMap(p=>Object.keys(GS).flatMap(s=>Object.keys(GV).map(v=>genRecipe(`gen-${p}-${s}-${v}`)))));
-const mainProt=r=>(r.ing||[]).find(x=>cls(x)==='p')?.k||'';
+// repas composé avec ses ingrédients : id 'mix:repas:ing-a+ing-b', l'assiette se recalcule pour chacun
+const mixId=(m,L)=>`mix:${m}:${L.map(i=>i.id).join('+')}`;
+function mixRecipe(id){const[,meal,ids]=String(id).split(':'),L=(ids||'').split('+').map(i=>items[i]).filter(i=>i?.kind==='ingredient');if(!L.length)return null;
+ // nom : le plat, puis « + » ce qui l'accompagne (fruit, fromage, noix) ; l'huile n'y est pas, sauf s'il ne reste qu'elle
+ const T=L.map(x=>[x,AL.typeOf(x)]),side=([x,t])=>meal==='repas'?t==='fruit'||t==='laitier'||t==='gras':t==='gras',M=T.filter(x=>!side(x)),X=T.filter(x=>side(x)&&M.length&&!(x[1]==='gras'&&num(x[0].kc)>=720)),n=(M.length?M:T).map(([x],j)=>j?low1(x.name):x.name);
+ return{id,gen:true,meal,name:(n.length>1?n.slice(0,-1).join(', ')+' et '+n[n.length-1]:n[0])+X.map(([x])=>' + '+low1(x.name)).join(''),ing:L.map(i=>({...uLine(i),q:AS.portionBase({...i,type:AL.typeOf(i)})}))}}
+const low1=t=>{t=String(t);return/^[A-ZÀ-ÖØ-ÞŒ][^A-ZÀ-ÖØ-Þ]/.test(t)?t[0].toLowerCase()+t.slice(1):t};
+// « Mes envies » : aliments choisis pour la semaine (mealplan.env) ; sans choix, tous ses ingrédients non mis en pause
+const envOf=pl=>(pl.env||[]).filter(id=>items[id]?.kind==='ingredient');
+const poolOf=pl=>{const e=envOf(pl),off=ingOff();return(e.length?e.map(id=>items[id]):myIngs().filter(i=>!off.includes(i.cat||''))).map(i=>({...i,type:AL.typeOf(i)}))};
+const okFor=(ps,i)=>ps.every(p=>!noWhy(p,{ing:[uLine(i)]}));
+const mainProt=r=>(r.ing||[]).find(x=>['viande','poisson','oeuf','legsec'].includes(lineType(x)))?.k||'';
 // déjà prévu cette semaine (pour varier) et protéines des repas voisins (même jour, même repas la veille)
-function ctxFor(pl,key){const[i,s]=key.split('-'),used={},prot={},avoid=new Set(),ids=k=>[pl.slots?.[k],...Object.values(pl.alt?.[k]||{})].filter(Boolean);
- for(const k in pl.slots||{})if(k!==key)for(const id of ids(k)){used[id]=(used[id]||0)+1;const m=mainProt(recipe(id)||{});if(m)prot[m]=(prot[m]||0)+1}
- for(const k of[`${i}-midi`,`${i}-soir`,`${+i-1}-${s}`])if(k!==key)for(const id of ids(k)){const r=recipe(id);if(r)avoid.add(mainProt(r))}
- return{used,prot,avoid}}
-// recettes qui conviennent à tous, des plus adaptées aux moins adaptées (un peu de hasard pour varier)
-function rank(ps,sl,ctx){const c=sl.m==='repas'?[...allRecipes().filter(r=>r.meal==='repas'),...genAll()]:allRecipes().filter(r=>r.meal===sl.m);
- return c.filter(r=>ps.every(p=>!noWhy(p,r))).map(r=>({r,s:ps.reduce((a,p)=>a+likeScore(p,r),0)+(r.base||r.gen?0:.5)-(r.gen?.3:0)-2*(ctx.used[r.id]||0)-.4*(ctx.prot[mainProt(r)]||0)-(ctx.avoid.has(mainProt(r))?1.5:0)+Math.random()*.8}))
-  .sort((a,b)=>b.s-a.s)}
-// variantes : même féculent et même légume pour tous, chacun sa protéine préférée
-function variants(ps,sl,ctx){if(!ps.some(p=>p.taste))return[];
- if(sl.m!=='repas'){const pick=ps.map(p=>rank([p],sl,ctx)[0]);if(pick.some(x=>!x)||new Set(pick.map(x=>x.r.id)).size<2)return[];
-  return[{s:pick.reduce((a,x)=>a+x.s,0),alt:Object.fromEntries(ps.map((p,j)=>[p.id,pick[j].r.id])),name:ps.map((p,j)=>`${p.name} : ${pick[j].r.name}`).join(' · ')}]}
- const out=[];
- for(const s in GS)for(const v in GV){
-  const pick=ps.map(p=>Object.keys(GP).map(x=>genRecipe(`gen-${x}-${s}-${v}`)).filter(r=>!noWhy(p,r)).map(r=>({r,sc:likeScore(p,r)-2*(ctx.used[r.id]||0)-.4*(ctx.prot[mainProt(r)]||0)-(ctx.avoid.has(mainProt(r))?1.5:0)+Math.random()*.8})).sort((a,b)=>b.sc-a.sc)[0]);
-  if(pick.some(x=>!x)||new Set(pick.map(x=>x.r.id)).size<2)continue;
-  out.push({s:pick.reduce((a,x)=>a+x.sc,0),alt:Object.fromEntries(ps.map((p,j)=>[p.id,pick[j].r.id])),
-   name:`${GSN[s][0].toUpperCase()+GSN[s].slice(1)} et ${GV[v]} · `+ps.map((p,j)=>`${p.name} : ${GPN[mainProt(pick[j].r)].toLowerCase()}`).join(' · ')})}
+function ctxFor(pl,key){const[i,s]=key.split('-'),used={},n={},avoid=new Set(),ids=k=>[...new Set([pl.slots?.[k],...Object.values(pl.alt?.[k]||{})].filter(Boolean))];
+ for(const k in pl.slots||{})if(k!==key)for(const id of ids(k)){used[id]=(used[id]||0)+1;for(const x of recipe(id)?.ing||[])n[x.k]=(n[x.k]||0)+1}
+ for(const k of[`${i}-pdj`,`${i}-midi`,`${i}-soir`,`${+i-1}-${s}`])if(k!==key)for(const id of ids(k)){const r=recipe(id);if(r)avoid.add(mainProt(r))}
+ return{used,n,avoid,pool:poolOf(pl),env:new Set(envOf(pl)),d:ymd(addD(parse(pl.week||pl.id.slice(5)),+i)),s}}
+const ingScore=(ps,ctx)=>i=>ps.reduce((a,p)=>a+tasteV(tasteOf(p).v,{k:'u:'+i.id}),0)-1.2*(ctx.n['u:'+i.id]||0)-(ctx.avoid.has('u:'+i.id)?3:0);
+// un repas composé pour ps ; il est complété si l'un d'eux est loin de ses calories
+function mix(ps,sl,ctx,fixe,pool){pool=pool||ctx.pool.filter(i=>okFor(ps,i));
+ const L=AS.compose(pool,sl.m,{fixe,score:ingScore(ps,ctx),neuf:ctx.env.size?i=>ctx.env.has(i.id)&&!ctx.n['u:'+i.id]:null,
+  court:l=>{const r=mixRecipe(mixId(sl.m,l));return ps.some(p=>{const t=slotKcal(p,ctx.d,ctx.s);return t>0&&portion1(p,r,ctx.d,ctx.s).e<t*.92})}});
+ return L?mixRecipe(mixId(sl.m,L)):null}
+// une recette entre dans « Mes envies » si ses protéines et féculents en font partie
+const inEnv=(r,ctx)=>!ctx.env.size||(r.ing||[]).every(x=>!['viande','poisson','oeuf','legsec','feculent'].includes(lineType(x))||String(x.k).startsWith('u:')&&ctx.env.has(x.k.slice(2)));
+// recettes perso et repas composés qui conviennent à tous, des plus adaptés aux moins adaptés (un peu de hasard pour varier)
+function rank(ps,sl,ctx,n=12){const out=allRecipes().filter(r=>r.meal===sl.m&&inEnv(r,ctx)&&ps.every(p=>!noWhy(p,r))).map(r=>({r,s:ps.reduce((a,p)=>a+likeScore(p,r),0)+.5-3*(ctx.used[r.id]||0)-(ctx.avoid.has(mainProt(r))?3:0)+Math.random()*.8}));
+ const seen=new Set(),pool=ctx.pool.filter(i=>okFor(ps,i)),sc=ingScore(ps,ctx);
+ // chaque idée déjà trouvée rend ses aliments moins probables dans la suivante, pour de vraies alternatives
+ const loc={...ctx,n:{...ctx.n}};
+ for(let j=0;j<n;j++){const r=mix(ps,sl,loc,null,pool);if(!r)break;for(const x of r.ing)loc.n[x.k]=(loc.n[x.k]||0)+.7;if(seen.has(r.id))continue;seen.add(r.id);
+  // moyenne des goûts et de la variété, pour qu'un repas de 5 aliments ne passe pas devant une recette par sa seule longueur
+  out.push({r,s:r.ing.reduce((a,x)=>a+sc({id:x.k.slice(2)}),0)/r.ing.length-2*(ctx.used[r.id]||0)+Math.random()*.4})}
+ return out.sort((a,b)=>b.s-a.s)}
+// variantes : même féculent et même légume pour tous, chacun sa protéine
+function variants(ps,sl,ctx){if(!ps.some(p=>p.taste))return[];const alt=pick=>Object.fromEntries(ps.map((p,j)=>[p.id,pick[j].id]));
+ if(sl.m!=='repas'){const pick=ps.map(p=>rank([p],sl,ctx,4)[0]?.r);if(pick.some(x=>!x)||new Set(pick.map(r=>r.id)).size<2)return[];
+  return[{s:0,alt:alt(pick),name:ps.map((p,j)=>`${p.name} : ${pick[j].name}`).join(' · ')}]}
+ const out=[],com=ctx.pool.filter(i=>okFor(ps,i)),sc=ingScore(ps,ctx),P=i=>['viande','poisson','oeuf','legsec'].includes(i.type),best=(L,f)=>L.map(i=>({i,s:f(i)+Math.random()*.8})).sort((a,b)=>b.s-a.s)[0]?.i;
+ for(let j=0;j<6;j++){const fec=best(com.filter(AS.fecRepas),sc),leg=best(com.filter(i=>i.type==='legume'),sc);if(!fec||!leg)break;
+  const pr=ps.map(p=>best(ctx.pool.filter(i=>P(i)&&okFor([p],i)),ingScore([p],ctx)));if(pr.some(x=>!x)||new Set(pr.map(i=>i.id)).size<2)continue;
+  const pick=ps.map((p,k)=>mix([p],{m:'repas'},{...ctx,env:new Set()},{prot:pr[k],fec,leg}));if(pick.some(x=>!x))continue;
+  const a=alt(pick);if(out.some(v=>JSON.stringify(v.alt)===JSON.stringify(a)))continue;
+  out.push({s:ps.reduce((t,p,k)=>t+likeScore(p,pick[k]),0),alt:a,name:`${fec.name} et ${low1(leg.name)} · `+ps.map((p,k)=>`${p.name} : ${low1(pr[k].name)}`).join(' · ')})}
  return out.sort((a,b)=>b.s-a.s)}
 // questionnaire de goûts
 let gedit=null,gdraft=null;
@@ -1306,12 +1316,12 @@ function openG(p){gedit=p.id;const t=p.taste||{};gdraft={diet:t.diet||'tout',al:
  $('gTitle').textContent='Goûts · '+p.name;$('gDiet').value=gdraft.diet;renderG();$('gdlg').showModal();$('gdlg').scrollTop=0}
 function renderG(){
  $('gAl').innerHTML=Object.entries(ALLERG).map(([k,n])=>`<button type="button" class="gchip" data-al="${k}" aria-pressed="${gdraft.al.includes(k)}">${esc(n)}</button>`).join('');
- const off=k=>{const tg=TAGK[k]||'';return gdraft.al.some(a=>tg.includes(a))||gdraft.diet==='vege'&&/viande|poisson/.test(tg)||gdraft.diet==='pesco'&&tg.includes('viande')||gdraft.diet==='sansporc'&&tg.includes('porc')};
- $('gFood').innerHTML=FAM.map(([f,ks])=>`<div class="ray">${esc(f)}</div><div class="chips">${ks.map(k=>{const v=gdraft.v[k]||0,o=off(k);
-  return`<button type="button" class="gchip" data-gv="${k}" data-v="${o?'off':v}"${o?' disabled':''} aria-label="${esc(ING[k].n)} : ${o?'exclu':v>0?'j\'aime':v<0?'je n\'aime pas':'neutre'}">${v>0&&!o?'👍 ':v<0&&!o?'👎 ':''}${esc(ING[k].n)}</button>`}).join('')}</div>`).join('')}
+ const by=AL.TYPES.map(t=>[t.n,myIngs().filter(i=>AL.typeOf(i)===t.k)]).filter(x=>x[1].length),off=i=>!!noWhy({taste:{diet:gdraft.diet,al:gdraft.al}},{ing:[uLine(i)]});
+ $('gFood').innerHTML=by.map(([f,L])=>`<div class="ray">${esc(f)}</div><div class="chips">${L.map(i=>{const k='u:'+i.id,v=tasteV(gdraft.v,{k}),o=off(i);
+  return`<button type="button" class="gchip" data-gv="${k}" data-v="${o?'off':v}"${o?' disabled':''} aria-label="${esc(i.name)} : ${o?'exclu':v>0?'j\'aime':v<0?'je n\'aime pas':'neutre'}">${v>0&&!o?'👍 ':v<0&&!o?'👎 ':''}${esc(i.name)}</button>`}).join('')}</div>`).join('')||'<p class="note">Crée d\'abord tes ingrédients dans ton profil : tu pourras dire ici lesquels tu aimes.</p>'}
 $('gDiet').onchange=()=>{gdraft.diet=$('gDiet').value;renderG()};
 $('gdlg').addEventListener('click',e=>{const a=e.target.closest('[data-al]');if(a){const k=a.dataset.al;gdraft.al=gdraft.al.includes(k)?gdraft.al.filter(x=>x!==k):[...gdraft.al,k];renderG();return}
- const g=e.target.closest('[data-gv]');if(g){const k=g.dataset.gv,v=gdraft.v[k]||0;if(v===0)gdraft.v[k]=1;else if(v>0)gdraft.v[k]=-1;else delete gdraft.v[k];renderG()}});
+ const g=e.target.closest('[data-gv]');if(g){const k=g.dataset.gv,v=tasteV(gdraft.v,{k});gdraft.v[k]=v===0?1:v>0?-1:0;renderG()}});
 $('gCancel').onclick=()=>$('gdlg').close();
 $('gfrm').addEventListener('submit',e=>{e.preventDefault();const p=items[gedit];$('gdlg').close();if(!p)return;put({...p,taste:gdraft});toast('Goûts enregistrés : les idées de repas en tiennent compte')});
 $('gdlg').addEventListener('close',()=>{gedit=null});
@@ -1319,17 +1329,30 @@ $('pTaste').onclick=()=>{const p=pedit&&items[pedit];if(p){$('pdlg').close();ope
 // actions
 $('mAddP').onclick=()=>openP(null);$('mAddR').onclick=()=>openR(null);
 $('mPrev').onclick=()=>{mWeek=addD(mWeek,-7);renderMeals()};$('mNext').onclick=()=>{mWeek=addD(mWeek,7);renderMeals()};
-$('mFill').onclick=()=>{const pl0=planOf(mWeek),pl={...pl0,slots:{...(pl0.slots||{})},alt:{...(pl0.alt||{})}};let n=0;
- for(let i=0;i<7;i++)for(const s of SLOTS){const key=i+'-'+s.k;if(pl.slots[key]||(s.k==='col'&&!hasCol(ymd(addD(mWeek,i)))))continue;
-  const ps=eaters(s.k),ctx=ctxFor(pl,key),rk=rank(ps,s,ctx);
-  // plat commun d'abord ; chacun son plat s'il plaît nettement plus (ou s'il n'y a pas de plat commun)
-  // (au plus une fois par jour, pour garder des repas partagés ; petit-déj : quand le même revient trop souvent)
-  const v=ps.length>1?variants(ps,s,ctx)[0]:null,c=rk[0],dayVar=['midi','soir'].some(x=>pl.alt[i+'-'+x]);
-  const better=v&&(s.m==='repas'?!dayVar&&v.s-c?.s>2:(ctx.used[c?.r.id]||0)>=2);
-  if(c&&!better){pl.slots[key]=c.r.id;n++}
-  else if(v){pl.alt[key]=v.alt;pl.slots[key]=Object.values(v.alt)[0];n++}}
- put({...pl,ts:pl.ts||Date.now()});toast(n?'Semaine remplie selon vos goûts, touche une case pour changer':'Pas d\'idée pour ces cases : touche-les pour choisir un repas')};
-$('mClear').onclick=()=>{const pl=planOf(mWeek);if(!Object.keys(pl.slots||{}).length)return;const old={...pl};put({...pl,slots:{},alt:{},got:{}});toast('Semaine vidée',()=>put(old))};
+// « Mes envies » : choisir ses aliments de la semaine, puis faire les menus avec
+let envSel=new Set();
+$('mFill').onclick=()=>{if(!myIngs().length){openI(null);return}envSel=new Set(envOf(planOf(mWeek)));$('eWk').textContent=ymd(mWeek)===ymd(monday(new Date()))?'cette semaine':'la semaine du '+fmtDay(mWeek);renderE();$('vdlg').showModal();$('vdlg').scrollTop=0};
+function renderE(){const off=ingOff(),L=myIngs().filter(i=>envSel.has(i.id)||!off.includes(i.cat||'')),n=envSel.size;
+ $('eList').innerHTML=AL.TYPES.map(t=>[t,L.filter(i=>AL.typeOf(i)===t.k)]).filter(x=>x[1].length).map(([t,l])=>`<h3>${esc(t.n)}</h3><div class="chips">${l.map(i=>`<button type="button" data-env="${esc(i.id)}" aria-pressed="${envSel.has(i.id)}">${esc(i.name)}</button>`).join('')}</div>`).join('');
+ const m=AS.manque((n?L.filter(i=>envSel.has(i.id)):L).map(i=>({...i,type:AL.typeOf(i)})));
+ $('eMiss').textContent=m.length?`Pour des repas complets, il manque ${m.length>1?m.slice(0,-1).join(', ')+' et '+m[m.length-1]:m[0]}.`:'';
+ $('eGo').textContent=n?`Faire mes menus avec ${n} aliment${n>1?'s':''}`:'Faire mes menus avec tous mes aliments'}
+$('eList').onclick=e=>{const b=e.target.closest('[data-env]');if(!b)return;const k=b.dataset.env,y=$('vdlg').scrollTop;envSel.has(k)?envSel.delete(k):envSel.add(k);renderE();$('vdlg').scrollTop=y;$('eList').querySelector(`[data-env="${CSS.escape(k)}"]`)?.focus({preventScroll:true})};
+$('vCancel').onclick=()=>$('vdlg').close();
+$('vfrm').addEventListener('submit',e=>{e.preventDefault();$('vdlg').close();fillWeek([...envSel])});
+// Remplit la semaine à partir d'aujourd'hui. Ce que l'appli avait proposé (plan.auto) est refait ;
+// les repas choisis à la main, déjà mangés ou passés ne bougent pas.
+function fillWeek(env){const old=planOf(mWeek),pl={...old,env,slots:{...(old.slots||{})},alt:{...(old.alt||{})},auto:{...(old.auto||{})}},todo=[];let n=0;
+ for(let i=0;i<7;i++){const d=ymd(addD(mWeek,i));if(d<today())continue;
+  for(const s of SLOTS){const key=i+'-'+s.k;if(s.k==='col'&&!hasCol(d)||foodOf(d)?.m?.[s.k]||pl.slots[key]&&!pl.auto[key])continue;delete pl.slots[key];delete pl.alt[key];delete pl.auto[key];todo.push([i,s,key])}}
+ for(const[i,s,key]of todo){const ps=eaters(s.k),ctx=ctxFor(pl,key),c=rank(ps,s,ctx,6)[0];
+  // plat commun d'abord ; chacun son plat si rien ne convient à tous, ou une fois pour une envie que l'un d'eux ne mange pas
+  const solo=ps.length>1&&s.m==='repas'?ctx.pool.filter(x=>ctx.env.has(x.id)&&['viande','poisson','oeuf','legsec'].includes(x.type)&&!ctx.n['u:'+x.id]&&!okFor(ps,x)&&ps.some(p=>okFor([p],x))):[];
+  const v=ps.length>1&&(!c||solo.length)?variants(ps,s,ctx).find(v=>!c||solo.some(x=>Object.values(v.alt).some(id=>id.split(/[:+]/).includes(x.id)))):null;
+  if(c&&!v)pl.slots[key]=c.r.id;else if(v){pl.alt[key]=v.alt;pl.slots[key]=Object.values(v.alt)[0]}else continue;
+  pl.auto[key]=1;n++}
+ put({...pl,ts:pl.ts||Date.now()});toast(n?`${n} repas prévu${n>1?'s':''}, touche une case pour changer`:todo.length?'Pas assez d\'aliments pour faire des menus':'Rien à remplir : tes repas sont déjà choisis',()=>put(old))}
+$('mClear').onclick=()=>{const pl=planOf(mWeek);if(!Object.keys(pl.slots||{}).length)return;const old={...pl};put({...pl,slots:{},alt:{},auto:{},got:{}});toast('Semaine vidée',()=>put(old))};
 $('mCopy').onclick=async()=>{const sh=shopList(mWeek),txt=`Courses (${$('mWk').textContent.toLowerCase()})\n`+RAYS.map(r=>{const it=sh.filter(x=>x.r===r);return it.length?`\n${r}\n`+it.map(x=>`- ${x.n} : ${qtyTxt(x.k,x.g,true)}`).join('\n'):''}).join('');
  try{await navigator.clipboard.writeText(txt);toast('Liste copiée, colle-la dans Notes ou un message')}catch(e){toast('Copie impossible sur cet appareil')}};
 document.addEventListener('click',e=>{
@@ -1355,7 +1378,7 @@ document.addEventListener('click',e=>{
 /* ---------- programmes ---------- */
 /* Catalogue : js/programmes-data.js ; moteur (cycles, dosage, placement) : js/programmes.js.
    Le choix de l'utilisateur est un doc kind 'program' ; un seul en cours (sans `ended`). */
-const PD=window.carnetProgData,PE=window.carnetProg,BL=window.carnetBilan,RC=window.carnetRecords,AL=window.carnetAliments;
+const PD=window.carnetProgData,PE=window.carnetProg,BL=window.carnetBilan,RC=window.carnetRecords,AL=window.carnetAliments,AS=window.carnetAssiette;
 const programs=()=>Object.values(items).filter(x=>x.kind==='program');
 const currentProgram=()=>programs().filter(p=>!p.ended).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
 const pgSport=id=>PD.SPORTS.find(s=>s.id===id)||(id==='perso'?{id:'perso',n:'Mon programme',club:null,ind:['poids'],postes:[{id:'perso',n:'Perso',sessions:[]}]}:undefined);

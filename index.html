@@ -86,7 +86,7 @@
   </div>
   <div data-npane="semaine" hidden>
    <details class="mex mrow1 nbil"><summary><span>Bilan de la semaine<small id="nFatV"></small></span></summary><div id="nFat"></div><div id="nWeek"></div></details>
-   <button type="button" class="mb1" id="mFill">Remplir les cases vides</button>
+   <button type="button" class="mb1" id="mFill">Choisir mes envies</button>
    <div class="hw" id="mPlan"><h2 id="mWk"></h2><div class="wnav"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div></div>
    <div id="mDays"></div>
    <button type="button" class="mlk" id="mClear">Vider la semaine</button>
@@ -229,6 +229,15 @@
  </form>
 </dialog>
 
+<dialog id="vdlg">
+ <form id="vfrm" method="dialog">
+  <div class="sh"><button type="button" id="vCancel">Annuler</button><h2>Mes envies</h2><span></span></div>
+  <p class="ein">Touche ce que tu veux manger <span id="eWk">cette semaine</span>.</p>
+  <div id="eList"></div>
+  <div class="ego"><p id="eMiss" role="status"></p><button type="submit" class="mb1" id="eGo">Faire mes menus</button></div>
+ </form>
+</dialog>
+
 <dialog id="sdlg">
  <form id="sfrm" method="dialog">
   <div class="sh"><button type="button" id="sCancel">Fermer</button><h2 id="sTitle">Repas</h2><span></span></div>
@@ -330,6 +339,7 @@
 <script defer src="js/programmes.js"></script>
 <script defer src="js/bilan.js"></script>
 <script defer src="js/aliments.js"></script>
+<script defer src="js/assiette.js"></script>
 <script defer src="js/records.js"></script>
 <script defer src="js/app.js"></script>
 </body>

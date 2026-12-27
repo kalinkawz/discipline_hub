@@ -2048,7 +2048,7 @@ $('gsdlg').addEventListener('input',e=>{if(e.target.matches('[data-gskg]')&&G){g
 $('gsdlg').addEventListener('cancel',e=>{e.preventDefault();if(G&&G.ph!=='end'){G.ph='end';gRender()}});
 document.addEventListener('visibilitychange',()=>{if(G&&document.visibilityState==='visible')lock()});
 /* ---------- calendrier ---------- */
-// Rien n'est prérempli (choix de Nico, 27/12) : ce qui peut être placé attend dans la barre, on le glisse sur un jour.
+// Les séances du programme se posent toutes seules (cgAuto) ; le reste attend dans la barre, on le glisse sur un jour.
 // Une séance placée = séance prévue avec une heure `h` ; club, repas, repos et le reste = kind 'cal'. Calculs : js/calendrier.js.
 let cgV='s',cgD=today(),cgF=null,cgDr=null,cgLast=0,cgLate=false,cgTr=[],cgPos='';
 const cgBig=matchMedia('(min-width:900px)'),cgCalm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -2066,17 +2066,36 @@ function cgDay(d){
   if(e.t==='club'&&e.days&&an[d]&&cgClubProg(d))continue;
   const ok=cgSport(e.t)?done().find(s=>s.date===d&&(s.cal===e.id||e.t==='club'&&s.blk==='club'&&!s.cal))||null:e.t==='repas'&&foodOf(d)?.m?.[e.slot]==='ok';
   o.push({id:e.id,it:e,cal:true,t:e.t,n:e.n||cgName(e.t),sub:e.t==='repas'?mealsFor(d,true).find(m=>m.k===e.slot)?.r?.name||'':'',h:e.h,dur:e.dur||0,ok})}
+ // séances du programme faites sans passer par le calendrier
+ for(const s of done())if(s.date===d&&s.prog&&s.h==null&&!s.cal&&!(s.blk==='club'&&o.some(b=>b.t==='club'))){const dur=num(s.dur)||60;o.push({id:s.id,it:s,t:s.blk==='club'?'club':s.type,n:s.n||(s.blk==='club'?CGT.club:(s.note||'').split(' · semaine ')[1]?s.note.split(' · semaine ')[0]:cgName(s.type)),h:cgHeure(s.blk,dur,o,d),dur,ok:s})}
+ for(const x of cgAuto(CG.lundi(d)).auto)if(x.d===d){const cl=x.t==='club',h=cgHeure(cl?'club':x.s.key,x.dur,o,d);
+  o.push({id:'auto-'+x.k,auto:x,cal:cl,t:x.t,n:x.n,h,dur:x.dur,ok:null,it:{date:d,h,dur:x.dur,type:x.t,prog:x.cur.id,blk:x.s.key,status:'planned'}})}
  return o.sort((a,b)=>(a.h??-1)-(b.h??-1));
 }
+// séances du programme pour une semaine : posées toutes seules le jour prévu (choix de Nico, 27/12), sans rien enregistrer
+// tant qu'on n'y touche pas ; celles qu'on a retirées (`program.hors`) attendent dans la barre
+let cgCache=new Map();
+function cgAuto(mon){
+ if(cgCache.has(mon))return cgCache.get(mon);
+ const cur=currentProgram(),fin=CG.plus(mon,6),t=today(),r={auto:[],hors:[],pris:new Set()};cgCache.set(mon,r);
+ if(!cur||fin<t||fin<cur.start)return r;
+ const wk=Math.floor(CG.ecart(CG.lundi(cur.start),mon)/7)+1;if(cur.weeks&&wk>cur.weeks)return r;
+ const pl=sessions().filter(s=>s.status!=='done'&&s.date>=mon&&s.date<=fin&&s.prog===cur.id),pw=pgWeek&&ymd(pgWeek.mon)===mon,w=pw?pgWeek:PE.buildWeek({...cur,phase:null},PD,mon<cur.start?cur.start:mon);
+ const faits=pw?[]:done().filter(s=>s.prog===cur.id&&s.date>=mon&&s.date<=fin).map(s=>s.blk),clubs=Object.values(items).filter(e=>e.kind==='cal'&&e.t==='club');
+ for(const s of CG.aPlacer(w.sessions.filter(s=>!s.doneId),[...faits,...pl.filter(x=>x.h!=null).map(x=>x.blk)])){
+  let d=CG.plus(mon,s.day);
+  if(s.club){// réglé à la main (série, ou ce jour déplacé) : c'est ce réglage qui compte
+   if(!clubs.some(e=>e.days?e.date<=d:e.pc===d||e.date===d))r.auto.push({d,k:'club'+d,t:'club',n:s.n,dur:s.dur,s,cur});continue}
+  const old=pl.find(x=>x.blk===s.key&&x.h==null&&!r.pris.has(x.id));if(old){r.pris.add(old.id);d=old.date}
+  const x={d,k:'p'+s.key+r.auto.length+'_'+r.hors.length,g:'s',t:s.type,n:s.n,dur:s.dur,s,cur,week:w.week,old};
+  (cgProgOf()?.hors?.[mon+':'+s.key]?r.hors:r.auto).push(x)}
+ return r}
+// heure proposée : celle de la dernière fois pour cette séance, sinon un moment libre
+const cgHeure=(blk,dur,pris,d)=>blk==='club'?Object.values(items).filter(e=>e.kind==='cal'&&e.t==='club'&&e.days&&e.h!=null).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]?.h??1140
+ :sessions().filter(s=>s.blk===blk&&s.h!=null&&s.date<d).sort((a,b)=>b.date.localeCompare(a.date))[0]?.h??CG.libre(pris,dur);
 // ce qui attend dans la barre pour la semaine affichée
 function cgTray(){
- const cur=currentProgram(),mon=CG.lundi(cgD),fin=CG.plus(mon,6),t=today(),o=[],pl=sessions().filter(s=>s.status!=='done'&&s.date>=mon&&s.date<=fin),pris=new Set();
- if(cur&&fin>=t&&fin>=cur.start){const wk=Math.floor(CG.ecart(CG.lundi(cur.start),mon)/7)+1;
-  if(!cur.weeks||wk<=cur.weeks){const pw=pgWeek&&ymd(pgWeek.mon)===mon,w=pw?pgWeek:PE.buildWeek({...cur,phase:null},PD,mon<cur.start?cur.start:mon);
-   const faits=pw?[]:done().filter(s=>s.prog===cur.id&&s.date>=mon&&s.date<=fin).map(s=>s.blk);
-   for(const s of CG.aPlacer(w.sessions.filter(s=>!s.club&&!s.doneId),[...faits,...pl.filter(x=>x.prog===cur.id&&x.h!=null).map(x=>x.blk)])){
-    const ex=pl.find(x=>x.prog===cur.id&&x.blk===s.key&&x.h==null&&!pris.has(x.id));if(ex)pris.add(ex.id);
-    o.push({k:'p'+o.length,g:'s',t:s.type,n:s.n,dur:s.dur,s,cur,week:w.week,old:ex})}}}
+ const cur=currentProgram(),mon=CG.lundi(cgD),fin=CG.plus(mon,6),{hors,pris}=cgAuto(mon),o=[...hors],pl=sessions().filter(s=>s.status!=='done'&&s.date>=mon&&s.date<=fin);
  for(const x of pl)if(x.h==null&&!pris.has(x.id)&&!(cur&&x.prog===cur.id&&x.blk==='club'))o.push({k:'s'+x.id,g:'s',t:x.type,n:x.n||cgName(x.type),dur:num(x.dur)||60,old:x});
  o.push({k:'club',g:'x',t:'club',n:CGT.club,dur:90});
  for(const [slot,dur] of [['pdj',30],['midi',45],['soir',45]])o.push({k:slot,g:'x',t:'repas',slot,n:SLOTS.find(s=>s.k===slot).n,dur});
@@ -2098,11 +2117,16 @@ function cgPlace(x,d,h,dur){
  cgDo({[id]:doc},`${x.n}, ${cgWhen(d,h)}`);return id}
 function cgMove(b,d0,d,h,dur){
  if(d===d0&&h===b.it.h&&(dur==null||dur===b.dur))return;
+ if(b.auto&&!b.cal)return cgPlace(b.auto,d,h,dur??b.dur);
  const nv={date:d,h,...(dur!=null?{dur}:{})},id=uid();
+ if(b.auto){cgDo({[id]:{id,kind:'cal',ts:Date.now(),t:'club',n:b.n,dur:b.dur,...nv,pc:d0}},`${b.n}, ${cgWhen(d,h)} (cette fois)`);return id}
  cgDo(b.it.days?CG.seul(b.it,d0,nv,id):{[b.id]:{...b.it,...nv}},dur!=null?`${b.n}, ${CG.duree(dur)}`:`${b.n}, ${cgWhen(d,h)}${b.it.days?' (cette fois)':''}`);
  return b.it.days?id:b.id}
 function cgRemove(b,d,suite){
- if(b.it.days&&!suite){const p=cgProgOf();
+ const p=cgProgOf();
+ if(b.auto&&b.cal)return cgDo({[p.id]:{...p,annules:{...p.annules,[d]:'repos'}}},`${b.n} retiré le ${jour(d)}`);
+ if(!b.cal&&p&&b.it.prog===p.id&&!b.ok)return cgDo({...(b.auto?b.auto.old?{[b.auto.old.id]:null}:{}:{[b.id]:null}),[p.id]:{...p,hors:{...p.hors,[CG.lundi(d)+':'+b.it.blk]:1}}},`${b.n}, à placer`);
+ if(b.it.days&&!suite){
   return cgDo(b.t==='club'&&cgClubProg(d)?{[p.id]:{...p,annules:{...p.annules,[d]:'repos'}}}:{[b.id]:{...b.it,ex:{...b.it.ex,[d]:1}}},`${b.n} retiré le ${jour(d)}`)}
  if(b.it.days)return cgDo(CG.suite(b.it,d,null),`${b.n} retiré à partir du ${jour(d)}`);
  cgDo({[b.id]:null},`${b.n}, retiré du calendrier`)}
@@ -2110,7 +2134,7 @@ function cgRemove(b,d,suite){
 function cgBack(b,d){if(b.cal||b.it.prog)return cgRemove(b,d);const {h,...x}=b.it;cgDo({[b.id]:x},`${b.n}, à placer`)}
 
 function cgBloc(b,d,o={}){const h=b.h==null?'':`<small>${CG.hm(b.h)}${o.g&&!o.p?' à '+CG.hm(b.h+b.dur):''}</small>`;
- return `<button type="button" class="cb${b.ok?' ok':''}${cgSport(b.t)?'':' x'}${o.p?' p':''}" data-cb="${esc(b.id)}" data-d="${d}"${o.s?` style="${o.s}"`:''} aria-label="${esc(`${b.n}, ${cgWhen(d,b.h)}${b.ok?', fait':''}`)}">${cgIc(b.t)}<span><b>${esc(b.n)}</b>${o.g?h:''}${b.sub&&!o.p?`<small>${esc(b.sub)}</small>`:''}</span>${o.g?'':h}</button>`}
+ return `<button type="button" class="cb${b.ok?' ok':''}${cgSport(b.t)?'':' x'}${o.p?' p':''}${b.dur<75?' q':''}" data-cb="${esc(b.id)}" data-d="${d}"${o.s?` style="${o.s}"`:''} aria-label="${esc(`${b.n}, ${cgWhen(d,b.h)}${b.ok?', fait':''}`)}">${cgIc(b.t)}<span><b>${esc(b.n)}</b>${o.g?h:''}${b.sub&&!o.p?`<small>${esc(b.sub)}</small>`:''}</span>${o.g?'':h}</button>`}
 const cgHd=(d,tag='button')=>`<${tag}${tag==='button'?' type="button"':''} class="cg-d${d===today()?' td':''}" data-cgj="${d}" aria-label="${esc(cgWhen(d))}"><small>${DN[CG.jour(d)]}</small><b>${+d.slice(8)}</b></${tag}>`;
 function cgGrid(js){
  const P=v=>`calc(var(--hp)*${v/60})`,nu=new Date(),nm=nu.getHours()*60+nu.getMinutes();
@@ -2119,7 +2143,7 @@ function cgGrid(js){
  for(const d of js)h+=`<div class="cg-c" data-jour="${d}" data-gr>${CG.colonnes(cgDay(d).filter(b=>b.h!=null).map(b=>({...b,h:Math.max(CG.H0,Math.min(b.h,CG.H1-30)),h0:b.h}))).map(({e,col,n})=>cgBloc({...e,h:e.h0},d,{g:1,p:e.dur<50,s:`top:${P(e.h-CG.H0)};height:${P(Math.min(Math.max(e.dur,30),CG.H1-e.h))};left:calc(${100*col/n}% + 2px);width:calc(${100/n}% - 4px)`})).join('')}${d===today()&&nm>CG.H0&&nm<CG.H1?`<i class="cg-now" style="top:${P(nm-CG.H0)}"></i>`:''}</div>`;
  return `<div class="cg-sc">${h}</div></div>`}
 function renderCal(force){
- if(tab!=='calendrier'||!CG||!PE)return;if(cgDr?.on&&!force){cgLate=true;return}cgLate=false;
+ cgCache.clear();if(tab!=='calendrier'||!CG||!PE)return;if(cgDr?.on&&!force){cgLate=true;return}cgLate=false;
  const js=CG.semaine(cgD),D=parse(cgD),mo=cgV==='m'?CG.mois(cgD).filter(d=>d.slice(0,7)===cgD.slice(0,7)):cgV==='j'?[cgD]:js;
  cgTr=cgTray();const nb=mo.reduce((s,d)=>s+cgDay(d).filter(b=>cgSport(b.t)).length,0),re=cgTr.filter(x=>x.g==='s').length,S=n=>`${n} séance${n>1?'s':''}`;
  $('cgT').textContent=cgV==='m'?D.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase()):cgV==='j'?D.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):`${js[0].slice(5,7)===js[6].slice(5,7)?+js[0].slice(8):jour(js[0])} au ${parse(js[6]).toLocaleDateString('fr-FR',{day:'numeric',month:js[0].slice(5,7)===js[6].slice(5,7)?'long':'short'}).replace(/\.$/,'')}`;
@@ -2148,7 +2172,7 @@ cgBig.addEventListener('change',()=>renderCal());
 const cgLong=[20,30,45,60,90,120];
 function cgOpen(o){
  const b=o.b,e=b?.it,x=o.x,t=b?.t||x?.t||'muscu',date=o.date;
- cgF={b,x,d0:date,t,slot:e?.slot||x?.slot||'midi',n:b?(b.t==='autre'||b.cal?b.n:''):x?.n||'',date,h:b?b.h:o.h??null,dur:b?b.dur:x?.dur??60,rep:e?!!e.days:!!o.rep,days:e?.days||[CG.jour(date)],to:e?.to||''};
+ cgF={b,x,d0:date,t,slot:e?.slot||x?.slot||'midi',n:b?(b.t==='autre'||b.cal?b.n:''):x?.n||'',date,h:b?b.h:o.h??null,dur:b?b.dur:x?.dur??60,rep:b?.auto&&b.cal||(e?!!e.days:!!o.rep),days:e?.days||(b?.auto&&b.cal?[...PE.clubDays(currentProgram(),date)]:[CG.jour(date)]),to:e?.to||''};
  if(cgF.h==null)cgF.h=CG.libre(cgDay(date),cgF.dur);
  cgForm();if(!$('cdlg').open)$('cdlg').showModal()}
 const cgRead=()=>{for(const i of $('cBody').querySelectorAll('[data-cf]')){const k=i.dataset.cf,v=i.value;if(k==='h'){if(v)cgF.h=+v.slice(0,2)*60+ +v.slice(3)}else if(k==='dur')cgF.dur=Math.max(5,Math.min(600,parseInt(v)||cgF.dur));else if(k==='date'){if(v){if(!cgF.b&&cgF.days.length===1&&cgF.days[0]===CG.jour(cgF.date))cgF.days=[CG.jour(v)];cgF.date=v}}else cgF[k]=v}};
@@ -2172,10 +2196,10 @@ function cgForm(err){
 const cgPgI=s=>s?.prog&&pgWeek&&s.prog===currentProgram()?.id&&CG.lundi(s.date)===ymd(pgWeek.mon)?pgWeek.sessions.findIndex(x=>!x.doneId&&x.key===s.blk):-1;
 function cgDone(b,d){
  const cur=currentProgram(),it=b.it;
- if(!b.cal){const i=cgPgI(it);openForm({...it,...(i>=0?pgSessTpl(cur,pgNow(cur,pgWeek.sessions[i]),d,'done',pgWeek.week):{}),id:it.id,date:d},true);$('fTitle').textContent=b.n;return}
+ if(!b.cal){const i=cgPgI(it);openForm({...(b.auto?{}:it),...(i>=0?pgSessTpl(cur,pgNow(cur,pgWeek.sessions[i]),d,'done',pgWeek.week):{}),id:it.id,date:d},true);if(b.auto)pgTag={prog:it.prog,blk:it.blk,h:b.h,n:b.n};$('fTitle').textContent=b.n;return}
  const cl=b.t==='club',pc=cl&&cur&&pgWeek&&CG.lundi(d)===ymd(pgWeek.mon)?pgWeek.sessions.filter(s=>s.key==='club'&&!s.doneId):[],ps=pc.find(s=>s.date===d)||pc[0];
  openForm({...cgBlank(cl?pgSport(cur?.sport)?.club?.type||'savate':b.t,d,b.dur),status:'done',note:cl?b.n+'.':''},true);
- pgTag={cal:b.id,...(ps?{prog:cur.id,blk:ps.key}:{})};$('fTitle').textContent=b.n}
+ pgTag={...(b.auto?{h:b.h}:{cal:b.id}),...(ps?{prog:cur.id,blk:ps.key}:{})};$('fTitle').textContent=b.n}
 $('cCancel').onclick=()=>$('cdlg').close();
 $('cBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cgRead();const s=b.dataset,f=cgF;
  if(s.ct){f.t=s.ct;f.dur={club:90,repas:45,mobilite:20}[f.t]||60;if(f.t==='club')f.rep=true}else if(s.cs)f.slot=s.cs;else if(s.cl)f.dur=+s.cl;else if(s.cr)f.rep=s.cr==='1';else if(s.cd){const i=+s.cd;f.days=f.days.includes(i)?f.days.filter(x=>x!==i):[...f.days,i].sort()}
@@ -2194,6 +2218,8 @@ $('cfrm').addEventListener('submit',e=>{e.preventDefault();cgRead();const f=cgF,
   if(e.submitter?.value==='un')return void cgDo(CG.seul(b.it,f.d0,{date:f.date,h,dur,n},uid()),`${n}, ${cgWhen(f.date,h)} (cette fois)`);
   return void cgDo(CG.suite(b.it,f.d0,{h,dur,n,days:fd,to:f.to},uid()),q)}
  if(x&&x.t!=='club')return void cgPlace(x,f.date,h,dur);
+ if(b?.auto&&!b.cal)return void cgPlace(b.auto,f.date,h,dur);
+ if(b?.auto)return void (id=>cgDo({[id]:{id,kind:'cal',ts:Date.now(),t:'club',n,date:f.date,h,dur,...(rep?{days:fd,to:f.to}:{pc:f.d0})}},q))(uid());
  if(b){const {days,to,ex,...o}=b.it;return void cgDo({[b.id]:{...o,date:f.date,h,dur,...(b.cal?{n}:{}),...(rep?{days:fd,to:f.to}:{})}},q)}
  const id=uid();
  if(!CGT[f.t]&&!rep)return void cgDo({[id]:{...cgBlank(f.t,f.date,dur),id,ts:Date.now(),h}},q);
@@ -2288,7 +2314,7 @@ $('fInt').oninput=()=>$('oInt').value=$('fInt').value;
 $('fCancel').onclick=close;
 $('fDel').onclick=()=>{const b=$('fDel');if(b.dataset.sure){const id=edit;close();drop(id);b.dataset.sure='';b.textContent='Supprimer'}else{b.dataset.sure=1;b.textContent='Confirmer la suppression'}};
 $('dlg').addEventListener('close',()=>{const b=$('fDel');b.dataset.sure='';b.textContent='Supprimer'});
-$('frm').addEventListener('submit',e=>{e.preventDefault();if(!$('fDate').value)return;const s=readForm();const old=edit&&items[edit];s.id=edit||uid();{const pm=s.id.match(/^prog-(.+)-\d{4}-\d\d-\d\d$/);if(pm)s.prog=pm[1];if(old?.prog){s.prog=old.prog;if(old.blk)s.blk=old.blk}if(!old&&pgTag)for(const k of['prog','blk','cal'])if(pgTag[k])s[k]=pgTag[k];for(const k of['h','n','cal'])if(old?.[k]!=null)s[k]=old[k]}s.ts=old?.ts||Date.now();close();put(s);toast(old?'Séance mise à jour':s.status==='done'?'Séance enregistrée, bien joué':'Séance prévue')});
+$('frm').addEventListener('submit',e=>{e.preventDefault();if(!$('fDate').value)return;const s=readForm();const old=edit&&items[edit];s.id=edit||uid();{const pm=s.id.match(/^prog-(.+)-\d{4}-\d\d-\d\d$/);if(pm)s.prog=pm[1];if(old?.prog){s.prog=old.prog;if(old.blk)s.blk=old.blk}if(!old&&pgTag)for(const k of['prog','blk','cal','h','n'])if(pgTag[k]!=null)s[k]=pgTag[k];for(const k of['h','n','cal'])if(old?.[k]!=null)s[k]=old[k]}s.ts=old?.ts||Date.now();close();put(s);toast(old?'Séance mise à jour':s.status==='done'?'Séance enregistrée, bien joué':'Séance prévue')});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){selDay=d.dataset.day;renderWeek();return}const gd=e.target.closest('[data-guide]');if(gd){const x=items[gd.dataset.guide];if(x)gsGuide(x);return}const st=e.target.closest('[data-start]');if(st){const x=items[st.dataset.start];if(x)tOpen({...(x.rounds>0?{r:+x.rounds}:{}),...(x.roundMin>0?{w:Math.round(x.roundMin*60)}:{}),t:x.type})}});
 $('prevW').onclick=()=>{wStart=addD(wStart,-7);renderWeek()};
 $('nextW').onclick=()=>{wStart=addD(wStart,7);renderWeek()};

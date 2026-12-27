@@ -330,4 +330,4 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
  .cg-c .cb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}
  .cg-m{padding-top:0}.cg-ce{min-height:104px;padding:5px}.cg-ce .cb,.cg-ce .cb.x{height:25px;padding:0 7px;pointer-events:auto;gap:5px}.cg-ce .cb.x:not(.ok){background:var(--sol);}.cg-ce .cb span,.cg-ce .cb b{display:block;white-space:nowrap;font-size:.8235rem}
 }
-@media(min-width:900px){.cg-tl .cb.x small{display:none}.cg-tl .cb.x{min-height:40px!important}[data-vue=calendrier] .cg-g[style="--n:7"] .cg-c :is(.cb .cg-i,.cb.p small){display:none}[data-vue=calendrier] .cg-g[style="--n:7"] .cg-c .cb b{font-size:.8529rem;letter-spacing:-.01em}.cg-tl{gap:6px}}
+@media(min-width:900px){.cg-tl .cb.x small{display:none}.cg-tl .cb.x{min-height:40px!important}[data-vue=calendrier] .cg-g[style="--n:7"] .cg-c :is(.cb .cg-i,.cb:is(.p,.q) small){display:none}[data-vue=calendrier] .cg-g[style="--n:7"] .cg-c .cb b{font-size:.8529rem;letter-spacing:-.01em}.cg-tl{gap:6px}}

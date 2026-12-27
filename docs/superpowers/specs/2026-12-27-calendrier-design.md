@@ -4,7 +4,7 @@
 
 ## Choix de Nico (27/12/2026)
 - Trois vues : Jour, Semaine, Mois.
-- Rien n'est prérempli pour l'instant : ce qui peut être placé attend dans une barre latérale, et on le glisse sur le calendrier.
+- Les séances du programme se posent automatiquement le jour prévu, et on les déplace si besoin (changement demandé le 27/12 après la première version, qui ne préremplissait rien). Le reste (club à régler, repas, repos) attend dans une barre latérale et se glisse sur le calendrier.
 - Le club se règle sur une durée (jours, heure, du, jusqu'au) et se répète.
 - On ajoute en touchant un créneau vide.
 - Style actuel de l'appli (« Le mur »).
@@ -21,11 +21,12 @@
 - Retirer le club un jour où le programme le prévoit écrit `program.annules[date]='repos'` (même effet que « Club annulé »).
 
 ## Règles
-- Barre latérale : séances du programme de la semaine affichée pas encore placées ni faites, séances prévues sans heure, club, repas, repos.
+- Une séance posée seule est calculée, pas enregistrée : elle suit le programme s'il change. Heure : celle de la dernière fois pour cette séance, sinon un moment libre (18h d'abord), club 19h tant qu'il n'est pas réglé. Une série de club réglée à la main remplace le club du programme. La déplacer l'enregistre (`h`) ; la retirer la note dans `program.hors` et la remet dans la barre. Un jour de club déplacé garde `pc` = jour d'origine.
+- Barre latérale : séances du programme retirées du calendrier, séances prévues sans heure, club, repas, repos.
 - Déplacer un bloc qui se répète ne change que ce jour. La fiche permet « ce jour » ou « les suivants » ; le passé ne change pas.
 - La séance placée remplace le jour choisi d'office par le programme (`pgWeekState`).
 - Chaque changement peut s'annuler. Tout se fait aussi au toucher, sans glisser.
 - Calculs purs dans `js/calendrier.js`, testés.
 
 ## Hors sujet pour l'instant
-Agenda Google ou iPhone, rappels, préremplissage, échéances sur le calendrier.
+Agenda Google ou iPhone, rappels, échéances sur le calendrier.

@@ -3,7 +3,7 @@
 - Appli perso de Nico (français, débutant en code). Réponses et textes de l'appli en français.
 - Pas de build : HTML/CSS/JS servis tels quels par GitHub Pages. Garder ce choix.
 - Données : collection Firestore `users/{uid}/items`, un document par élément, champ `kind`
-  (`session`, `measure`, `event`, `food`, `profile`, `recipe`, `mealplan`, `program`, `ingredient`, `cal`) + doc `settings`
+  (`session`, `measure`, `event`, `food`, `profile`, `recipe`, `mealplan`, `program`, `ingredient`) + doc `settings`
   (fusionné, ne jamais l'écraser). Mode local : localStorage `carnet-v1`.
   Ne pas renommer ces clés ni ids : les données existantes doivent toujours se charger.
 - `js/app.js` est enveloppé dans un bloc `{ }` (script classique, chargé en `defer` après
@@ -18,5 +18,5 @@
 - Programme Athlète (`athlete`) : `prio`/`ordre`/`plus` choisissent les séances selon le club ; cases à fourchette (`haut`), progression dans `PE.suite`, consignes en plus dans `program.tech`. Conception : `docs/superpowers/specs/2026-12-25-programme-athlete-design.md`.
 - Ingrédients : `ingredient.type` (clé de `js/aliments.js` : viande, feculent…, deviné si absent) = rôle et rayon ; `ingredient.cat` = étiquette libre (ex. « Espagne »), mise en pause par `settings.ingOff`. Recettes et repas : seulement ses propres ingrédients ; `data/ciqual.json` et `ING` ne servent qu'à préremplir la fiche, et à lire les anciens repas et recettes.
 - Repas : quantités par personne dans `js/assiette.js` (`portions` : calories et protéines du repas, limites par type d'aliment, jamais montrées ni saisies : choix de Nico). Repas composé par l'appli = id `mix:<repas|pdj|col>:ing-a+ing-b` (les anciens `gen-…` restent lisibles). « Mes envies » = `mealplan.env` (ids d'ingrédients) ; `mealplan.auto` = cases remplies par l'appli, refaites au prochain choix d'envies.
-- Calendrier (onglet `calendrier`, calculs dans `js/calendrier.js`) : les séances du programme s'y posent seules au jour prévu (`cgAuto`, choix de Nico du 27/12/2026), sans être enregistrées tant qu'on n'y touche pas ; déplacée = séance prévue avec une heure `h` (minutes) ; retirée = `program.hors` `{ 'lundi:clé' }`, elle attend dans la barre « À placer » avec le reste ; club, repas, repos, autre = `kind:'cal'` (`days`/`to`/`ex` pour ce qui se répète). Conception : `docs/superpowers/specs/2026-12-27-calendrier-design.md`.
+- Calendrier (PR 51 et 52) retiré le 28/12/2026 à la demande de Nico, « pour le moment » : le code est dans l'historique git. Ses données restent dans les comptes, sans être affichées : `kind:'cal'`, `program.hors`, et sur les séances `h`, `n`, `cal`. Ne pas les effacer ni réutiliser ces noms.
 - Foyer : `eaters(slot, case, plan)` dit qui mange ; absents = `mealplan.abs` `{case: [profil]}`, invités = `mealplan.inv` `{case: nombre}` (portion moyenne). Seul Nico est suivi (cases cochées, écarts) ; les autres ont leurs jauges prévues.

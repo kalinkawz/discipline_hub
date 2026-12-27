@@ -331,3 +331,19 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
  .cg-m{padding-top:0}.cg-ce{min-height:104px;padding:5px}.cg-ce .cb,.cg-ce .cb.x{height:25px;padding:0 7px;pointer-events:auto;gap:5px}.cg-ce .cb.x:not(.ok){background:var(--sol);}.cg-ce .cb span,.cg-ce .cb b{display:block;white-space:nowrap;font-size:.8235rem}
 }
 @media(min-width:900px){.cg-tl .cb.x small{display:none}.cg-tl .cb.x{min-height:40px!important}[data-vue=calendrier] .cg-g[style="--n:7"] .cg-c :is(.cb .cg-i,.cb:is(.p,.q) small){display:none}[data-vue=calendrier] .cg-g[style="--n:7"] .cg-c .cb b{font-size:.8529rem;letter-spacing:-.01em}.cg-tl{gap:6px}}
+
+/* ---------- Suivi : mon année ---------- */
+.tally.wk+.svl{max-width:340px}
+.svn>[data-sv=annee]{grid-column:1/-1}
+.sol .an-h{align-items:center;margin:0}.sol .an-h h2{font:750 1.95rem/1 var(--titre)}.an-h button:disabled{opacity:.3}
+.an-l{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 16px;padding:0;font-size:.8824rem;color:var(--sur2)}
+.an-l li{display:flex;align-items:center;gap:7px}.an-l svg{width:15px;height:15px}.an-l b{color:var(--sur);font-weight:650}
+.an-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px}
+.an-g>*{display:block;width:100%;min-width:0;padding:0;background:none;border-radius:5px;color:var(--sur);text-align:left;font:400 .8824rem/1.2 var(--texte)}
+.an-g span{display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin-bottom:6px}.an-g b{font-weight:650}.an-g em{font:700 1.18rem/1 var(--titre)}.an-g div b{font-weight:500;color:var(--sur2)}
+.an-g span b{min-width:0;overflow:hidden;text-overflow:ellipsis}@media(max-width:360px){.an-g>*{font-size:.7647rem}}
+.an-m{display:block;width:100%;height:auto}
+.j-ok{fill:var(--sol2)}.j-vide{fill:none;stroke:var(--trait);stroke-width:.7}.j-auj{fill:none;stroke:#fff;stroke-width:1.1}
+.f-muscu{fill:var(--jaune)}.f-club{fill:#fff}.f-course{fill:#8fd6ea}.f-mobilite{fill:var(--sur2)}
+.an-m :is(.f-club,.f-course,.f-mobilite){stroke:var(--sol2);stroke-width:.8}
+@media(min-width:700px){.an-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 28px}}

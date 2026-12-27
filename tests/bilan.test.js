@@ -113,3 +113,20 @@ test('poidsGras : part de la pesée, plate les jours pas comptés', () => {
   assert.deepEqual(B.poidsGras(P, [null]), []);
   assert.deepEqual(B.poidsGras([], [J('2026-12-01')]), []);
 });
+
+test('année : familles, jours vides, repos et à venir', () => {
+  const s = (date, type, status = 'done') => ({ kind: 'session', date, type, status });
+  const a = B.annee([s('2026-12-17', 'muscu'), s('2026-12-17', 'savate'), s('2026-12-19', 'natation'), s('2026-12-20', 'muscu', 'plan'), s('2027-01-02', 'muscu')], 2026, '2026-12-27');
+  assert.equal(a.n, 3); assert.equal(a.actifs, 2); assert.equal(a.first, '2026-12-17');
+  assert.deepEqual(a.fam, { muscu: 1, club: 1, course: 1 });
+  const dec = a.mois[11], j = n => dec.jours[n - 1];
+  assert.equal(dec.n, 3); assert.equal(dec.lead, 1); assert.equal(dec.jours.length, 31);
+  assert.deepEqual(j(17).f, ['muscu', 'club']);
+  assert.deepEqual([16, 17, 18, 20, 27, 28].map(n => j(n).st), ['avant', 'fait', 'repos', 'repos', 'repos', 'avenir']);
+});
+
+test('année : bissextile, et année vide', () => {
+  assert.equal(B.annee([], 2028, '2028-05-01').mois[1].jours.length, 29);
+  const v = B.annee([{ date: '2026-12-17', type: 'muscu', status: 'done' }], 2027, '2027-01-03');
+  assert.equal(v.n, 0); assert.deepEqual(v.mois[0].jours.slice(0, 4).map(j => j.st), ['repos', 'repos', 'repos', 'avenir']);
+});

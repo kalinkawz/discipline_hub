@@ -102,7 +102,7 @@ function records(){
 }
 const agoTxt=k=>{const n=-daysTo(k);return n<=0?"aujourd'hui":n===1?'hier':n<7?`il y a ${n} jours`:n<14?'il y a 1 semaine':n<60?`il y a ${Math.round(n/7)} semaines`:`le ${dShort(k)}`};
 // ---------- Suivi : une page d'accueil (« plus fort ? ») et des pages de détail
-let svPage='',svBack=61;const svY={};
+let svPage='',svBack=61,svAn=0;const svY={};
 const svF=(u,v)=>u==='kg'?fmtKg(v):u==='temps'?fmtT(v):u==='s'?v+' s':u==='reps'?v+' rép.':String(v);
 // « 20 kg de plus », « 3 min de moins »
 function svDiff(u,c){const d=Math.abs(c.now-c.old),m=c.now>c.old?'de plus':'de moins';
@@ -123,7 +123,8 @@ function svGo(p){const from=svPage;svY[from]=scrollY;svPage=p;history.pushState(
 addEventListener('popstate',e=>{if(tab!=='progres')return;svPage=e.state?.sv||'';renderProgress();scrollTo(0,svY[svPage]||0)});
 document.addEventListener('click',e=>{const x=e.target.closest('[data-rmdel]');if(x){drop(x.dataset.rmdel);return}const b=e.target.closest('[data-sv]');if(b){svGo(b.dataset.sv);return}
  if(e.target.closest('[data-svback]')){if(history.state?.sv)history.back();else{svPage='';renderProgress();scrollTo(0,0)}return}
- const v=e.target.closest('[data-vs]');if(v){svBack=+v.dataset.vs;renderSuivi()}});
+ const v=e.target.closest('[data-vs]');if(v){svBack=+v.dataset.vs;renderSuivi()}
+ const an=e.target.closest('[data-an]');if(an){svAn=+an.dataset.an;renderSuivi()}});
 // le dessin du mur, toujours calé au même endroit au-dessus de la ligne jaune
 const svDraw=(g,a,b)=>g?`<div class="svd">${g}${a||b?`<p class="svl"><span>${esc(a)}</span><b>${esc(b)}</b></p>`:''}</div>`:'';
 const svLi=(p,t,d,v)=>`<button type="button" class="mli" data-sv="${esc(p)}"><span><b>${esc(t)}</b>${d?`<small>${esc(d)}</small>`:''}</span>${v?`<strong>${esc(v)}</strong>`:''}</button>`;
@@ -153,7 +154,7 @@ function renderSuivi(){
   if(l.length)body+=`<div class="svtop">${l.slice(0,3).map(p=>row(p)).join('')}${l.length>3?svLi('tous','Tous mes exercices','',String(l.length)):''}</div>`;
   const nr=Object.keys(recHist()).length;if(nr)body+=svLi('records','Mes records','1RM et répétitions max',String(nr));
   const door=(p,x)=>`<button type="button" class="mb2" data-sv="${p}">${esc(x)}</button>`;
-  body+=`<div class="svn">${dn.length?door('chaud',hot.t)+door('face','Face-à-face'):''}${sessions().length?door('seances','Mes séances'):''}${door('poids','Mon poids')}</div>`}
+  body+=`<div class="svn">${dn.length?door('annee','Mon année')+door('chaud',hot.t)+door('face','Face-à-face'):''}${sessions().length?door('seances','Mes séances'):''}${door('poids','Mon poids')}</div>`}
  else{
   if(ex){const c=ex.c;head=mur(ex.n,`${best(ex)}.${c?(c.same?` Comme ${BL.quand(c.oldDate,t)}.`:` ${svDiff(ex.unit,c).replace(/^./,x=>x.toUpperCase())} qu'${BL.quand(c.oldDate,t)}.`):''}`)+(svCurve(ex,null)||svDraw(BL.batons(ex.pts.length,true)));
    body=`<ul class="svt">${ex.pts.slice().reverse().map(x=>`<li><span>${esc(parse(x.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:x.d.slice(0,4)===t.slice(0,4)?undefined:'numeric'}).replace(/^./,q=>q.toUpperCase()))}</span><b>${esc(svBest(ex.unit,x.v,x.f))}</b></li>`).join('')}</ul>`}
@@ -163,6 +164,9 @@ function renderSuivi(){
     body=`<ul class="svt rmh">${o.pts.slice().reverse().map(p=>`<li><span>${esc(dd(p.d))}<small>${p.src==='test'?'Test':p.src==='seance'?'En séance':'Noté par toi'}${o.unit==='kg'?`, ${esc(fmtNum(p.kg))} kg × ${p.reps}`:''}</small>${p.id?`<button type="button" class="mlk" data-rmdel="${esc(p.id)}">Supprimer</button>`:''}</span><b>${esc(recF(o.unit,p.v))}</b></li>`).join('')}</ul>`}
    else{const L=Object.values(H).sort((a,b)=>b.best.d.localeCompare(a.best.d));head=mur(L.length?`${L.length} record${L.length>1?'s':''}.`:'Pas encore de record.','Au-dessus de 1 répétition, le 1RM est estimé.')+svDraw(BL.batons(L.length,true));
     body=L.map(x=>svLi('rm:'+x.exo.id,x.exo.n,how(x,x.best),recF(x.unit,x.best.v))).join('')+(currentProgram()?`<button type="button" class="mb2 mb2w" data-pg="rec">Noter un record</button>`:'')}}
+  else if(pg==='annee'){const A=svAnnee(t);head=A.head;body=A.body}
+  else if(/^an:\d{4}-\d\d$/.test(pg)){const l=dn.filter(s=>s.date.startsWith(pg.slice(3))).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)),nj=new Set(l.map(s=>s.date)).size,mn=l.reduce((a,s)=>a+num(s.dur),0);
+   head=mur(`${moisNom(pg.slice(3))}.`,l.length?`${svN(l.length)} sur ${nj} jour${nj>1?'s':''}${mn?`, ${CG.duree(mn)} de sport`:''}.`:'Pas de séance ce mois-ci.')+svDraw(BL.batons(l.length,!l.length));body=l.map(logRow).join('')}
   else if(pg==='chaud')head=mur(hot.t+(hot.t.endsWith('?')?'':'.'),`${hot.d}. Record : ${hot.best}. Objectif : ${goal} séances par semaine.`)+svDraw(BL.semaines(Array.from({length:8},(_,i)=>(weekCounts()[ymd(addD(monday(new Date()),(i-7)*7))]||0)/goal),8),'8 dernières semaines','');
   else if(pg==='seances')head=mur(`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''}.`,dn.length?`Depuis le ${parse(dn.map(s=>s.date).sort()[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'')+svDraw(BL.batons(n30,true),'Ces 30 derniers jours',`${n30} séance${n30>1?'s':''}`);
   else if(pg==='poids')head=mur(lp?`${fmtKg(lp.v)}.`:'Pas encore de pesée.',lp?(pr?(pd?`${fmtKg(Math.abs(pd))} de ${pd>0?'plus':'moins'} qu'${BL.quand(pr.d,t)}.`:`Comme ${BL.quand(pr.d,t)}.`):`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}.`):'Le matin, à jeun, une fois par semaine.')+svDraw(BL.batons(p30,true),lp?'Ces 30 derniers jours':'',lp?`${p30} pesée${p30>1?'s':''}`:'');
@@ -174,8 +178,23 @@ function renderSuivi(){
  $('svHead').innerHTML=head;$('svBody').innerHTML=body;
  for(const d of document.querySelectorAll('[data-svp]'))d.hidden=d.dataset.svp!==pg;
  // le retour prend la place du titre : rien ne bouge en haut d'une page à l'autre
- if(tab==='progres')$('hDate').innerHTML=pg?`<button type="button" class="mbk" data-svback>${history.state?.from==='tous'?'Tous mes exercices':history.state?.from==='records'?'Mes records':'Suivi'}</button>`:'Suivi';
+ if(tab==='progres')$('hDate').innerHTML=pg?`<button type="button" class="mbk" data-svback>${history.state?.from==='tous'?'Tous mes exercices':history.state?.from==='records'?'Mes records':history.state?.from==='annee'?'Mon année':'Suivi'}</button>`:'Suivi';
 }
+const svN=n=>`${n} séance${n>1?'s':''}`;
+const moisNom=(k,o={month:'long',year:'numeric'})=>parse(k+'-01').toLocaleDateString('fr-FR',o).replace(/^./,c=>c.toUpperCase());
+// « Mon année » : une case par jour ; toucher un mois ouvre ses séances
+function svAnnee(t){
+ const y0=+t.slice(0,4),dn=done().filter(s=>s.date<=t),ys=dn.map(s=>+s.date.slice(0,4)),min=Math.min(y0,...ys),y=Math.min(y0,Math.max(min,svAn||y0)),a=BL.annee(dn,y,t);
+ const top=a.mois.reduce((x,m)=>m.n>x.n?m:x),av=a.mois.filter(m=>m.n).length,prev=ys.filter(v=>v===y-1).length;
+ const h=a.n?`${a.actifs} jour${a.actifs>1?'s':''} de sport en ${y}.`:`Pas encore de séance en ${y}.`;
+ const p=a.n?`${svN(a.n)}${av>1?`. Ton plus gros mois : ${moisNom(top.k,{month:'long'}).toLowerCase()}, ${top.n}`:+a.first.slice(0,4)===y?`, depuis le ${parse(a.first).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`:''}.`:prev?`Tu en as noté ${prev} en ${y-1}.`:'';
+ const nav=(v,l,s)=>`<button type="button" data-an="${v}" aria-label="${l}"${v<min||v>y0?' disabled':''}>${s}</button>`;
+ const lg=BL.FAMILLES.filter(([f])=>a.fam[f]||!a.n&&f!=='mobilite');
+ return{head:`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`+svDraw(BL.moisBatons(a.mois.map(m=>m.n)),'Janvier','Décembre'),
+  body:`<div class="hw an-h"><h2>${y}</h2><div class="wnav">${nav(y-1,'Année précédente','‹')}${nav(y+1,'Année suivante','›')}</div></div>
+   <ul class="an-l">${lg.map(([f,n])=>`<li><svg viewBox="-1 -1 12 12" aria-hidden="true">${BL.forme(f,0,0,0)}</svg>${esc(n)}${a.fam[f]?` <b>${a.fam[f]}</b>`:''}</li>`).join('')}</ul>
+   <div class="an-g">${a.mois.map(m=>{const x=`<span><b>${esc(moisNom(m.k,{month:'long'}))}</b>${m.n?`<em>${m.n}</em>`:''}</span>${BL.moisCases(m,t)}`;
+    return m.n?`<button type="button" data-sv="an:${m.k}" aria-label="${esc(moisNom(m.k))}, ${svN(m.n)}">${x}</button>`:`<div>${x}</div>`}).join('')}</div>`}}
 function weekCounts(){const m={};for(const s of done()){const k=ymd(monday(parse(s.date)));m[k]=(m[k]||0)+1}return m}
 // objectif d'une semaine selon ce qui a été noté dans « Ma situation change » : moins de séances demandées, ou 0 si elle a du repos complet
 function weekGoal(mon){const a=ymd(mon),b=ymd(addD(mon,6)),l=Object.values(items).filter(x=>x.kind==='program').flatMap(x=>x.periodes||[]).filter(p=>p.from<=b&&(!p.to||p.to>=a));
@@ -308,6 +327,16 @@ function detail(s){
  if(s.type==='course'){if(s.sub)p.push(s.sub);if(s.dist)p.push(s.dist+' km');if(s.time)p.push(s.time);const pc=paceTxt(s.dist,s.time);if(pc)p.push(pc)}
  return p;
 }
+// une séance du journal : une ligne qui se déplie
+function logRow(s){
+ const d=parse(s.date),t=T[s.type]||TYPES[0],pl=s.status!=='done';
+ const det=detail(s).filter(x=>!/^\d+ min$/.test(x)),ex=(s.ex||[]).filter(e=>e.n);
+ return `<details class="jrow${pl?' pl':''}" style="--c:${t.c}"><summary>${tic(t)}<span class="jt"><b>${esc(t.n)}</b><small>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${pl?', prévue':''}</small></span><span class="jd">${s.dur?esc(s.dur)+' min':''}</span></summary>
+   <div class="jb">${det.length?`<p class="jm">${esc(det.join(', ').replace(/^./,c=>c.toUpperCase()))}</p>`:''}${s.theme?`<p class="jm">Thème : ${esc(s.theme)}</p>`:''}
+   ${ex.length?`<ul class="jex">${ex.map(e=>`<li><span>${esc(e.n)}</span><b>${esc(e.s||'?')} × ${esc(e.r||'?')}${e.kg?' à '+esc(num(e.kg)?fmtKg(num(e.kg)):e.kg+' kg'):''}</b>${e.done?`<small>Fait : ${esc(e.done)}</small>`:''}</li>`).join('')}</ul>`:''}
+   ${s.note?`<p class="jn">${esc(s.note)}</p>`:''}${!det.length&&!ex.length&&!s.note&&!s.theme?'<p class="jm">Pas d\'autre détail noté.</p>':''}
+   <button type="button" class="lk jedit" data-open="${esc(s.id)}">Modifier</button></div></details>`;
+}
 function renderLog(){
  const l=sessions().filter(s=>!filter||s.type===filter).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
  if(!l.length){$('log').innerHTML='<p class="empty">Aucune séance pour l\'instant. Note ta première depuis Aujourd\'hui.</p>';return}
@@ -315,13 +344,7 @@ function renderLog(){
  for(const s of l){
   const d=parse(s.date),mk=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   if(mk!==m){m=mk;h+=`<div class="month">${esc(mk)}</div>`}
-  const t=T[s.type]||TYPES[0],pl=s.status!=='done';
-  const det=detail(s).filter(x=>!/^\d+ min$/.test(x)),ex=(s.ex||[]).filter(e=>e.n);
-  h+=`<details class="jrow${pl?' pl':''}" style="--c:${t.c}"><summary>${tic(t)}<span class="jt"><b>${esc(t.n)}</b><small>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}${pl?', prévue':''}</small></span><span class="jd">${s.dur?esc(s.dur)+' min':''}</span></summary>
-   <div class="jb">${det.length?`<p class="jm">${esc(det.join(', ').replace(/^./,c=>c.toUpperCase()))}</p>`:''}${s.theme?`<p class="jm">Thème : ${esc(s.theme)}</p>`:''}
-   ${ex.length?`<ul class="jex">${ex.map(e=>`<li><span>${esc(e.n)}</span><b>${esc(e.s||'?')} × ${esc(e.r||'?')}${e.kg?' à '+esc(num(e.kg)?fmtKg(num(e.kg)):e.kg+' kg'):''}</b>${e.done?`<small>Fait : ${esc(e.done)}</small>`:''}</li>`).join('')}</ul>`:''}
-   ${s.note?`<p class="jn">${esc(s.note)}</p>`:''}${!det.length&&!ex.length&&!s.note&&!s.theme?'<p class="jm">Pas d\'autre détail noté.</p>':''}
-   <button type="button" class="lk jedit" data-open="${esc(s.id)}">Modifier</button></div></details>`;
+  h+=logRow(s);
  }
  $('log').innerHTML=h;
 }

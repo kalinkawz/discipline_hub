@@ -154,7 +154,57 @@
     return `<svg class="tally wk" viewBox="0 0 ${W} 66" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</svg>`;
   }
 
-  const api = { perfs, compare, duel, gras, poidsGras, courbe, gains, quand, phrase, batons, semaines };
+  // Page « Mon année » : ce qu'on a fait, en quatre familles (dans l'ordre de dessin, la plus grande forme d'abord)
+  const FAMILLES = [['muscu', 'Muscu'], ['club', 'Club'], ['course', 'Course et cardio'], ['mobilite', 'Mobilité']];
+  const FAM = { muscu: 'muscu', course: 'course', cardio: 'course', natation: 'course', mobilite: 'mobilite' }; // le reste (savate, sports d'équipe) = club
+
+  // Les 12 mois d'une année civile. st d'un jour : 'fait', 'repos', 'avant' (avant la toute première séance notée) ou 'avenir'.
+  function annee(sessions, y, today) {
+    const dn = sessions.filter(s => s.status === 'done' && s.date && s.date <= today), first = dn.reduce((a, s) => (!a || s.date < a ? s.date : a), '');
+    const by = {}, fam = {};
+    for (const s of dn) {
+      if (+s.date.slice(0, 4) !== y) continue;
+      const f = FAM[s.type] || 'club';
+      (by[s.date] ??= new Set()).add(f); fam[f] = (fam[f] || 0) + 1;
+    }
+    const mois = Array.from({ length: 12 }, (_, m) => {
+      const k = `${y}-${String(m + 1).padStart(2, '0')}`, nb = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      return { k, n: dn.filter(s => s.date.startsWith(k + '-')).length, lead: (toDate(k + '-01').getUTCDay() + 6) % 7,
+        jours: Array.from({ length: nb }, (_, i) => {
+          const d = `${k}-${String(i + 1).padStart(2, '0')}`, f = by[d] ? FAMILLES.map(x => x[0]).filter(x => by[d].has(x)) : [];
+          return { d, f, st: f.length ? 'fait' : d > today ? 'avenir' : !first || d < first ? 'avant' : 'repos' };
+        }) };
+    });
+    return { y, mois, fam, n: mois.reduce((a, m) => a + m.n, 0), actifs: Object.keys(by).length, first };
+  }
+
+  // Une forme par famille : carré, rond, losange, point. Deux séances le même jour : l'une dans l'autre.
+  function forme(f, x, y, rang) {
+    const c = x + 5, e = y + 5, r = rang ? 2.6 : 5;
+    if (f === 'muscu') return `<rect class="f-muscu" x="${x}" y="${y}" width="10" height="10" rx="1.6"/>`;
+    if (f === 'course') { const q = rang ? 3.4 : 5.6; return `<path class="f-course" d="M${c} ${e - q}L${c + q} ${e}L${c} ${e + q}L${c - q} ${e}Z"/>`; }
+    return `<circle class="f-${f}" cx="${c}" cy="${e}" r="${f === 'mobilite' ? (rang ? 1.8 : 3) : r}"/>`;
+  }
+
+  // Un mois en petites cases, du lundi au dimanche
+  function moisCases(m, today) {
+    let h = '';
+    m.jours.forEach((j, i) => {
+      const p = m.lead + i, x = 1 + (p % 7) * 12, y = 1 + Math.floor(p / 7) * 12;
+      if (j.f[0] !== 'muscu') h += `<rect class="j-${j.st === 'avant' || j.st === 'avenir' ? 'vide' : 'ok'}" x="${x}" y="${y}" width="10" height="10" rx="1.6"/>`;
+      j.f.forEach((f, n) => { h += forme(f, x, y, n); });
+      if (j.d === today) h += `<rect class="j-auj" x="${x - .6}" y="${y - .6}" width="11.2" height="11.2" rx="2"/>`;
+    });
+    return `<svg class="an-m" viewBox="0 0 84 73" aria-hidden="true">${h}</svg>`;
+  }
+
+  // Un bâton par mois, plus ou moins haut selon le nombre de séances ; pointillés pour les mois vides ou à venir
+  function moisBatons(vals) {
+    const max = Math.max(1, ...vals);
+    return `<svg class="tally wk" viewBox="0 0 340 66" aria-hidden="true">${vals.map((v, i) => { const x = (8 + i * 29.4).toFixed(1); return v ? `<path class="b" d="M${x} ${(61 - 50 * v / max).toFixed(1)}V61" stroke-width="9"/>` : `<path class="nx" d="M${x} 11V61"/>`; }).join('')}</svg>`;
+  }
+
+  const api = { FAMILLES, annee, forme, moisCases, moisBatons, perfs, compare, duel, gras, poidsGras, courbe, gains, quand, phrase, batons, semaines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetBilan = api;
 })();

@@ -102,7 +102,7 @@ function records(){
 }
 const agoTxt=k=>{const n=-daysTo(k);return n<=0?"aujourd'hui":n===1?'hier':n<7?`il y a ${n} jours`:n<14?'il y a 1 semaine':n<60?`il y a ${Math.round(n/7)} semaines`:`le ${dShort(k)}`};
 // ---------- Suivi : une page d'accueil (« plus fort ? ») et des pages de détail
-let svPage='',svBack=61,svAn=0;const svY={};
+let svPage='',svBack=61,svAn=0;const svPc=matchMedia('(min-width:900px)');svPc.addEventListener('change',()=>{if(tab==='progres')renderSuivi()});const svY={};
 const svF=(u,v)=>u==='kg'?fmtKg(v):u==='temps'?fmtT(v):u==='s'?v+' s':u==='reps'?v+' rép.':String(v);
 // « 20 kg de plus », « 3 min de moins »
 function svDiff(u,c){const d=Math.abs(c.now-c.old),m=c.now>c.old?'de plus':'de moins';
@@ -116,7 +116,7 @@ const svMe=()=>(profiles().find(p=>p.me)?.name||'').trim();
 // l'adversaire : « le Nico d'octobre »
 function svRival(back){const k=ymd(addD(new Date(),-back)),mo=parse(k).toLocaleDateString('fr-FR',back>330?{month:'long',year:'numeric'}:{month:'long'});return `${svMe()||'toi'} ${/^[aeiouhéâ]/i.test(mo)?'d\'':'de '}${mo}`}
 function svDuel(back){const du=BL.duel(sessions(),today(),back),q=svRival(back),le=svMe()?'le '+q:q;
- return {...du,t:!du.rows.length?'':du.win>du.lose?`Tu bats ${le}, ${du.win} à ${du.lose}.`:du.win<du.lose?`${le.replace(/^./,c=>c.toUpperCase())} mène ${du.lose} à ${du.win}.`:`Égalité avec ${le}, ${du.win} partout.`}}
+ return {...du,t:!du.rows.length?'':du.win>du.lose?`Tu bats ${le}.`:du.win<du.lose?`${le.replace(/^./,c=>c.toUpperCase())} mène encore.`:`Égalité avec ${le}.`}}
 function svHot(l){const {n,best,wc}=streaks(),wk=wc[ymd(monday(new Date()))]||0,g=l.filter(p=>BL.compare(p,today(),28)?.up);
  return {n,best,t:n>=3&&g.length?'Tu es chaud':n?'Tu es lancé':done().some(s=>s.date<=today()&&daysTo(s.date)>-7)?'C\'est parti':'On s\'y remet ?',d:[n?`${n} semaine${n>1?'s':''} tenue${n>1?'s':''} de suite`:`${wk} séance${wk>1?'s':''} sur ${goal} cette semaine`,g.length?`${g.length} exercice${g.length>1?'s':''} en progrès`:''].filter(Boolean).join(', ')}}
 function svGo(p){const from=svPage;svY[from]=scrollY;svPage=p;history.pushState({sv:p,from},'');renderProgress();scrollTo(0,0)}
@@ -124,61 +124,78 @@ addEventListener('popstate',e=>{if(tab!=='progres')return;svPage=e.state?.sv||''
 document.addEventListener('click',e=>{const x=e.target.closest('[data-rmdel]');if(x){drop(x.dataset.rmdel);return}const b=e.target.closest('[data-sv]');if(b){svGo(b.dataset.sv);return}
  if(e.target.closest('[data-svback]')){if(history.state?.sv)history.back();else{svPage='';renderProgress();scrollTo(0,0)}return}
  const v=e.target.closest('[data-vs]');if(v){svBack=+v.dataset.vs;renderSuivi()}
+ const k=e.target.closest('[data-svs]');if(k){svSel=k.dataset.svs;renderSuivi();$('svBody').querySelector('[data-svs][aria-pressed=true]')?.focus({preventScroll:true})}
  const an=e.target.closest('[data-an]');if(an){svAn=+an.dataset.an;renderSuivi()}});
-// le dessin du mur, toujours calé au même endroit au-dessus de la ligne jaune
-const svDraw=(g,a,b)=>g?`<div class="svd">${g}${a||b?`<p class="svl"><span>${esc(a)}</span><b>${esc(b)}</b></p>`:''}</div>`:'';
 const svLi=(p,t,d,v)=>`<button type="button" class="mli" data-sv="${esc(p)}"><span><b>${esc(t)}</b>${d?`<small>${esc(d)}</small>`:''}</span>${v?`<strong>${esc(v)}</strong>`:''}</button>`;
-function svCurve(p,c){const pts=c?p.pts.filter(x=>x.d>=c.oldDate):p.pts;if(pts.length<2)return'';const a=pts[0],b=pts[pts.length-1];
- return svDraw(BL.courbe(pts.map(x=>x.v)),`${svF(p.unit,a.v)} ${BL.quand(a.d,today())}`,(c?p.n+', ':'')+svF(p.unit,b.v))}
+// la courbe d'un exercice et ses deux bouts : « 8 kg en novembre », « 11 kg maintenant »
+function svCurve(p,c){const pts=c?p.pts.filter(x=>x.d>=c.oldDate):p.pts;if(pts.length<2)return'';const a=pts[0],b=pts[pts.length-1],q=x=>`${svF(p.unit,x.v)} ${BL.quand(x.d,today())}`;
+ return `${BL.courbe(pts.map(x=>x.v))}<span class="svl"><span>${esc(q(a))}</span><b>${esc(daysTo(b.d)>-15?svF(p.unit,b.v)+' maintenant':q(b))}</b></span>`}
+const svJour=k=>parse(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:k.slice(0,4)===today().slice(0,4)?undefined:'numeric'}).replace(/^./,q=>q.toUpperCase());
+const svFois=(p,n)=>`<ul class="svt">${p.pts.slice().reverse().slice(0,n).map(x=>`<li><span>${esc(svJour(x.d))}</span><b>${esc(svBest(p.unit,x.v,x.f))}</b></li>`).join('')}</ul>`;
+let svSel='';
 function renderSuivi(){
  const t=today(),l=BL.perfs(sessions(),t).map(p=>({...p,c:BL.compare(p,t),last:p.pts[p.pts.length-1]}));
  const ratio=p=>p.c?(p.low?p.c.old/p.c.now:p.c.now/p.c.old):0;
  // les comparables d'abord, le plus gros progrès en tête ; puis les plus récents
  l.sort((a,b)=>ratio(b)-ratio(a)||b.last.d.localeCompare(a.last.d));
- let pg=svPage,head='',body='';const ex=pg.startsWith('ex:')?l.find(p=>'ex:'+p.key===pg):null;if(pg.startsWith('ex:')&&!ex)pg=svPage='';
- const mur=(h,p)=>`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`,dn=done().filter(s=>s.date<=t),hot=svHot(l);
+ let pg=svPage,body='';const ex=pg.startsWith('ex:')?l.find(p=>'ex:'+p.key===pg):null;if(pg.startsWith('ex:')&&!ex)pg=svPage='';
+ // chaque page : un grand titre (deux lignes au plus), une phrase, puis des cartes
+ let ti='',ph='',de='';const mur=(a,b,c)=>{ti=a;ph=b||'';de=c||''},T2=(a,b)=>`${esc(a)}<br>${esc(b)}`,carte=(h,c='')=>h?`<div class="carte ${c}">${h}</div>`:'',dn=done().filter(s=>s.date<=t),hot=svHot(l),maj=x=>x.replace(/^./,c=>c.toUpperCase()),pt=x=>x.replace(/\.?$/,'.');
  const ps=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)),lp=ps[ps.length-1];
  const pr=lp&&[...ps].reverse().find(x=>x.d<=ymd(addD(parse(lp.d),-27))),pd=pr?Math.round((lp.v-pr.v)*10)/10:0;
- const p30=ps.filter(x=>x.d>=ymd(addD(new Date(),-29))).length,n30=dn.filter(s=>s.date>=ymd(addD(new Date(),-29))).length;
- const sub=p=>p.c?svDiff(p.unit,p.c).replace(/^./,c=>c.toUpperCase())+(p.c.same?' qu\'':' depuis ')+(p.c.same?BL.quand(p.c.oldDate,t):BL.quand(p.c.oldDate,t).replace(/^en /,'').replace(/^il y a /,'')):daysTo(p.last.d)<-28?`Pas refait depuis ${agoTxt(p.last.d).replace(/^il y a /,'')}`:'Trop récent pour comparer';
+ const n30=dn.filter(s=>s.date>=ymd(addD(new Date(),-29))).length;
+ const sub=p=>p.c?maj(svDiff(p.unit,p.c))+(p.c.same?' qu\'':' depuis ')+(p.c.same?BL.quand(p.c.oldDate,t):BL.quand(p.c.oldDate,t).replace(/^en /,'').replace(/^il y a /,'')):daysTo(p.last.d)<-28?`Pas refait depuis ${agoTxt(p.last.d).replace(/^il y a /,'')}`:'Trop récent pour comparer';
  const best=p=>p.c?svBest(p.unit,p.c.now,p.c.f):svBest(p.unit,p.last.v,p.last.f),row=(p,d)=>svLi('ex:'+p.key,p.n,d,best(p));
+ const R='<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg>';
  if(!pg){
-  const top=l.find(p=>p.c),first=dn.map(s=>s.date).sort()[0];
-  if(!dn.length){head=mur('Ici, tu verras si tu deviens plus fort.','Il me faut juste tes premières séances.')+svDraw(BL.batons(0,true));body=`<button type="button" class="mb1" data-tab="semaine">Voir ma séance du jour</button>`}
-  else if(top?.c.up)head=mur(`Tu es plus ${top.unit==='temps'?'rapide':'fort'}. ${svDiff(top.unit,top.c).replace(/^./,c=>c.toUpperCase())} en ${svWk(top.c)}.`)+svCurve(top,top.c);
-  else if(top?.c.same)head=mur('Tu tiens ton niveau.')+svCurve(top,top.c);
-  else if(top)head=mur(`Tu étais plus ${top.unit==='temps'?'rapide':'fort'} ${BL.quand(top.c.oldDate,t)}. On s'y remet ?`)+svCurve(top,top.c);
+  const top=l.find(p=>p.c),pc=svPc.matches,mot=top?.unit==='temps'?'plus rapide':'plus fort';
+  if(!dn.length)mur(T2('Ton suivi','commence ici'),'Il me faut juste tes premières séances.','Ensuite, tu verras si tu deviens plus fort.');
+  else if(top?.c.up)mur(T2('Tu es',mot),`${maj(svDiff(top.unit,top.c))} en ${svWk(top.c)}.`);
+  else if(top?.c.same)mur(T2('Tu tiens','ton niveau'),`${top.n} : comme ${BL.quand(top.c.oldDate,t)}.`);
+  else if(top)mur(T2('On s\'y','remet ?'),`Tu étais ${mot} ${BL.quand(top.c.oldDate,t)}.`);
   else{const wait=l.length?21+daysTo(l.map(p=>p.pts[0].d).sort()[0]):0;
-   head=mur(l.length?'Encore un peu de patience.':'Note tes charges, je te dirai si tu progresses.',l.length?(wait>0?`Je te dis si tu progresses dans ${wait} jour${wait>1?'s':''}, si tu refais les mêmes exercices.`:'Refais un exercice d\'il y a quelques semaines et je te dis si tu progresses.'):`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''} depuis le ${fmtDay(parse(first)).replace(/\.$/,'')}, sans charge, répétition ni temps.`)+svDraw(BL.batons(n30,true))}
-  // la page d'accueil reste courte : les 3 meilleurs, puis 4 portes d'entrée
-  if(l.length)body+=`<div class="svtop">${l.slice(0,3).map(p=>row(p)).join('')}${l.length>3?svLi('tous','Tous mes exercices','',String(l.length)):''}</div>`;
-  const nr=Object.keys(recHist()).length;if(nr)body+=svLi('records','Mes records','1RM et répétitions max',String(nr));
-  const door=(p,x)=>`<button type="button" class="mb2" data-sv="${p}">${esc(x)}</button>`;
-  body+=`<div class="svn">${dn.length?door('annee','Mon année')+door('chaud',hot.t)+door('face','Face-à-face'):''}${sessions().length?door('seances','Mes séances'):''}${door('poids','Mon poids')}</div>`}
+   if(l.length)mur(T2('Encore un peu','de patience'),wait>0?`Je te dis si tu progresses dans ${wait} jour${wait>1?'s':''}, si tu refais les mêmes exercices.`:'Refais un exercice d\'il y a quelques semaines et je te dis si tu progresses.');
+   else mur(T2('Note','tes charges'),'Je te dirai si tu progresses.',`${svN(dn.length)} notée${dn.length>1?'s':''} pour l'instant, sans charge, répétition ni temps.`)}
+  if(!dn.length)body=`<button type="button" class="mb1" data-tab="semaine">Voir ma séance du jour</button>`;
+  if(l.length&&pc){
+   // ordinateur : la liste à gauche, l'exercice choisi à droite
+   const e=l.find(p=>p.key===svSel)||l[0],n=e.pts.length;
+   body+=`<div class="sv2"><div class="carte svl1"><h2>Mes exercices</h2>${l.slice(0,7).map(p=>`<button type="button" class="mli" data-svs="${esc(p.key)}" aria-pressed="${p===e}"><span><b>${esc(p.n)}</b><small>${esc(sub(p))}</small></span><strong>${esc(best(p))}</strong></button>`).join('')}${l.length>7?svLi('tous','Tous mes exercices','',String(l.length)):''}</div>
+    <div class="carte svd1"><h2>${esc(e.n)}</h2><p>${esc(pt(best(e)))} ${esc(sub(e))}.</p>${svCurve(e,null)}${svFois(e,6)}${n>6?`<button type="button" class="mlk" data-sv="ex:${esc(e.key)}">Voir les ${n} fois</button>`:''}</div></div>`}
+  else if(l.length){
+   // téléphone : la courbe du meilleur progrès, deux autres exercices, puis tous
+   const g=top?svCurve(top,top.c):'',o=l.filter(p=>!g||p!==top).slice(0,g?2:3);
+   if(g)body+=`<button type="button" class="carte svtop" data-sv="ex:${esc(top.key)}"><span class="svtn"><b>${esc(top.n)}</b>${R}</span>${g}</button>`;
+   body+=carte(o.map(p=>row(p,sub(p))).join('')+(l.length>o.length+(g?1:0)?svLi('tous','Tous mes exercices','',String(l.length)):''),'lst')}
+  // six tuiles, un seul chiffre chacune
+  const nr=Object.keys(recHist()).length,du=dn.length?svDuel(svBack):null,wk=hot.n?`${hot.n} semaine${hot.n>1?'s':''}`:`${weekCounts()[ymd(monday(new Date()))]||0} sur ${goal}`;
+  const aj=dn.length?BL.annee(dn,+t.slice(0,4),t).actifs:0,tuile=(p,x,v)=>`<button type="button" class="carte svtu" data-sv="${p}"><small>${esc(x)}</small><b>${esc(v)}</b></button>`;
+  body+=`<div class="svn">${dn.length?tuile('annee','Mon année',`${aj} jour${aj>1?'s':''}`)+tuile('chaud',hot.t,wk)+tuile('face','Face-à-face',du.rows.length?`${du.win} à ${du.lose}`:'À venir'):''}${sessions().length?tuile('seances','Mes séances',`${n30} en 30 jours`):''}${tuile('poids','Mon poids',lp?fmtKg(lp.v):'À noter')}${dn.length||nr?tuile('records','Mes records',nr?`${nr} exercice${nr>1?'s':''}`:'À noter'):''}</div>`}
  else{
-  if(ex){const c=ex.c;head=mur(ex.n,`${best(ex)}.${c?(c.same?` Comme ${BL.quand(c.oldDate,t)}.`:` ${svDiff(ex.unit,c).replace(/^./,x=>x.toUpperCase())} qu'${BL.quand(c.oldDate,t)}.`):''}`)+(svCurve(ex,null)||svDraw(BL.batons(ex.pts.length,true)));
-   body=`<ul class="svt">${ex.pts.slice().reverse().map(x=>`<li><span>${esc(parse(x.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:x.d.slice(0,4)===t.slice(0,4)?undefined:'numeric'}).replace(/^./,q=>q.toUpperCase()))}</span><b>${esc(svBest(ex.unit,x.v,x.f))}</b></li>`).join('')}</ul>`}
-  else if(pg==='tous'){const g=l.filter(p=>p.c?.up).length;head=mur(g?`${g} exercice${g>1?'s':''} en progrès.`:'Tous tes exercices.',g?`Sur ${l.length} que tu as notés.`:'')+svDraw(BL.batons(g||l.length));body=l.map(p=>row(p,sub(p))).join('')}
+  if(ex){const c=ex.c;mur(esc(ex.n),pt(best(ex)),c?`${maj(sub(ex))}.`:'');body=carte(svCurve(ex,null))+carte(svFois(ex),'lst')}
+  else if(pg==='tous'){const g=l.filter(p=>p.c?.up).length;if(g)mur(T2(`${g} exercice${g>1?'s':''}`,'en progrès'),`Sur ${l.length} que tu as notés.`);else mur(T2('Tous','tes exercices'));body=carte(l.map(p=>row(p,sub(p))).join(''),'lst')}
   else if(pg==='records'||pg.startsWith('rm:')){const H=recHist(),dd=k=>fmtDay(parse(k)).replace(/\.$/,''),how=(o,p)=>o.unit==='kg'?`${p.reps>1?`${fmtKg(p.kg)} × ${p.reps}`:p.src==='test'?'1RM testé':'1RM noté'}, ${dd(p.d)}`:dd(p.d),o=H[pg.slice(3)];
-   if(o){head=mur(o.exo.n,`${o.unit==='kg'?(o.best.reps>1?'1RM estimé : ':'1RM : '):'Record : '}${recF(o.unit,o.best.v)}, ${how(o,o.best).replace(/^1RM (testé|noté), /,'')}.`)+(svCurve({n:o.exo.n,unit:o.unit,pts:o.pts},null)||svDraw(BL.batons(o.pts.length,true)));
-    body=`<ul class="svt rmh">${o.pts.slice().reverse().map(p=>`<li><span>${esc(dd(p.d))}<small>${p.src==='test'?'Test':p.src==='seance'?'En séance':'Noté par toi'}${o.unit==='kg'?`, ${esc(fmtNum(p.kg))} kg × ${p.reps}`:''}</small>${p.id?`<button type="button" class="mlk" data-rmdel="${esc(p.id)}">Supprimer</button>`:''}</span><b>${esc(recF(o.unit,p.v))}</b></li>`).join('')}</ul>`}
-   else{const L=Object.values(H).sort((a,b)=>b.best.d.localeCompare(a.best.d));head=mur(L.length?`${L.length} record${L.length>1?'s':''}.`:'Pas encore de record.','Au-dessus de 1 répétition, le 1RM est estimé.')+svDraw(BL.batons(L.length,true));
-    body=L.map(x=>svLi('rm:'+x.exo.id,x.exo.n,how(x,x.best),recF(x.unit,x.best.v))).join('')+(currentProgram()?`<button type="button" class="mb2 mb2w" data-pg="rec">Noter un record</button>`:'')}}
-  else if(pg==='annee'){const A=svAnnee(t);head=A.head;body=A.body}
+   if(o){mur(esc(o.exo.n),`${o.unit==='kg'?(o.best.reps>1?'1RM estimé : ':'1RM : '):'Record : '}${recF(o.unit,o.best.v)}, ${how(o,o.best).replace(/^1RM (testé|noté), /,'')}.`);
+    body=carte(svCurve({n:o.exo.n,unit:o.unit,pts:o.pts},null))+carte(`<ul class="svt rmh">${o.pts.slice().reverse().map(p=>`<li><span>${esc(dd(p.d))}<small>${p.src==='test'?'Test':p.src==='seance'?'En séance':'Noté par toi'}${o.unit==='kg'?`, ${esc(fmtNum(p.kg))} kg × ${p.reps}`:''}</small>${p.id?`<button type="button" class="mlk" data-rmdel="${esc(p.id)}">Supprimer</button>`:''}</span><b>${esc(recF(o.unit,p.v))}</b></li>`).join('')}</ul>`,'lst')}
+   else{const L=Object.values(H).sort((a,b)=>b.best.d.localeCompare(a.best.d));if(L.length)mur(`${L.length} record${L.length>1?'s':''}`,'Au-dessus de 1 répétition, le 1RM est estimé.');else mur(T2('Pas encore','de record'),'Note ton maximum de répétitions, ou ton 1RM.');
+    body=carte(L.map(x=>svLi('rm:'+x.exo.id,x.exo.n,how(x,x.best),recF(x.unit,x.best.v))).join(''),'lst')+(currentProgram()?`<button type="button" class="mb2 mb2w" data-pg="rec">Noter un record</button>`:'')}}
+  else if(pg==='annee'){const A=svAnnee(t);mur(A.t,A.p,A.d);body=carte(A.body)}
   else if(/^an:\d{4}-\d\d$/.test(pg)){const l=dn.filter(s=>s.date.startsWith(pg.slice(3))).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)),nj=new Set(l.map(s=>s.date)).size,mn=l.reduce((a,s)=>a+num(s.dur),0);
-   head=mur(`${moisNom(pg.slice(3))}.`,l.length?`${svN(l.length)} sur ${nj} jour${nj>1?'s':''}${mn?`, ${mn<60?`${mn} min`:`${Math.floor(mn/60)}h${mn%60?pad(mn%60):''}`} de sport`:''}.`:'Pas de séance ce mois-ci.')+svDraw(BL.batons(l.length,!l.length));body=l.map(logRow).join('')}
-  else if(pg==='chaud')head=mur(hot.t+(hot.t.endsWith('?')?'':'.'),`${hot.d}. Record : ${hot.best}. Objectif : ${goal} séances par semaine.`)+svDraw(BL.semaines(Array.from({length:8},(_,i)=>(weekCounts()[ymd(addD(monday(new Date()),(i-7)*7))]||0)/goal),8),'8 dernières semaines','');
-  else if(pg==='seances')head=mur(`${dn.length} séance${dn.length>1?'s':''} notée${dn.length>1?'s':''}.`,dn.length?`Depuis le ${parse(dn.map(s=>s.date).sort()[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'')+svDraw(BL.batons(n30,true),'Ces 30 derniers jours',`${n30} séance${n30>1?'s':''}`);
-  else if(pg==='poids')head=mur(lp?`${fmtKg(lp.v)}.`:'Pas encore de pesée.',lp?(pr?(pd?`${fmtKg(Math.abs(pd))} de ${pd>0?'plus':'moins'} qu'${BL.quand(pr.d,t)}.`:`Comme ${BL.quand(pr.d,t)}.`):`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}.`):'Le matin, à jeun, une fois par semaine.')+svDraw(BL.batons(p30,true),lp?'Ces 30 derniers jours':'',lp?`${p30} pesée${p30>1?'s':''}`:'');
+   mur(moisNom(pg.slice(3)).split(' ').map(esc).join('<br>'),l.length?`${svN(l.length)} sur ${nj} jour${nj>1?'s':''}${mn?`, ${mn<60?`${mn} min`:`${Math.floor(mn/60)}h${mn%60?pad(mn%60):''}`} de sport`:''}.`:'Pas de séance ce mois-ci.');body=carte(l.map(logRow).join(''),'lst')}
+  else if(pg==='chaud'){const m=hot.t.match(/^(Tu es|C'est|On s'y) (.*)$/);mur(m?T2(m[1],m[2]):esc(hot.t),`${hot.d}.`,`Ton record\u00a0: ${hot.best}. Objectif\u00a0: ${goal} séances par semaine.`)}
+  else if(pg==='seances'){const p=dn.length?`depuis le ${parse(dn.map(s=>s.date).sort()[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'';mur(T2(svN(n30),'en 30 jours'),dn.length?`${svN(dn.length)} en tout,`:'Note ta première depuis Aujourd\'hui.',p)}
+  else if(pg==='poids'){if(lp)mur(esc(fmtKg(lp.v)),pr?(pd?`${fmtKg(Math.abs(pd))} de ${pd>0?'plus':'moins'} qu'${BL.quand(pr.d,t)}.`:`Comme ${BL.quand(pr.d,t)}.`):`Pesée du ${fmtDay(parse(lp.d)).replace(/\.$/,'')}.`);else mur(T2('Pas encore','de pesée'),'Le matin, à jeun, une fois par semaine.')}
   else if(pg==='face'){const du=svDuel(svBack),mo=svRival(svBack).replace(/^.*?(?: de | d')/,'').replace(/^./,c=>c.toUpperCase());
-   head=mur(du.t||'Pas encore d\'adversaire.',du.t?hot.t.replace(' ?','')+(hot.n?` : ${hot.d}.`:'.'):`Je n'ai pas de séance à comparer il y a ${svBack===30?'1 mois':svBack===61?'2 mois':'1 an'}.`)+svDraw(BL.batons(du.win,!du.win));
-   body=(du.rows.length?`<div class="vsh"><span>${esc(mo)}</span><span>Aujourd'hui</span></div>`+du.rows.map(x=>`<div class="vs"><b${!x.up&&!x.same?' class="w"':''}>${esc(svF(x.unit,x.old))}</b><span>${esc(x.n)}</span><b${x.up?' class="w"':''}>${esc(svF(x.unit,x.now))}</b></div>`).join(''):'')
-    +`<h2 class="svh">Choisir l'adversaire</h2><div class="seg" role="group" aria-label="Toi, il y a">${[[30,'1 mois'],[61,'2 mois'],[365,'1 an']].map(([v,x])=>`<button type="button" data-vs="${v}" aria-pressed="${v===svBack}">Il y a ${x}</button>`).join('')}</div>`}
+   if(!du.rows.length)mur(T2('Pas encore','d\'adversaire'),`Je n'ai pas de séance à comparer il y a ${svBack===30?'1 mois':svBack===61?'2 mois':'1 an'}.`);
+   else mur(du.win===du.lose?T2('Égalité',`${du.win} partout`):T2(`${du.win} à ${du.lose}`,du.win>du.lose?'pour toi':'pour lui'),du.t);
+   body=`<div class="seg" role="group" aria-label="Toi, il y a">${[[30,'1 mois'],[61,'2 mois'],[365,'1 an']].map(([v,x])=>`<button type="button" data-vs="${v}" aria-pressed="${v===svBack}">${x}</button>`).join('')}</div>`
+    +carte(du.rows.length?`<div class="vsh"><span>${esc(mo)}</span><span>Aujourd'hui</span></div>`+du.rows.map(x=>`<div class="vs"><b${!x.up&&!x.same?' class="w"':''}>${esc(svF(x.unit,x.old))}</b><span>${esc(x.n)}</span><b${x.up?' class="w"':''}>${esc(svF(x.unit,x.now))}</b></div>`).join(''):'','lst')}
  }
- $('svHead').innerHTML=head;$('svBody').innerHTML=body;
+ const de0=history.state?.from,ret=`<button type="button" class="mbk" data-svback>${de0==='tous'?'Tous mes exercices':de0==='records'?'Mes records':de0==='annee'?'Mon année':'Suivi'}</button>`;
+ $('svHead').innerHTML=(pg?ret+`<p class="mur-h">${ti}</p>`:'')+`<p class="${pg?'mur-p':'mur-h'}">${esc(ph)}${de?` <span>${esc(de)}</span>`:''}</p>`;$('svBody').innerHTML=body;$('svBody').hidden=!body;
+ $('v-progres').dataset.page=pg?'page':'accueil';$('v-progres').classList.toggle('large',pg==='annee');
  for(const d of document.querySelectorAll('[data-svp]'))d.hidden=d.dataset.svp!==pg;
- // le retour prend la place du titre : rien ne bouge en haut d'une page à l'autre
- if(tab==='progres')$('hDate').innerHTML=pg?`<button type="button" class="mbk" data-svback>${history.state?.from==='tous'?'Tous mes exercices':history.state?.from==='records'?'Mes records':history.state?.from==='annee'?'Mon année':'Suivi'}</button>`:'Suivi';
+ if(tab==='progres')$('hDate').innerHTML=pg?'':ti;
 }
 const svN=n=>`${n} séance${n>1?'s':''}`;
 const moisNom=(k,o={month:'long',year:'numeric'})=>parse(k+'-01').toLocaleDateString('fr-FR',o).replace(/^./,c=>c.toUpperCase());
@@ -186,11 +203,11 @@ const moisNom=(k,o={month:'long',year:'numeric'})=>parse(k+'-01').toLocaleDateSt
 function svAnnee(t){
  const y0=+t.slice(0,4),dn=done().filter(s=>s.date<=t),ys=dn.map(s=>+s.date.slice(0,4)),min=Math.min(y0,...ys),y=Math.min(y0,Math.max(min,svAn||y0)),a=BL.annee(dn,y,t);
  const top=a.mois.reduce((x,m)=>m.n>x.n?m:x),av=a.mois.filter(m=>m.n).length,prev=ys.filter(v=>v===y-1).length;
- const h=a.n?`${a.actifs} jour${a.actifs>1?'s':''} de sport en ${y}.`:`Pas encore de séance en ${y}.`;
- const p=a.n?`${svN(a.n)}${av>1?`. Ton plus gros mois : ${moisNom(top.k,{month:'long'}).toLowerCase()}, ${top.n}`:+a.first.slice(0,4)===y?`, depuis le ${parse(a.first).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`:''}.`:prev?`Tu en as noté ${prev} en ${y-1}.`:'';
+ const ti=a.n?`${a.actifs} jour${a.actifs>1?'s':''}<br>de sport en ${y}`:`Pas encore<br>de séance en ${y}`;
+ const p=a.n?`${svN(a.n)}.`:prev?`Tu en as noté ${prev} en ${y-1}.`:'',d=!a.n?'':av>1?`Ton plus gros mois\u00a0: ${moisNom(top.k,{month:'long'}).toLowerCase()},\u00a0${top.n}.`:+a.first.slice(0,4)===y?`Depuis le ${parse(a.first).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}.`:'';
  const nav=(v,l,s)=>`<button type="button" data-an="${v}" aria-label="${l}"${v<min||v>y0?' disabled':''}>${s}</button>`;
  const lg=BL.FAMILLES.filter(([f])=>a.fam[f]||!a.n&&f!=='mobilite');
- return{head:`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`+svDraw(BL.moisBatons(a.mois.map(m=>m.n)),'Janvier','Décembre'),
+ return{t:ti,p,d,
   body:`<div class="hw an-h"><h2>${y}</h2><div class="wnav">${nav(y-1,'Année précédente','‹')}${nav(y+1,'Année suivante','›')}</div></div>
    <ul class="an-l">${lg.map(([f,n])=>`<li><svg viewBox="-1 -1 12 12" aria-hidden="true">${BL.forme(f,0,0,0)}</svg>${esc(n)}${a.fam[f]?` <b>${a.fam[f]}</b>`:''}</li>`).join('')}</ul>
    <div class="an-g">${a.mois.map(m=>{const x=`<span><b>${esc(moisNom(m.k,{month:'long'}))}</b>${m.n?`<em>${m.n}</em>`:''}</span>${BL.moisCases(m,t)}`;
@@ -350,13 +367,11 @@ function renderStats(n,best,wc){
  $('kStreak').textContent=n;$('kBest').textContent=best;
  const lim=ymd(addD(new Date(),-29));
  $('kMonth').textContent=done().filter(s=>s.date>=lim&&s.date<=today()).length;
- const cur=monday(new Date()),ws=Array.from({length:12},(_,i)=>addD(cur,(i-11)*7));
- const vals=ws.map(w=>wc[ymd(w)]||0),max=Math.max(goal+1,...vals);
- $('weeks').innerHTML=`<div class="goal" style="bottom:${goal/max*100}%"><em>objectif ${goal}</em></div>`+ws.map((w,i)=>`<div class="col"><span>${vals[i]||''}</span><b class="${i===11?'cur':vals[i]>=goal?'ok':''}" style="height:${vals[i]/max*100}%"></b></div>`).join('');
- $('weeksL').innerHTML=ws.map((w,i)=>`<span>${i%2?'':w.getDate()+'/'+(w.getMonth()+1)}</span>`).join('');
+ const cur=monday(new Date()),ws=Array.from({length:8},(_,i)=>addD(cur,(i-7)*7)),vals=ws.map(w=>wc[ymd(w)]||0),max=Math.max(goal,...vals);
+ $('weeks').innerHTML=ws.map((w,i)=>{const g=weekGoal(w);return `<span aria-label="Semaine du ${esc(w.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}, ${svN(vals[i])}"><b${vals[i]&&vals[i]>=g?' class="ok"':''} style="height:${Math.max(24,vals[i]/max*100)}%">${vals[i]}</b><small>${w.getDate()}/${w.getMonth()+1}</small></span>`}).join('');
  const from=ymd(addD(cur,-21)),cnt={};for(const s of done())if(s.date>=from)cnt[s.type]=(cnt[s.type]||0)+1;
  const mx=Math.max(1,...Object.values(cnt));
- $('mix').innerHTML=TYPES.filter(t=>cnt[t.id]).map(t=>`<div class="row" style="--c:${t.c}"><span>${esc(t.n)}</span><div class="tr"><i style="width:${(cnt[t.id]||0)/mx*100}%"></i></div><b>${cnt[t.id]||0}</b></div>`).join('')||'<p class="note">Aucune séance ces 4 dernières semaines.</p>';
+ $('mix').innerHTML=TYPES.filter(t=>cnt[t.id]).map(t=>`<div class="row"><span>${esc(t.n)}</span><div class="tr"><i style="width:${(cnt[t.id]||0)/mx*100}%"></i></div><b>${cnt[t.id]||0}</b></div>`).join('')||'<p class="note">Aucune séance ces 4 dernières semaines.</p>';
 }
 
 /* ---------- formulaire ---------- */
@@ -2268,7 +2283,7 @@ async function importData(text){
 $('dExport').onclick=exportData;
 // thème : réglage propre à chaque appareil (gardé dans le navigateur)
 // couleur de la barre du téléphone : le ciel sur les écrans « Brume » (toujours sombres), le mur ailleurs
-function themeBar(){const t=document.documentElement.dataset.theme,sky=['semaine','programme'].includes(document.documentElement.dataset.vue),bg=getComputedStyle(document.body).backgroundColor;
+function themeBar(){const t=document.documentElement.dataset.theme,sky=['semaine','programme','progres'].includes(document.documentElement.dataset.vue),bg=getComputedStyle(document.body).backgroundColor;
  for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=sky?'#1b2c38':t?bg:m.media.includes('dark')?'#101a17':'#e6ebe7'}
 function setTheme(t){try{t?localStorage.setItem('carnet-theme',t):localStorage.removeItem('carnet-theme')}catch(e){}
  if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;

@@ -47,27 +47,6 @@ test('phrase : chaque situation a sa phrase', () => {
   assert.equal(p({ n: 1, total: 3, todo: false }), 'Une séance de faite. Aujourd\'hui, repos.');
 });
 
-test('batons : un trait par séance, le prochain en pointillés', () => {
-  const c = (h, x) => h.split(x).length - 1;
-  assert.equal(c(B.batons(19, true), 'class="b'), 19);
-  assert.equal(c(B.batons(19, true), 'class="nx'), 1);
-  assert.equal(c(B.batons(19, false), 'class="nx'), 0);
-  assert.equal(c(B.batons(0, true), 'class="nx'), 1);
-  assert.equal(c(B.batons(47, true), 'class="b'), 30);
-  assert.equal(B.batons(19, true), B.batons(19, true));
-});
-
-test('semaines : pleines, entamée, à venir', () => {
-  const c = (h, x) => h.split(x).length - 1;
-  const h = B.semaines([1, 1, 0.5], 8);
-  assert.equal(c(h, 'class="b"'), 3);
-  assert.equal(c(h, 'class="nx"'), 6);
-  assert.match(h, /2 semaines complètes sur 8/);
-  assert.equal(c(B.semaines([], 0), 'class="nx"'), 4);
-  assert.equal(c(B.semaines(Array(5).fill(1), 0), 'class="b"'), 5);
-  assert.equal(c(B.semaines(Array(30).fill(1), 0), 'class="b"'), 10);
-});
-
 test('perfs : répétitions et secondes sans charge, course par distance, échauffement ignoré', () => {
   const l = B.perfs([
     { date: '2026-11-01', status: 'done', type: 'muscu', ex: [{ n: 'Pompes', s: '3', r: '10', kg: '' }, { n: 'Gainage', s: '3', r: '30 s', kg: '' }, { n: 'Échauffement', s: '1', r: '8 min', kg: '' }] },
@@ -142,4 +121,11 @@ test('jauges : part faite, semaine en cours, 12 au plus', () => {
   assert.equal(c(B.jauges(Array(5).fill(1), 0), '<b'), 8);
   assert.match(B.jauges(Array(30).fill(1), 0), /class="on"/);
   assert.equal(c(B.jauges(Array(30).fill(1), 0), '<b') <= 12, true);
+});
+
+test('courbe : un trait et un dernier point, rien avec une seule valeur', () => {
+  assert.equal(B.courbe([8]), '');
+  assert.match(B.courbe([8, 9, 11]), /class="c-p" d="M330\.0 10\.0h/);
+  assert.equal(B.courbe(Array.from({ length: 40 }, (_, i) => i)).match(/class="c-t" d="([^"]*)"/)[1].split('C').length, 8);
+  assert.doesNotMatch(B.courbe([5, 5, 5]), /NaN/);
 });

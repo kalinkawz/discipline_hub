@@ -36,12 +36,8 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 :is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition],[data-vue=profil]) section:not([hidden]){flex:1;display:flex;flex-direction:column}
 .mur,.sol{padding:0 6px}
 .mur{padding-top:6px;padding-bottom:22px;color:var(--encre)}
-.tally{display:block;height:auto;width:min(100%,calc(var(--g)*88px));overflow:visible}
-.tally path{fill:none;stroke:var(--encre);stroke-linecap:round}
-.tally .nx{stroke-width:3;stroke-dasharray:.5 8;opacity:.6}
 .mur-h{font:800 clamp(2.1rem,11.6vw,2.7rem)/.97 var(--titre);margin:14px 0 0;text-wrap:balance}
 .mur-p{margin:9px 0 0;font-size:.97rem;line-height:1.35;text-wrap:pretty}
-@media(prefers-reduced-motion:no-preference){.tally .draw{stroke-dasharray:1;animation:trace .45s .35s ease-out both}@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
 .sol{position:relative;isolation:isolate;flex:1;color:var(--sur);padding-top:28px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .sol::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--sol);border-top:9px solid var(--jaune)}
 .sol button:focus-visible,.sol summary:focus-visible{outline-color:var(--jaune)}
@@ -100,7 +96,6 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .mbk{background:none;color:var(--encre);padding:0 12px 0 0;font-weight:650}
 .mbk::before{content:"";display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);margin:0 9px 1px 3px}
 .mbk+.mur-h{margin-top:4px}
-.tally.wk{width:min(100%,340px)}
 .mb2w{display:block;width:100%;margin-top:12px}
 :is(#v-programme,#v-progres,#v-nutrition,#v-profil) .sol{--card:transparent;--ink:var(--sur);--mute:var(--sur2);--line:var(--trait);--fill:var(--sol2);--bg:var(--sol2);--tx:var(--sur);--blue:var(--sur);--bluet:transparent;padding-top:15px}
 .dsq{flex:none;width:46px;height:46px;border-radius:5px;background:var(--sol2);color:var(--sur);display:grid;place-items:center;font:700 1.18rem/1 var(--titre)}
@@ -137,45 +132,14 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .mtp summary{min-height:68px;font-weight:650}.pg-tips{padding-bottom:16px}.pg-tips p{color:var(--sur2)}
 
 /* ---------- Suivi ---------- */
-/* mur de même hauteur sur toutes les pages : la ligne jaune ne bouge pas quand on en ouvre une.
-   Le texte prend sa place, le dessin occupe le reste (et rétrécit s'il le faut). */
-#svHead{display:flex;flex-direction:column;flex:none;height:17.5rem}
-#svHead>p{flex:none}
-.svd{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-top:2px}
-.svd svg{flex:0 1 auto;min-height:0;margin:0}
-.svd .svl{flex:none;width:100%}
-.svn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.svtop .mli{min-height:54px;padding:6px 0}
 .nb .ttl .mbk{align-self:flex-start;font-size:1rem;font-family:var(--texte)}
-.courbe{display:block;width:100%;max-width:420px;height:auto;margin-top:16px;overflow:visible}
-.courbe path{fill:none;stroke:light-dark(#1d5c4a,#7fcab0);stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
-.courbe circle{fill:var(--jaune);stroke:var(--encre);stroke-width:3}
-.svl{display:flex;justify-content:space-between;gap:16px;max-width:420px;margin:10px 0 0;font-size:.8824rem;color:var(--encre2)}.svl b{color:var(--encre);font-weight:650;text-align:right}
 .mli>span:first-child{flex:1;min-width:0}.mli strong{flex:none;font:700 1.47rem/1 var(--titre)}
 .svh{font:650 1rem var(--texte);margin:20px 0 10px}
 .svt{list-style:none;margin:0;padding:0}.svt li{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:52px;border-bottom:1px solid var(--trait);font-size:.9412rem}.svt b{font-weight:500;color:var(--sur2);text-align:right}
-.vsh{display:flex;justify-content:space-between;padding:10px 0 2px;color:var(--sur2);font-weight:600;font-size:.8824rem}
-.vs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:10px;align-items:center;min-height:62px;border-bottom:1px solid var(--trait)}
-.vs span{text-align:center;font-size:.9412rem;line-height:1.25}.vs b{font:700 1.47rem/1 var(--titre);color:var(--sur2);white-space:nowrap}.vs b:last-child{text-align:right}.vs b.w{color:var(--jaune);font-size:1.95rem}
-#v-progres .sol{--red:#ffb4a8}
-#v-progres #perSeg{margin:18px 0 14px}
-#v-progres .fchips{margin:0 -22px 4px;padding:4px 22px 8px}
-#v-progres .fchips button{min-height:44px;border-radius:8px;background:var(--sol2);color:var(--sur)}#v-progres .fchips button[aria-pressed=true]{background:#fff;color:#1d5c4a}
-#v-progres .fchips .tic{background:none;color:inherit}
-#v-progres .month{font:750 1.47rem/1 var(--titre);text-transform:none;letter-spacing:0;color:var(--sur);margin:22px 0 4px}#v-progres .month::first-letter{text-transform:uppercase}
-#v-progres .jrow{border:0;border-bottom:1px solid var(--trait);border-radius:0;margin:0;background:none}
-#v-progres .jrow>summary{padding:10px 0;min-height:68px}#v-progres .jrow>summary::after{content:"";width:9px;height:9px;margin:0 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.7;color:var(--sur)}#v-progres .jrow[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
-#v-progres .jrow .tic{width:46px;height:46px;border-radius:5px;background:var(--jaune);color:var(--noir)}#v-progres .jrow.pl .tic{background:var(--sol2);color:var(--sur)}
-#v-progres .jrow b{font-weight:650}#v-progres .jrow small,.sol .jm{font-weight:400;font-size:.8529rem}#v-progres .jrow .jd{font-weight:500;font-size:.9412rem;color:var(--sur2)}
-#v-progres .jb{padding:0 0 12px 60px}#v-progres .jex li span{font-weight:400}#v-progres .jex b{font-weight:500;color:var(--sur2)}#v-progres .jn{font-weight:400}#v-progres .jedit{min-height:44px;font-weight:600}
-#v-progres .weeks{margin-top:26px}#v-progres .weeks .col b{border-radius:4px 4px 0 0}#v-progres .weeks .col b.ok{background:var(--jaune)}#v-progres .weeks .col b.cur:not(.ok){background:var(--sur)}
-#v-progres .weeks span,#v-progres .wl span,#v-progres .goal em{font-size:.7059rem;font-weight:500}
-#v-progres .row{--c:var(--jaune)!important}#v-progres .row b{font-weight:600}
+.sol .jm{font-weight:400;font-size:.8529rem}
 /* deux courbes : trait plein jaune = pesées, pointillés = estimation */
 .lg{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-size:.8824rem}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:22px;border-top:3px solid var(--c)}.lg .d{border-top:3px dashed var(--sur)}
 .chart .l2{fill:none;stroke:var(--sur);stroke-width:2;stroke-dasharray:5 5;stroke-linejoin:round}
-#v-progres .big{font:750 1.95rem/1 var(--titre);letter-spacing:0}#v-progres .chart .tip{background:#fff;color:#1d5c4a}#v-progres .chart .ax{font:.7059rem var(--texte)}#v-progres .chart .none{background:none}
-#v-progres .goal em,#v-progres #pPoids .stat .big,#v-progres #pPoids .stat .note{display:none}#v-progres .delta{color:var(--sur);font-weight:600}
-#v-progres .tbl{font-size:.9412rem}#v-progres .tbl summary{min-height:48px;font-weight:600}#v-progres .mrow{min-height:48px;background:none;padding:0;border-radius:0;border-bottom:1px solid var(--trait);color:var(--sur);font-weight:400;align-items:center}
 
 /* ---------- Nutrition ---------- */
 .mgs{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:14px;max-width:520px}
@@ -274,8 +238,6 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .qm button[aria-pressed=true]{background:#1d5c4a;color:#fff;box-shadow:none;text-decoration:none}.qm .qm-a,.qm .qm-i button{background:var(--fill);color:var(--ink);box-shadow:none;text-decoration:none}.qm-i{display:flex;flex:1 1 150px;align-items:center;gap:8px;font-weight:600;font-size:.9412rem;white-space:nowrap}.qm-i span{flex:1;text-align:center}.qm .qm-i button{flex:0 0 46px;font-size:1.2rem}
 
 /* ---------- Suivi : mon année ---------- */
-.tally.wk+.svl{max-width:340px}
-.svn>[data-sv=annee]{grid-column:1/-1}
 .sol .an-h{align-items:center;margin:0}.sol .an-h h2{font:750 1.95rem/1 var(--titre)}.an-h button:disabled{opacity:.3}
 .an-l{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 16px;padding:0;font-size:.8824rem;color:var(--sur2)}
 .an-l li{display:flex;align-items:center;gap:7px}.an-l svg{width:15px;height:15px}.an-l b{color:var(--sur);font-weight:650}

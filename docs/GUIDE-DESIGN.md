@@ -1,6 +1,6 @@
 # Guide graphique et d'utilisation
 
-Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par Nico le 28/12/2026) pour Aujourd'hui, Programme et la barre d'onglets, **« Le mur »** pour tous les autres écrans. Un nouvel écran refait passe à « Brume ». Les principes, les éléments et le ton de « Le mur » restent valables dans les deux ; seule l'apparence change.
+Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par Nico le 28/12/2026) pour Aujourd'hui, Programme, Suivi et la barre d'onglets, **« Le mur »** pour tous les autres écrans. Un nouvel écran refait passe à « Brume ». Les principes, les éléments et le ton de « Le mur » restent valables dans les deux ; seule l'apparence change.
 
 # « Brume »
 
@@ -11,7 +11,9 @@ Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par N
 - **Téléphone :** tout tient dans une colonne, onglets en bulle en bas. **Ordinateur** (dès 900 px) : onglets en pilule en haut, deux colonnes sur 1240 px maximum, la semaine devient une liste.
 - **Semaine :** point pêche = prévu, fond ou coche pêche = fait, contour blanc = jour choisi.
 - **Programme :** le titre dit le programme et la semaine ; une jauge par semaine (remplie = part faite, contour blanc = en cours) remplace les bâtons. Pastille du jour : pêche = faite, contour blanc = aujourd'hui, pointillés = à rattraper. Téléphone : la séance s'ouvre dans la liste, exercices repliés. Ordinateur : liste à gauche, séance choisie à droite avec ses exercices.
-- **Pages de réglage :** « Retour » en pilule en haut à gauche, grand titre, une seule carte (720 px maximum).
+- **Suivi :** le titre donne la réponse (« Tu es plus fort »). Téléphone : la courbe du meilleur progrès, deux autres exercices, « Tous mes exercices ». Ordinateur : liste à gauche, exercice choisi à droite. En bas, six tuiles d'un seul chiffre (année, forme, face-à-face, séances, poids, records). Semaines en gélules et meilleure valeur du face-à-face : pêche = objectif tenu ou gagné.
+- **Courbe d'exercice :** trait pêche de 4, voile à 10 % dessous, dernier point blanc, valeurs de départ et d'arrivée dessous.
+- **Pages de réglage et de détail :** « Retour » en pilule en haut à gauche, grand titre, une seule carte (720 px maximum).
 - L'accueil n'affiche plus les bâtons ni la phrase sur les charges (elle reste dans Suivi).
 
 # « Le mur »
@@ -111,9 +113,8 @@ La part de séries réussies ne s'affiche que pour les séances où l'objectif a
 
 - **Aujourd'hui :** la date et une phrase sur les 30 derniers jours ; la séance du jour et « Commencer » ; la semaine, avec les séances du programme à venir ; le prochain repas ; l'eau, + ou - 1 verre.
 - **Programme :** semaines en jauges ; les séances de la semaine, celle du jour dépliée. « Modifier » regroupe « Ma situation change » (matériel, coupure du club, jours de club, nombre de séances, repos complet : une ou deux questions, un aperçu de la semaine, puis valider ; ce qui est déjà noté reste en haut et s'annule), « Mes haltères » (barre et disques : seules les charges montables sont proposées, le montage s'affiche pendant la séance), « Mes records », ajuster, changer et les conseils. Dans le programme Athlète, l'objectif affiché est un seul nombre de répétitions ; il monte dans sa fourchette, puis c'est la charge. En semaine 4, un test de record est proposé dans la séance, jamais imposé ; le Suivi garde les records (1RM testé ou estimé, répétitions max).
-- **Suivi :** « Plus fort » et une courbe, puis seulement les 3 meilleurs exercices et « Tous mes exercices ». En bas, 5 boutons : « Mon année », « Tu es chaud », Face-à-face, Mes séances, Mon poids.
+- **Suivi :** « Plus fort » et une courbe, puis seulement les 3 meilleurs exercices et « Tous mes exercices ». En bas, 6 tuiles : « Mon année », « Tu es chaud », Face-à-face, Mes séances, Mon poids, Mes records.
   - Une performance s'écrit toujours avec ses séries et ses reps : « 5 × 5 à 95 kg » (ce qui a été fait, sinon ce qui était prévu).
-  - Le mur garde la même hauteur sur toutes les pages du Suivi, et le retour prend la place du titre : la ligne jaune ne bouge pas.
 - **Mon année :** page ouverte depuis le Suivi, une case par jour, un petit calendrier par mois. Case pleine = séance faite, foncée = repos, contour = pas encore arrivé ou avant la première séance notée (jamais montré comme un trou). Deux séances le même jour : une forme dans l'autre. Toucher un mois ouvre ses séances. Ce qui est prévu reste dans le Calendrier.
 - **Face-à-face :** page ouverte depuis le Suivi, toi contre toi d'avant. On choisit l'adversaire (1 mois, 2 mois, 1 an).
 - **Nutrition :** une phrase et deux jauges (calories et protéines prévues ; un écart noté remplace le repas prévu), même hauteur de mur pour les trois sous-onglets ; à plusieurs dans le foyer, une ligne de jauges et une ligne de portion par personne, jamais de jauge combinée ; « Qui mange ? » dans la fiche d'un repas ; repas du jour à cocher, eau en bâtons ; sous-onglets Semaine et Courses. Dans Semaine, « Choisir mes envies » : on touche les aliments voulus, rangés par type, et l'appli fait les menus seulement avec eux ; les repas choisis à la main, déjà mangés ou passés ne bougent pas. En haut de Semaine, « Bilan de la semaine » : gras perdu estimé (7 700 kcal par kilo), sur les repas cochés et les écarts notés (petit-déjeuner facultatif), avec la balance à côté. Un jour où moins de la moitié des besoins est coché, ou avec un écart sans calories, est laissé de côté et proposé dans « Jours à compléter ». Toucher un repas ouvre les idées, « Écart » et le détail.

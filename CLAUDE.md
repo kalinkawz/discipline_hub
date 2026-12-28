@@ -8,7 +8,7 @@
   Ne pas renommer ces clés ni ids : les données existantes doivent toujours se charger.
 - `js/app.js` est enveloppé dans un bloc `{ }` (script classique, chargé en `defer` après
   le module `js/cloud.js`, qui définit `window.carnetCloud`).
-- Style « Brume » (validé par Nico le 28/12/2026) : en cours de déploiement, un écran à la fois. Fait : Aujourd'hui, Programme et la barre d'onglets (`css/brume.css`, chargé après `mur.css`, tout y est limité à `[data-vue=semaine]` et `[data-vue=programme]` sauf `nav`). Les autres écrans restent en « Le mur » (`css/mur.css`). Règles des deux styles : `docs/GUIDE-DESIGN.md`. Seule chose flottante : la barre d'onglets, en bulle en bas (choix de Nico) sur téléphone et en pilule en haut sur ordinateur ; le contenu garde une marge pour ne pas passer dessous.
+- Style « Brume » (validé par Nico le 28/12/2026) : en cours de déploiement, un écran à la fois. Fait : Aujourd'hui, Programme, Suivi et la barre d'onglets (`css/brume.css`, chargé après `mur.css`, tout y est limité aux `[data-vue=…]` de ces écrans sauf `nav`). Les autres écrans restent en « Le mur » (`css/mur.css`). Règles des deux styles : `docs/GUIDE-DESIGN.md`. Seule chose flottante : la barre d'onglets, en bulle en bas (choix de Nico) sur téléphone et en pilule en haut sur ordinateur ; le contenu garde une marge pour ne pas passer dessous.
 - Après un changement des fichiers de l'appli, changer `VERSION` dans `sw.js`
   (et ajouter tout nouveau fichier à `SHELL`).
 - Programmes : catalogue dans `js/programmes-data.js`, moteur pur dans `js/programmes.js`

@@ -1,4 +1,18 @@
-# Guide graphique et d'utilisation : « Le mur »
+# Guide graphique et d'utilisation
+
+Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par Nico le 28/12/2026) pour Aujourd'hui et la barre d'onglets, **« Le mur »** pour tous les autres écrans. Un nouvel écran refait passe à « Brume ». Les principes, les éléments et le ton de « Le mur » restent valables dans les deux ; seule l'apparence change.
+
+# « Brume »
+
+- **Fond :** un paysage de montagnes dans la brume au crépuscule, fixe derrière le contenu (`img/paysage-*.webp`, dessiné pour l'appli). Toujours sombre, quel que soit le thème.
+- **Cartes** (`.carte`) : verre sombre `rgba(22,33,38,.66)` avec flou, bord blanc à 12 %, arrondi 28 à 34. Une carte = un sujet.
+- **Pêche `#ffb99a`**, seule couleur vive : agir, ou c'est fait. Texte dessus : `#1b282d`. Le reste est blanc, ou blanc à 80 % pour le détail.
+- **Police : Figtree.** Date en 300 et très grande (45 sur téléphone, 84 sur ordinateur), titres en 500, texte en 400. Pas de majuscules.
+- **Téléphone :** tout tient dans une colonne, onglets en bulle en bas. **Ordinateur** (dès 900 px) : onglets en pilule en haut, deux colonnes sur 1240 px maximum, la semaine devient une liste.
+- **Semaine :** point pêche = prévu, fond ou coche pêche = fait, contour blanc = jour choisi.
+- L'accueil n'affiche plus les bâtons ni la phrase sur les charges (elle reste dans Suivi).
+
+# « Le mur »
 
 Choisi par Nico le 22/12/2026. À suivre pour toute évolution de Discipline Hub.
 Maquettes : `docs/design/` (chiffres d'exemple).
@@ -93,7 +107,7 @@ La part de séries réussies ne s'affiche que pour les séances où l'objectif a
 
 # 3. Les écrans
 
-- **Aujourd'hui :** séances faites et ce qu'elles rapportent ; la séance du jour et « Commencer » ; la semaine, avec les séances du programme à venir ; le prochain repas ; + 1 verre d'eau.
+- **Aujourd'hui :** la date et une phrase sur les 30 derniers jours ; la séance du jour et « Commencer » ; la semaine, avec les séances du programme à venir ; le prochain repas ; l'eau, + ou - 1 verre.
 - **Programme :** semaines en bâtons ; les séances de la semaine, celle du jour dépliée. « Modifier » regroupe « Ma situation change » (matériel, coupure du club, jours de club, nombre de séances, repos complet : une ou deux questions, un aperçu de la semaine, puis valider ; ce qui est déjà noté reste en haut et s'annule), « Mes haltères » (barre et disques : seules les charges montables sont proposées, le montage s'affiche pendant la séance), « Mes records », ajuster, changer et les conseils. Dans le programme Athlète, l'objectif affiché est un seul nombre de répétitions ; il monte dans sa fourchette, puis c'est la charge. En semaine 4, un test de record est proposé dans la séance, jamais imposé ; le Suivi garde les records (1RM testé ou estimé, répétitions max).
 - **Suivi :** « Plus fort » et une courbe, puis seulement les 3 meilleurs exercices et « Tous mes exercices ». En bas, 5 boutons : « Mon année », « Tu es chaud », Face-à-face, Mes séances, Mon poids.
   - Une performance s'écrit toujours avec ses séries et ses reps : « 5 × 5 à 95 kg » (ce qui a été fait, sinon ce qui était prévu).
@@ -103,7 +117,7 @@ La part de séries réussies ne s'affiche que pour les séances où l'objectif a
 - **Nutrition :** une phrase et deux jauges (calories et protéines prévues ; un écart noté remplace le repas prévu), même hauteur de mur pour les trois sous-onglets ; à plusieurs dans le foyer, une ligne de jauges et une ligne de portion par personne, jamais de jauge combinée ; « Qui mange ? » dans la fiche d'un repas ; repas du jour à cocher, eau en bâtons ; sous-onglets Semaine et Courses. Dans Semaine, « Choisir mes envies » : on touche les aliments voulus, rangés par type, et l'appli fait les menus seulement avec eux ; les repas choisis à la main, déjà mangés ou passés ne bougent pas. En haut de Semaine, « Bilan de la semaine » : gras perdu estimé (7 700 kcal par kilo), sur les repas cochés et les écarts notés (petit-déjeuner facultatif), avec la balance à côté. Un jour où moins de la moitié des besoins est coché, ou avec un écart sans calories, est laissé de côté et proposé dans « Jours à compléter ». Toucher un repas ouvre les idées, « Écart » et le détail.
 - **Profil :** 6 lignes : objectifs, échéances, foyer et goûts, recettes et ingrédients (une ligne de boutons par type d'aliment, puis la liste ; étiquettes personnelles dessous), minuteur, réglages et compte. L'échéance la plus proche est la phrase du haut. Le mur garde la même hauteur sur toutes les pages.
 - **Première ouverture :** 4 questions (sport, objectif, matériel, niveau), puis Aujourd'hui avec la première séance prête.
-- **Sur PC :** même contenu, colonne centrée de 760 px maximum ; le mur et le vert vont jusqu'aux bords.
+- **Sur PC** (sauf Aujourd'hui) **:** même contenu, colonne centrée de 760 px maximum ; le mur et le vert vont jusqu'aux bords.
 
 Touchers visés : lancer sa séance 1, voir les exercices 1, choisir un dîner 3, voir une charge 1 ou 2, premier programme 4 ou 5.
 

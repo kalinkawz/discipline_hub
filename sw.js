@@ -2,11 +2,12 @@
 // Stratégie « réseau d'abord » : avec du réseau, on a toujours la dernière version ;
 // sans réseau (ou s'il met plus de 3 s à répondre), on sert la copie en cache.
 // Changer VERSION renouvelle le cache.
-const VERSION='hub-2026-12-28-sans-calendrier';
+const VERSION='hub-2026-12-28-brume';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'css/cloud.css', 'css/mur.css',
-  'fonts/nunito-latin.woff2', 'fonts/instrument-sans-latin.woff2', 'fonts/big-shoulders-latin.woff2',
+  'css/app.css', 'css/cloud.css', 'css/mur.css', 'css/brume.css',
+  'fonts/nunito-latin.woff2', 'fonts/instrument-sans-latin.woff2', 'fonts/big-shoulders-latin.woff2', 'fonts/figtree-latin.woff2',
+  'img/paysage-telephone.webp', 'img/paysage-ordinateur.webp',
   'js/app.js', 'js/bilan.js', 'js/aliments.js', 'js/assiette.js', 'js/records.js', 'js/cloud.js', 'js/firebase-config.js', 'js/programmes.js', 'js/programmes-data.js',
   'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js',
   'data/ciqual.json',

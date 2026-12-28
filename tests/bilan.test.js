@@ -36,12 +36,12 @@ test('quand : mois, sinon semaines', () => {
 
 test('phrase : chaque situation a sa phrase', () => {
   const p = o => B.phrase({ n: 0, total: 0, doneToday: false, todo: true, ...o });
-  assert.equal(p({}), 'Ton premier bâton t\'attend.');
+  assert.equal(p({}), 'Ta première séance t\'attend.');
   assert.equal(p({ total: 12 }), 'On s\'y remet ?');
   assert.equal(p({ n: 1, total: 1 }), 'Une séance de faite. La 2e t\'attend.');
   assert.equal(p({ n: 19, total: 40 }), 'Déjà 19 séances. La 20e t\'attend.');
   assert.equal(p({ n: 20, total: 41, doneToday: true, todo: false }), 'C\'est fait. 20 séances en 30 jours.');
-  assert.equal(p({ n: 1, total: 1, doneToday: true, todo: false }), 'C\'est fait. Ton premier bâton est sur le mur.');
+  assert.equal(p({ n: 1, total: 1, doneToday: true, todo: false }), 'C\'est fait. Ta première séance est notée.');
   assert.equal(p({ n: 1, total: 9, doneToday: true, todo: false }), 'C\'est fait. Tu es reparti.');
   assert.equal(p({ n: 19, total: 40, todo: false }), 'Déjà 19 séances. Aujourd\'hui, repos.');
   assert.equal(p({ n: 1, total: 3, todo: false }), 'Une séance de faite. Aujourd\'hui, repos.');

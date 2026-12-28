@@ -118,8 +118,8 @@
 
   // Phrase de l'accueil. n : séances des 30 derniers jours, total : toutes, todo : une séance attend aujourd'hui
   function phrase({ n, total, doneToday, todo }) {
-    if (doneToday) return 'C\'est fait. ' + (total <= 1 ? 'Ton premier bâton est sur le mur.' : n <= 1 ? 'Tu es reparti.' : `${n} séances en 30 jours.`);
-    if (!total) return 'Ton premier bâton t\'attend.';
+    if (doneToday) return 'C\'est fait. ' + (total <= 1 ? 'Ta première séance est notée.' : n <= 1 ? 'Tu es reparti.' : `${n} séances en 30 jours.`);
+    if (!total) return 'Ta première séance t\'attend.';
     if (!n) return 'On s\'y remet ?';
     return (n === 1 ? 'Une séance de faite.' : `Déjà ${n} séances.`) + (todo ? ` La ${n + 1}e t'attend.` : ' Aujourd\'hui, repos.');
   }

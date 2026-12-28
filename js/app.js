@@ -102,7 +102,7 @@ function records(){
 }
 const agoTxt=k=>{const n=-daysTo(k);return n<=0?"aujourd'hui":n===1?'hier':n<7?`il y a ${n} jours`:n<14?'il y a 1 semaine':n<60?`il y a ${Math.round(n/7)} semaines`:`le ${dShort(k)}`};
 // ---------- Suivi : une page d'accueil (« plus fort ? ») et des pages de détail
-let svPage='',svBack=61,svAn=0;const svPc=matchMedia('(min-width:900px)');svPc.addEventListener('change',()=>{if(tab==='progres')renderSuivi();else if(tab==='nutrition')renderMeals()});const svY={};
+let svPage='',svBack=61,svAn=0;const svPc=matchMedia('(min-width:900px)');svPc.addEventListener('change',()=>{if(tab==='progres')renderSuivi();else if(tab==='nutrition')renderMeals();else if(tab==='profil')renderMe()});const svY={};
 const svF=(u,v)=>u==='kg'?fmtKg(v):u==='temps'?fmtT(v):u==='s'?v+' s':u==='reps'?v+' rép.':String(v);
 // « 20 kg de plus », « 3 min de moins »
 function svDiff(u,c){const d=Math.abs(c.now-c.old),m=c.now>c.old?'de plus':'de moins';
@@ -586,22 +586,22 @@ function focusEvent(){const ev=events();return ev.find(e=>daysTo(e.date)>=0)||ev
 function evCard(e){
  const d=daysTo(e.date),p=usePh()?phase(e):null,r=rule(e),ph=PH[p];
  const tot=r.prep+r.rec,pos=d>r.prep||d<-r.rec?null:(r.prep-d)/tot*100;
- return `<button type="button" class="evc" data-ev="${esc(e.id)}">
-  <div class="note">${esc(ETYPE[e.etype]||'Événement')}${e.cat?', '+esc(e.cat):''}, ${esc(parse(e.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</div>
-  <h3>${esc(e.name)}</h3>
-  ${ph?`<p style="margin:10px 0 0"><span class="ph" style="--pc:${ph.c}">${esc(ph.n)}</span></p><p class="m" style="margin:6px 0 0">${esc(advice(e,p))}</p>`:''}
-  ${usePh()?`<div class="tl" aria-hidden="true"><i style="flex:${r.prep-r.aff};background:rgba(255,255,255,.4)"></i><i style="flex:${r.aff};background:var(--jaune)"></i><i style="flex:${r.rec};background:rgba(255,255,255,.75)"></i>${pos!=null?`<span class="now" style="left:calc(${pos}% - 1px)"></span>`:''}</div>
-  <div class="tll"><span style="left:0">J-${r.prep}</span><span style="left:${(r.prep-r.aff)/tot*100}%">J-${r.aff}</span><span style="left:${r.prep/tot*100}%">J</span><span style="left:100%">J+${r.rec}</span></div>
-  <p class="note" style="margin:2px 0 0"><span style="color:rgba(255,255,255,.4)">■</span> Préparation <span style="color:var(--jaune)">■</span> Affûtage <span style="color:rgba(255,255,255,.75)">■</span> Récupération</p>`:''}
- </button>`;
+ return `<button type="button" class="carte evc" data-ev="${esc(e.id)}"><span class="ev-h"><b>${esc(e.name)}</b><span>Modifier</span></span><small>${esc(evDet(e,true))}</small>
+  ${usePh()?frise(r,p,pos):''}${ph?`<span class="ev-a">${esc(advice(e,p))}</span>`:''}</button>`;
 }
+// « Combat, Senior, samedi 20 février » ; l'année seulement quand elle évite une confusion
+function evDet(e,wd){const d=daysTo(e.date);return[ETYPE[e.etype]||'Événement',e.cat,parse(e.date).toLocaleDateString('fr-FR',{...(wd?{weekday:'long'}:{}),day:'numeric',month:'long',...(d>330||d<-60?{year:'numeric'}:{})}).replace(/(^| )1 /,'$11er ')].filter(Boolean).join(', ')}
+// préparation, affûtage (pêche), récupération ; le trait blanc est aujourd'hui
+function frise(r,p,pos){const on=x=>x?' class="on"':'';
+ return `<span class="fri" aria-hidden="true"><i style="flex:${r.prep-r.aff}"></i><i class="a" style="flex:${r.aff}"></i><i class="r" style="flex:${r.rec}"></i>${pos!=null?`<em style="left:calc(${pos}% - 1px)"></em>`:''}</span><span class="fri-l"><span${on(p==='prep')}>Préparation</span><span${on(p&&p!=='prep'&&p!=='base')}>Affûtage, puis récup</span></span>`}
 function renderEvents(){
  const ev=events(),f=focusEvent();
- if(!ev.length){$('evNext').innerHTML='';$('evList').innerHTML='';return}
+ if(!ev.length){$('evNext').innerHTML=$('evList').innerHTML=$('evPast').innerHTML='';return}
  $('evNext').innerHTML=f?evCard(f):'';
  const up=ev.filter(e=>e!==f&&daysTo(e.date)>=0),past=ev.filter(e=>e!==f&&daysTo(e.date)<0).reverse();
- const row=e=>`<button type="button" class="card" data-ev="${esc(e.id)}"><div class="t"><span>${esc(e.name)}</span><span class="note">${esc(cdTxt(daysTo(e.date)))}</span></div><div class="m">${esc(ETYPE[e.etype]||'Événement')}${e.cat?', '+esc(e.cat):''}, ${esc(parse(e.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}))}</div>${e.note?`<div class="m">${esc(e.note)}</div>`:''}</button>`;
- $('evList').innerHTML=(up.length?'<div class="month">À venir</div>'+up.map(row).join(''):'')+(past.length?'<div class="month">Passées</div>'+past.map(row).join(''):'');
+ const row=e=>{const d=daysTo(e.date);return`<button type="button" class="mli" data-ev="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${esc(evDet(e))}</small>${e.note?`<small>${esc(e.note)}</small>`:''}</span>${d<0?'':`<span class="ev-j">${d?`${d} jour${d>1?'s':''}`:"Aujourd'hui"}</span>`}</button>`};
+ $('evList').innerHTML=up.length?`<div class="carte lst">${up.map(row).join('')}</div>`:'';
+ $('evPast').innerHTML=past.length?`<div class="carte lst"><div class="pfh"><h2>Passées</h2></div>${past.map(row).join('')}</div>`:'';
 }
 
 /* ---------- formulaires mesure / échéance ---------- */
@@ -796,36 +796,47 @@ function renderMe(){
  const sp=typeof currentProgram==='function'&&currentProgram()?pgSport(currentProgram().sport):null;
  renderPf(nm,me);
 }
-// profil : six lignes, chacune ouvre sa page (même principe que le Suivi)
+// profil : la prochaine échéance et des lignes ; chacune ouvre sa page, ou s'affiche à droite sur ordinateur
 let pfPage='',pfFrom='semaine';
-const PF=['objectifs','echeances','foyer','recettes','reglages'];
-function pfGo(p){pfPage=p;history.pushState({pf:p},'');renderMe();scrollTo(0,0)}
-// les polices changent la longueur des textes : hauteur du mur recalculée quand elles sont là
+function pfGo(p){pfPage=p;if(svPc.matches){renderMe();return}history.pushState({pf:p},'');renderMe();scrollTo(0,0)}
+// les polices changent la longueur des textes : hauteur du haut recalculée quand elles sont là
 document.fonts?.addEventListener?.('loadingdone',()=>{if(tab==='profil')renderMe()});
 function pfBack(){if(history.state?.pf||(!pfPage&&history.state?.pfIn)){history.back();return}if(pfPage){pfPage='';renderMe();scrollTo(0,0)}else showTab(pfFrom)}
 addEventListener('popstate',e=>{if(tab!=='profil'||location.hash!=='#profil')return;pfPage=e.state?.pf||'';renderMe();scrollTo(0,0)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pf]');if(b)pfGo(b.dataset.pf);else if(e.target.closest('[data-pfback]'))pfBack()});
+// une échéance en clair : titre sur deux lignes, nom, poids par rapport à la limite
 function evSay(e){const d=daysTo(e.date),lp=seriesPoids().sort((a,b)=>a.d.localeCompare(b.d)).pop(),lim=num(e.wlim);
- const h=d>1?`${e.name} dans ${d} jours.`:d===1?`${e.name}, c'est demain.`:d===0?`${e.name}, c'est aujourd'hui.`:`${e.name}, c'est passé. Récupère.`;
  const gap=lp&&lim>0?Math.round((lp.v-lim)*10)/10:null;
- return[h,d<0||gap==null?'':gap>0?`Encore ${fmtKg(gap)} pour passer sous ${fmtKg(lim)}.`:`Tu es sous la limite de ${fmtKg(lim)}.`]}
+ return{t:d>1?['Dans',d+' jours']:d===1?['C\'est','demain']:d===0?['C\'est','aujourd\'hui']:['C\'est passé,','récupère'],
+  h:d>1?`${e.name} dans ${d} jours.`:d===1?`${e.name}, c'est demain.`:d===0?`${e.name}, c'est aujourd'hui.`:`${e.name}, c'est passé. Récupère.`,
+  k:d<0||gap==null?'':gap>0?`Encore ${fmtKg(gap)} pour passer sous ${fmtKg(lim)}.`:`Tu es sous la limite de ${fmtKg(lim)}.`}}
+const durTxt=s=>s<60?`${s} s`:`${Math.floor(s/60)} min${s%60?` ${s%60} s`:''}`;
+let pfTop=()=>{};
 function renderPf(nm,me){
+ const pc=svPc.matches,cur=pfPage||(pc?me?'echeances':'foyer':'');
  const ev=focusEvent(),ps=profiles(),nr=myRecipes().length,ni=myIngs().length,pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
- const mur=(h,p)=>`<p class="mur-h">${esc(h)}</p>${p?`<p class="mur-p">${esc(p)}</p>`:''}`,row=(k,t,d)=>`<button type="button" class="mli" ${k==='timer'?'data-pftimer':`data-pf="${k}"`}><span><b>${t}</b><small>${esc(d)}</small></span></button>`;
- const obj=`${goal} séances par semaine, ${fmtL(wGoal)} d'eau`,rec=nr||ni?[nr?pl(nr,'recette'):'',ni?pl(ni,'ingrédient'):''].filter(Boolean).join(', '):'';
- const evs=ev?evSay(ev):null,upc=events().filter(e=>daysTo(e.date)>=0);
- const H={'':()=>evs?mur(...evs):me?mur(`Salut${nm?' '+nm:''}.`,'Aucune échéance en vue. Un combat ou une course à préparer ?'):mur('On fait connaissance ?','Ton âge, ta taille et ton poids servent à calculer tes portions.'),
-  objectifs:()=>mur(obj+' par jour.'),echeances:()=>evs?mur(...evs):mur('Rien en vue pour l\'instant.','Ajoute un combat, une course ou un événement. Ton programme s\'allège tout seul juste avant.'),
-  foyer:()=>mur(ps.length?`${pl(ps.length,'personne')} à table.`:'Qui mange à la maison ?','Les portions et les courses sont calculées pour chacun, selon ses goûts.'),
-  recettes:()=>mur(rec?rec.replace(/^./,c=>c.toUpperCase())+'.':'Tes recettes, à ta façon.','Tu les retrouves en préparant ta semaine de repas.'),reglages:()=>mur('Réglages et compte.')};
- // mur de même hauteur sur toutes les pages (celle du texte le plus long) : la ligne jaune ne bouge pas
- const hd=$('pfHead'),top=p=>{hd.innerHTML=`<button type="button" class="mbk" data-pfback>${p?'Profil':'Retour'}</button>`+H[p]();return hd.offsetHeight};
- hd.style.minHeight='';if(tab==='profil')hd.style.minHeight=Math.max(...Object.keys(H).map(top))+'px';top(pfPage);
- $('pfHome').innerHTML=(me?'':'<button type="button" class="mb1" data-pe="new-me">Créer mon profil</button>')
-  +row('objectifs','Mes objectifs',obj)+row('echeances','Mes échéances',upc.length?`${upc[0].name}, ${parse(upc[0].date).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`:'Aucune pour l\'instant')
-  +row('foyer','Foyer et goûts',ps.length?pl(ps.length,'personne'):'Personne pour l\'instant')+row('recettes','Recettes et ingrédients',rec||'Aucune recette pour l\'instant')
-  +row('timer','Minuteur de rounds','Rounds, repos et bips')+row('reglages','Réglages et compte','Thème, sauvegarde, connexion');
- for(const d of document.querySelectorAll('[data-pfp]'))d.hidden=d.dataset.pfp!==pfPage}
+ const say=ev?evSay(ev):null,recs=[nr?pl(nr,'recette'):'',ni?pl(ni,'ingrédient'):''].filter(Boolean);
+ // titre sur deux lignes, puis une phrase
+ const H={'':()=>!me?['On fait','connaissance ?','Ton âge, ta taille et ton poids servent à calculer tes portions.']:['Salut',nm,say?say.h:'Aucune échéance en vue. Un combat ou une course à préparer ?',say?.k],
+  objectifs:()=>[goal+' séances','par semaine',`Et ${fmtL(wGoal)} d'eau par jour.`],
+  echeances:()=>say?[...say.t,`${ev.name}. ${say.k}`]:['Rien en vue','pour l\'instant','Ajoute un combat, une course ou un événement. Ton programme s\'allège tout seul juste avant.'],
+  foyer:()=>ps.length?[pl(ps.length,'personne'),'à table','Les portions et les courses sont calculées pour chacun.']:['Qui mange','à la maison ?','Les portions et les courses sont calculées pour chacun.'],
+  recettes:()=>recs.length?[recs[0],recs[1]||'','Tu les retrouves en préparant ta semaine.']:['Tes recettes,','à ta façon','Tu les retrouves en préparant ta semaine.'],
+  reglages:()=>['Réglages','et compte','Tes données et ta connexion.'],
+  minuteur:()=>{const[r,w,p]=tVal();return r&&w?[pl(r,'round'),'de '+durTxt(w),`${durTxt(r*w+(r-1)*p)} en tout${p?', repos compris':''}.`]:['Minuteur','de rounds','Indique la durée d\'un round, par exemple 2:00.']}};
+ // sur téléphone, haut de même hauteur sur toutes les pages : rien ne bouge en passant de l'une à l'autre
+ const hd=$('pfHead'),put=p=>{const[a,b,c,x]=H[p]();hd.innerHTML=`<button type="button" class="mbk" data-pfback>${p?'Profil':'Retour'}</button><p class="mur-h">${esc(a)}${b?'<br>'+esc(b):''}</p><p class="mur-p">${esc(c)}${x?` <span>${esc(x)}</span>`:''}</p>`;return hd.offsetHeight};
+ pfTop=()=>{hd.style.minHeight='';if(pc)return put('');if(tab==='profil')hd.style.minHeight=Math.max(...Object.keys(H).map(put))+'px';put(pfPage)};pfTop();
+ const row=(k,t,d)=>`<button type="button" class="mli" data-pf="${k}"${pc&&cur===k?' aria-current="true"':''}><span><b>${t}</b><small>${esc(d)}</small></span></button>`;
+ let top='';
+ if(ev){const d=daysTo(ev.date),p=usePh()?phase(ev):null,r=rule(ev),pos=d>r.prep||d<-r.rec?null:(r.prep-d)/(r.prep+r.rec)*100;
+  top=`<button type="button" class="carte pfev" data-pf="echeances"${pc&&cur==='echeances'?' aria-current="true"':''}><span class="pfev-h">${d>0?`<strong>${d}</strong>`:''}<span><small>${d>1?'jours avant':d===1?'jour avant':d===0?'C\'est aujourd\'hui':'C\'est passé'}</small><b>${esc(ev.name)}</b></span></span>${usePh()?frise(r,p,pos):''}</button>`}
+ $('pfHome').innerHTML=(me?'':'<button type="button" class="mb1" data-pe="new-me">Créer mon profil</button>')+top+'<div class="carte lst">'
+  +row('objectifs','Mes objectifs',`${goal} séances, ${fmtL(wGoal)} d'eau`)+(ev?'':row('echeances','Mes échéances','Aucune pour l\'instant'))
+  +row('foyer','Foyer et goûts',ps.length?pl(ps.length,'personne'):'Personne pour l\'instant')+row('recettes','Recettes et ingrédients',recs.join(', ')||'Aucune recette pour l\'instant')
+  +row('minuteur','Minuteur de rounds','Rounds, repos et bips')+row('reglages','Réglages et compte','Sauvegarde, connexion')+'</div>';
+ $('pfHome').hidden=!pc&&!!cur;
+ for(const d of document.querySelectorAll('[data-pfp]'))d.hidden=d.dataset.pfp!==cur}
 function openN(k){
  nedit=k;const f=foodOf(k)||{};
  $('nTitle').textContent=k===today()?'Aujourd\'hui':dLong(k);
@@ -1094,7 +1105,7 @@ function renderMeals(){
  // foyer
  $('mProf').innerHTML=ps.length?ps.map((p,i)=>{const w=pWeight(p),e=Math.round(dayKcal(p,k)/10)*10;
   const g=num(p.goal),gt=g<0?'Perdre '+sgnKg(g).slice(1)+'/sem':g>0?'Prendre '+sgnKg(g).slice(1)+'/sem':'Garder son poids';
-  return`<button type="button" class="prow" style="--c:${PCOL[i%PCOL.length]}" data-pe="${esc(p.id)}"><span class="av" aria-hidden="true">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}${p.me?' (moi)':''}</b><small>${w?esc(fmtKg(w)):'Poids manquant'}, ${esc(gt.toLowerCase())}${p.taste?', '+esc(tasteTxt(p)):''}${num(p.adj)&&num(p.adj)!==1?`, portions ${num(p.adj)>1?'+':'−'}${Math.round(Math.abs(num(p.adj)-1)*100)} %`:''}</small></span><span class="kc">${w?`≈ ${e.toLocaleString('fr-FR')} kcal<small>${dayProt(p)} g de protéines</small>`:''}</span></button>`}).join('')
+  return`<button type="button" class="prow" style="--c:${PCOL[i%PCOL.length]}" data-pe="${esc(p.id)}"><span class="av" aria-hidden="true">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}${p.me?' (moi)':''}</b><small>${w?esc(fmtKg(w)):'Poids manquant'}${g||!p.taste?', '+esc(gt.toLowerCase()):''}${p.taste?', '+esc(tasteTxt(p).replace(/^./,c=>c.toLowerCase())):''}${num(p.adj)&&num(p.adj)!==1?`, portions ${num(p.adj)>1?'+':'−'}${Math.round(Math.abs(num(p.adj)-1)*100)} %`:''}</small></span><span class="kc">${w?`${e.toLocaleString('fr-FR')} kcal<small>${dayProt(p)} g de protéines</small>`:''}</span></button>`}).join('')
   :'<p class="note">Commence par créer ton profil : les portions et les courses sont calculées pour chaque personne du foyer.</p><button type="button" class="prow" data-pe="new-me"><span class="av" aria-hidden="true">+</span><span><b>Créer mon profil</b><small>Taille, âge, objectif. Ton poids vient de tes pesées.</small></span></button>';
  // semaine
  const pl=planOf(mWeek),cw=ymd(mWeek)===ymd(monday(new Date()));
@@ -1127,14 +1138,14 @@ function renderMeals(){
  const old=$('mIng').querySelector('.tyf')?.scrollLeft||0;
  $('mIng').innerHTML=(mi.length?'':`<p class="note">Crée ici les aliments que tu manges vraiment, avec leurs valeurs pour 100 g (sur l'étiquette).</p>`)
   +(here.length>1?`<div class="tyf" role="group" aria-label="Type d'aliment">${[{k:'',n:'Tout'},...here].map(t=>`<button type="button" data-ict="${t.k}" aria-pressed="${icType===t.k}">${esc(t.n)}</button>`).join('')}</div>`:'')
-  +L.map(({i,t})=>`<button type="button" class="rpick${off.includes(i.cat||'')?' ioff':''}" data-ie="${esc(i.id)}">${esc(i.name)}<small>${icType?'':esc(AL.byK[t].n)+', '}${esc(per100(uLine(i)))}${i.cat?', '+esc(i.cat):''}</small></button>`).join('');
+  +L.map(({i,t})=>`<button type="button" class="rpick${off.includes(i.cat||'')?' ioff':''}" data-ie="${esc(i.id)}">${esc(i.name)}<small>${icType?'':esc(AL.byK[t].n)+', '}${esc(per100(uLine(i)).replace(' · ',', '))}${i.cat?', '+esc(i.cat):''}</small></button>`).join('');
  // étiquettes : mise en pause (ses ingrédients ne sont plus proposés) et suppression (les ingrédients restent)
  const tags=ingCats();
- $('mTag').innerHTML=(tags.length?'<h2 class="nsec">Mes étiquettes</h2>':'')+tags.map(c=>{const n=mi.filter(i=>i.cat===c).length,o=off.includes(c);
+ $('mTag').innerHTML=(tags.length?'<div class="pfh"><h2>Mes étiquettes</h2></div>':'')+tags.map(c=>{const n=mi.filter(i=>i.cat===c).length,o=off.includes(c);
   return`<div class="tagl"><span><b>${esc(c)}</b><small>${n?`${n} ingrédient${n>1?'s':''}`:'Aucun ingrédient'}${o?', en pause':''}</small></span>${n?`<button type="button" class="mb2" data-icoff="${esc(c)}">${o?'Reprendre':'Mettre en pause'}</button>`:''}<button type="button" class="mb2 icdel" data-icdel="${esc(c)}" aria-label="Supprimer l'étiquette ${esc(c)}">Supprimer</button></div>`}).join('')
   +(off.includes('')&&mi.some(i=>!i.cat)?`<div class="tagl"><span><b>Sans étiquette</b><small>En pause</small></span><button type="button" class="mb2" data-icoff="">Reprendre</button></div>`:'');
  $('mIng').querySelector('.tyf')?.scrollTo(old,0);
- $('mRec').innerHTML=(mr.length?'':`<p class="note">Ajoute tes recettes pour les retrouver dans le planning.</p>`)+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')} · ≈ ${recKcal(r)} kcal${recProt(r)!=null?' · '+recProt(r)+' g prot.':''} la portion de base</small></button>`).join('');
+ $('mRec').innerHTML=(mr.length?'':`<p class="note">Ajoute tes recettes pour les retrouver dans le planning.</p>`)+mr.map(r=>`<button type="button" class="rpick" data-re="${esc(r.id)}">${esc(r.name)}<small>${esc(MEALN[r.meal]||'')}, environ ${recKcal(r)} kcal${recProt(r)!=null?' et '+recProt(r)+' g de protéines':''}</small></button>`).join('');
 }
 // profil
 function openP(p){
@@ -2165,7 +2176,7 @@ function showTab(t){if(t==='echeances'){showTab('profil');pfGo('echeances');retu
  const nt=t==='progres'?'suivi':t;
  for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',b.dataset.tab===nt);for(const s of TABS)$('v-'+s).hidden=s!==t;
  $('meBtn').setAttribute('aria-pressed',t==='profil');
- $('lt').textContent=TT[t];$('hDate').innerHTML=t==='semaine'?esc(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())).replace(' ','<br>'):'';themeBar();
+ $('lt').textContent=TT[t];$('hDate').innerHTML=t==='semaine'?esc(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())).replace(' ','<br>'):'';
  if(t==='programme')renderProg();else $('pgMod').hidden=true;
  scrollTo(0,0);
  if(t==='progres')renderProgress();
@@ -2182,21 +2193,22 @@ let tc={r:6,w:120,p:60,t:'savate',warn:true};try{Object.assign(tc,JSON.parse(loc
 $('tPre').innerHTML=PRE.map((x,i)=>`<button type="button" data-pre="${i}">${esc(x.n)}</button>`).join('');
 function tShow(){$('tR').value=tc.r;$('tW').value=fmtT(tc.w);$('tP').value=fmtT(tc.p);$('tType').value=tc.t;$('tWarn').checked=!!tc.warn;tTot()}
 function tRead(){tc={r:Math.min(60,Math.max(1,parseInt($('tR').value)||1)),w:secs($('tW').value)||tc.w,p:$('tP').value.trim()===''?0:secs($('tP').value),t:$('tType').value,warn:$('tWarn').checked};try{localStorage.setItem(TK,JSON.stringify(tc))}catch(e){}}
-function tTot(){const r=parseInt($('tR').value)||0,w=secs($('tW').value),p=secs($('tP').value);
+const tVal=()=>[parseInt($('tR').value)||0,secs($('tW').value)||0,secs($('tP').value)||0];
+function tTot(){const[r,w,p]=tVal();
  for(const b of $('tPre').children){const x=PRE[b.dataset.pre];b.setAttribute('aria-pressed',x.r===r&&x.w===w&&x.p===p&&x.t===$('tType').value)}
- $('tTot').textContent=r&&w?`Durée totale : ${fmtT(r*w+(r-1)*p)} (${r} × ${fmtT(w)}${p?', repos '+fmtT(p):''})`:'Indique la durée d\'un round, par ex. 2:00'}
+ $('tTot').textContent=r&&w?`${durTxt(r*w+(r-1)*p)} en tout${p?', repos compris':''}.`:'Indique la durée d\'un round, par exemple 2:00.';
+ if(tab==='profil'&&pfPage==='minuteur')pfTop()}
 let ac=null,run=null,tI=null,wl=null;
 function beep(f=880,d=.15,n=1){try{ac??=new(window.AudioContext||window.webkitAudioContext)();const t0=ac.currentTime;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.0001,t0+i*(d+.09));g.gain.exponentialRampToValueAtTime(.35,t0+i*(d+.09)+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+i*(d+.09)+d);o.connect(g).connect(ac.destination);o.start(t0+i*(d+.09));o.stop(t0+i*(d+.09)+d+.02)}}catch(e){}}
 const buzz=p=>{try{navigator.vibrate?.(p)}catch(e){}};
 async function lock(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){wl=null}}
 document.addEventListener('visibilitychange',()=>{if(run&&!run.paused&&document.visibilityState==='visible')lock()});
-const TPC={prep:'#636366',work:'#ff3b30',rest:'#007aff'};
 function tStart(){
  tRead();if(!tc.w)return;
  try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  const ph=[{k:'prep',d:10}];for(let i=1;i<=tc.r;i++){ph.push({k:'work',d:tc.w,i});if(i<tc.r&&tc.p)ph.push({k:'rest',d:tc.p,i})}
  run={ph,idx:0,end:Date.now()+10e3,paused:false,left:0,done:0,el:0,last:Date.now(),lastS:11,cfg:{...tc}};
- $('tSet').hidden=true;$('tEnd').hidden=true;$('tRun').hidden=false;$('tPause').textContent='Pause';
+ $('tEnd').hidden=true;$('tRun').hidden=false;if(!$('tdlg').open)$('tdlg').showModal();$('tPause').textContent='Pause';
  lock();clearInterval(tI);tI=setInterval(tick,100);tick();
 }
 function nextPhase(){
@@ -2215,12 +2227,12 @@ function tick(){
  if(s<run.lastS){run.lastS=s;
   if(p.k!=='work'&&s<=3&&s>=1)beep(880,.12);
   if(p.k==='work'&&run.cfg.warn&&s===10&&p.d>20){beep(1318,.08,2);buzz(150)}}
- $('tRun').style.setProperty('--pc',TPC[p.k]);
- $('tPh').textContent=p.k==='prep'?'Prépare-toi':p.k==='work'?'Round '+p.i:'Repos';
- $('tClk').textContent=fmtT(s);
  const nw=run.ph.filter(x=>x.k==='work').length;
- $('tInfo').textContent=p.k==='work'?`${p.i} / ${nw}`:p.k==='rest'?`Prochain : round ${p.i+1} / ${nw}`:`${nw} round${nw>1?'s':''} de ${fmtT(run.cfg.w)}`;
- $('tProg').style.width=(100-left/p.d*100)+'%';
+ $('tRun').dataset.k=p.k;
+ $('tPh').textContent=p.k==='prep'?'Prépare-toi':p.k==='work'?`Round ${p.i} sur ${nw}`:'Repos';
+ $('tClk').textContent=fmtT(s);
+ $('tInfo').textContent=p.k==='work'?'Travail':p.k==='rest'?`Ensuite, round ${p.i+1} sur ${nw}`:`${nw} round${nw>1?'s':''} de ${durTxt(run.cfg.w)}`;
+ $('tProg').style.strokeDashoffset=100*(1-left/p.d);
 }
 function tPause(){if(!run)return;
  if(run.paused){run.paused=false;run.end=Date.now()+run.left;run.last=Date.now();$('tPause').textContent='Pause';lock()}
@@ -2229,14 +2241,15 @@ function tPause(){if(!run)return;
 function tCleanup(){clearInterval(tI);tI=null;try{wl?.release()}catch(e){}wl=null}
 function tFinish(full){
  tCleanup();
- if(!run.done){run=null;$('tRun').hidden=true;$('tSet').hidden=false;return}
+ if(!run.done){$('tdlg').close();return}
  if(full){beep(1046,.4,3);buzz([400,150,400,150,400])}
  const c=run.cfg;
- $('tSum').textContent=`${run.done} round${run.done>1?'s':''} de ${fmtT(c.w)}${c.p?', repos '+fmtT(c.p):''} · ${Math.max(1,Math.round(run.el/6e4))} min au total.`;
+ $('tSum').textContent=`${run.done} round${run.done>1?'s':''} de ${durTxt(c.w)}${c.p&&run.done>1?', repos '+durTxt(c.p):''}, ${Math.max(1,Math.round(run.el/6e4))} min au total.`;
  $('tRun').hidden=true;$('tEnd').hidden=false;
 }
-function tOpen(pre){tCleanup();run=null;if(pre)Object.assign(tc,pre);tShow();$('tSet').hidden=false;$('tRun').hidden=$('tEnd').hidden=true;if(!$('tdlg').open)$('tdlg').showModal()}
-document.addEventListener('click',e=>{if(e.target.closest('[data-pftimer]'))tOpen()});
+// ouvre la page du minuteur dans Profil, déjà réglée
+function tOpen(pre){tCleanup();run=null;if(pre)Object.assign(tc,pre);showTab('profil');pfGo('minuteur');tShow()}
+tShow();
 $('tPre').onclick=e=>{const b=e.target.closest('[data-pre]');if(!b)return;const x=PRE[b.dataset.pre];Object.assign(tc,{r:x.r,w:x.w,p:x.p,t:x.t});tShow()};
 for(const i of['tR','tW','tP','tType'])$(i).addEventListener('input',tTot);
 $('tRm').onclick=()=>{$('tR').value=Math.max(1,(parseInt($('tR').value)||1)-1);tTot()};
@@ -2245,7 +2258,7 @@ $('tGo').onclick=tStart;$('tPause').onclick=tPause;
 $('tSkip').onclick=()=>{if(!run)return;if(run.paused)tPause();run.end=Date.now();tick()};
 $('tStop').onclick=()=>{if(run){tick();tFinish(false)}};
 $('tAgain').onclick=()=>{run=null;tStart()};
-$('tQuit').onclick=$('tClose').onclick=()=>$('tdlg').close();
+$('tQuit').onclick=()=>$('tdlg').close();
 $('tdlg').addEventListener('close',()=>{tCleanup();run=null});
 $('tSave').onclick=()=>{
  const c=run.cfg,n=run.done,dur=Math.max(1,Math.round(run.el/6e4)),fx=`${n} × ${fmtT(c.w)}${c.p?' / repos '+fmtT(c.p):''}`;
@@ -2292,16 +2305,6 @@ async function importData(text){
  return true;
 }
 $('dExport').onclick=exportData;
-// thème : réglage propre à chaque appareil (gardé dans le navigateur)
-// couleur de la barre du téléphone : le ciel sur les écrans « Brume » (toujours sombres), le mur ailleurs
-function themeBar(){const t=document.documentElement.dataset.theme,sky=['semaine','programme','progres','nutrition'].includes(document.documentElement.dataset.vue),bg=getComputedStyle(document.body).backgroundColor;
- for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=sky?'#1b2c38':t?bg:m.media.includes('dark')?'#101a17':'#e6ebe7'}
-function setTheme(t){try{t?localStorage.setItem('carnet-theme',t):localStorage.removeItem('carnet-theme')}catch(e){}
- if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
- themeBar();
- for(const b of document.querySelectorAll('#thSeg button'))b.setAttribute('aria-pressed',b.dataset.th===(t||''))}
-setTheme((()=>{try{const t=localStorage.getItem('carnet-theme');return t==='light'||t==='dark'?t:''}catch(e){return''}})());
-$('thSeg').onclick=e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)};
 window.carnetCloud?.then?.(c=>{
  const who=c?.user?.email;
  $('acctWho').textContent=who?`Connecté : ${who}. Tes données sont synchronisées entre tes appareils.`:'Données gardées sur cet appareil seulement.';

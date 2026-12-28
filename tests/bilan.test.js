@@ -130,3 +130,16 @@ test('année : bissextile, et année vide', () => {
   const v = B.annee([{ date: '2026-12-17', type: 'muscu', status: 'done' }], 2027, '2027-01-03');
   assert.equal(v.n, 0); assert.deepEqual(v.mois[0].jours.slice(0, 4).map(j => j.st), ['repos', 'repos', 'repos', 'avenir']);
 });
+
+test('jauges : part faite, semaine en cours, 12 au plus', () => {
+  const c = (h, x) => h.split(x).length - 1;
+  const h = B.jauges([1, 1, 0.5], 8);
+  assert.equal(c(h, '<b'), 8);
+  assert.equal(c(h, 'width:100%'), 2);
+  assert.match(h, /class="on"><b style="width:50%"/);
+  assert.match(h, /2 semaines complètes sur 8/);
+  assert.equal(c(B.jauges([], 0), '<b'), 4);
+  assert.equal(c(B.jauges(Array(5).fill(1), 0), '<b'), 8);
+  assert.match(B.jauges(Array(30).fill(1), 0), /class="on"/);
+  assert.equal(c(B.jauges(Array(30).fill(1), 0), '<b') <= 12, true);
+});

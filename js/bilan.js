@@ -139,6 +139,16 @@
     return `<svg class="tally" viewBox="0 0 ${g * 86} 68" style="--g:${g}" aria-hidden="true">${h}</svg>`;
   }
 
+  // Une petite jauge par semaine de programme (12 au plus). La dernière de parts est la semaine en cours.
+  // total : 0 pour un programme sans fin (blocs de 4).
+  function jauges(parts, total) {
+    const tot = total || Math.max(4, Math.ceil(parts.length / 4) * 4), from = Math.max(0, Math.min(tot - 12, parts.length - 6)), n = Math.min(12, tot - from);
+    let h = '';
+    for (let i = from; i < from + n; i++) h += `<i${i === parts.length - 1 ? ' class="on"' : ''}><b style="width:${Math.round(Math.min(1, parts[i] || 0) * 100)}%"></b></i>`;
+    const full = parts.filter(v => v >= 1).length;
+    return `<div class="jauges" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</div>`;
+  }
+
   // Un bâton par semaine de programme : plein si tout est fait, partiel sinon, pointillés pour la suite.
   // parts : part faite de chaque semaine commencée (0 à 1). total : 0 pour un programme sans fin (blocs de 4).
   function semaines(parts, total) {
@@ -204,7 +214,7 @@
     return `<svg class="tally wk" viewBox="0 0 340 66" aria-hidden="true">${vals.map((v, i) => { const x = (8 + i * 29.4).toFixed(1); return v ? `<path class="b" d="M${x} ${(61 - 50 * v / max).toFixed(1)}V61" stroke-width="9"/>` : `<path class="nx" d="M${x} 11V61"/>`; }).join('')}</svg>`;
   }
 
-  const api = { FAMILLES, annee, forme, moisCases, moisBatons, perfs, compare, duel, gras, poidsGras, courbe, gains, quand, phrase, batons, semaines };
+  const api = { FAMILLES, annee, forme, moisCases, moisBatons, perfs, compare, duel, gras, poidsGras, courbe, gains, quand, phrase, batons, jauges, semaines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetBilan = api;
 })();

@@ -1,6 +1,6 @@
 # Guide graphique et d'utilisation
 
-Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par Nico le 28/12/2026) pour Aujourd'hui et la barre d'onglets, **« Le mur »** pour tous les autres écrans. Un nouvel écran refait passe à « Brume ». Les principes, les éléments et le ton de « Le mur » restent valables dans les deux ; seule l'apparence change.
+Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par Nico le 28/12/2026) pour Aujourd'hui, Programme et la barre d'onglets, **« Le mur »** pour tous les autres écrans. Un nouvel écran refait passe à « Brume ». Les principes, les éléments et le ton de « Le mur » restent valables dans les deux ; seule l'apparence change.
 
 # « Brume »
 
@@ -10,6 +10,8 @@ Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par N
 - **Police : Figtree.** Date en 300 et très grande (45 sur téléphone, 84 sur ordinateur), titres en 500, texte en 400. Pas de majuscules.
 - **Téléphone :** tout tient dans une colonne, onglets en bulle en bas. **Ordinateur** (dès 900 px) : onglets en pilule en haut, deux colonnes sur 1240 px maximum, la semaine devient une liste.
 - **Semaine :** point pêche = prévu, fond ou coche pêche = fait, contour blanc = jour choisi.
+- **Programme :** le titre dit le programme et la semaine ; une jauge par semaine (remplie = part faite, contour blanc = en cours) remplace les bâtons. Pastille du jour : pêche = faite, contour blanc = aujourd'hui, pointillés = à rattraper. Téléphone : la séance s'ouvre dans la liste, exercices repliés. Ordinateur : liste à gauche, séance choisie à droite avec ses exercices.
+- **Pages de réglage :** « Retour » en pilule en haut à gauche, grand titre, une seule carte (720 px maximum).
 - L'accueil n'affiche plus les bâtons ni la phrase sur les charges (elle reste dans Suivi).
 
 # « Le mur »
@@ -108,7 +110,7 @@ La part de séries réussies ne s'affiche que pour les séances où l'objectif a
 # 3. Les écrans
 
 - **Aujourd'hui :** la date et une phrase sur les 30 derniers jours ; la séance du jour et « Commencer » ; la semaine, avec les séances du programme à venir ; le prochain repas ; l'eau, + ou - 1 verre.
-- **Programme :** semaines en bâtons ; les séances de la semaine, celle du jour dépliée. « Modifier » regroupe « Ma situation change » (matériel, coupure du club, jours de club, nombre de séances, repos complet : une ou deux questions, un aperçu de la semaine, puis valider ; ce qui est déjà noté reste en haut et s'annule), « Mes haltères » (barre et disques : seules les charges montables sont proposées, le montage s'affiche pendant la séance), « Mes records », ajuster, changer et les conseils. Dans le programme Athlète, l'objectif affiché est un seul nombre de répétitions ; il monte dans sa fourchette, puis c'est la charge. En semaine 4, un test de record est proposé dans la séance, jamais imposé ; le Suivi garde les records (1RM testé ou estimé, répétitions max).
+- **Programme :** semaines en jauges ; les séances de la semaine, celle du jour dépliée. « Modifier » regroupe « Ma situation change » (matériel, coupure du club, jours de club, nombre de séances, repos complet : une ou deux questions, un aperçu de la semaine, puis valider ; ce qui est déjà noté reste en haut et s'annule), « Mes haltères » (barre et disques : seules les charges montables sont proposées, le montage s'affiche pendant la séance), « Mes records », ajuster, changer et les conseils. Dans le programme Athlète, l'objectif affiché est un seul nombre de répétitions ; il monte dans sa fourchette, puis c'est la charge. En semaine 4, un test de record est proposé dans la séance, jamais imposé ; le Suivi garde les records (1RM testé ou estimé, répétitions max).
 - **Suivi :** « Plus fort » et une courbe, puis seulement les 3 meilleurs exercices et « Tous mes exercices ». En bas, 5 boutons : « Mon année », « Tu es chaud », Face-à-face, Mes séances, Mon poids.
   - Une performance s'écrit toujours avec ses séries et ses reps : « 5 × 5 à 95 kg » (ce qui a été fait, sinon ce qui était prévu).
   - Le mur garde la même hauteur sur toutes les pages du Suivi, et le retour prend la place du titre : la ligne jaune ne bouge pas.

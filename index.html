@@ -73,26 +73,32 @@
  </section>
  <section id="v-nutrition" hidden>
   <div class="mur"><div id="nHead"></div>
-   <div class="mtabs" id="nSeg" role="group" aria-label="Nutrition"><button type="button" data-nseg="jour">Aujourd'hui</button><button type="button" data-nseg="semaine">Semaine</button><button type="button" data-nseg="courses" id="nSegC">Courses</button></div></div>
+   <div class="nsg" id="nSeg" role="group" aria-label="Nutrition"><button type="button" data-nseg="jour">Aujourd'hui</button><button type="button" data-nseg="semaine">Semaine</button><button type="button" data-nseg="courses">Courses</button></div></div>
   <div class="sol">
   <div data-npane="jour">
    <div id="nToday"></div>
-   <div id="mCal"></div>
-   <div id="nMore"></div>
-   <details class="mex mrow1"><summary>Conseil du moment</summary><div id="nTips"></div></details>
-   <div id="nNoteB"></div>
+   <div class="nd">
+    <div class="carte" id="nJ"></div>
+    <div id="mCal"></div>
+    <div class="carte nea" id="nEau"></div>
+    <div class="carte lst" id="nMenu"><div id="nMore"></div>
+     <details class="mex mrow1"><summary>Conseil du moment</summary><div id="nTips"></div></details>
+     <div id="nNoteB"></div></div>
+   </div>
+  </div>
+  <div data-npane="semaine" hidden>
+   <button type="button" class="mb1" id="mFill">Choisir mes envies</button>
+   <div class="carte nsw"><div class="hw" id="mPlan"><h2 id="mWk"></h2><div class="wnav"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div></div>
+    <div id="mDays"></div></div>
+   <div class="carte" id="mDet" hidden></div>
+   <div class="carte lst nplis">
+    <details class="mex mrow1"><summary>Bilan de la semaine<small id="nFatV"></small></summary><div id="nFat"></div><div id="nWeek"></div></details>
+    <details class="mex mrow1"><summary>Mon poids<small id="nPdsV"></small></summary><div id="nWeight"></div></details>
+    <details class="mex mrow1"><summary>D'où viennent ces chiffres</summary><p class="note">Gras perdu : ce que tu as dépensé moins ce que tu as mangé, à 7 700 kcal par kilo de gras. La balance bouge aussi avec l'eau et le muscle, les deux chiffres ne sont donc pas toujours pareils.</p><p class="note">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p></details></div>
+   <button type="button" class="mlk" id="mClear">Vider la semaine</button>
   </div>
   <div data-npane="courses" hidden>
    <div id="mShop"></div><button type="button" class="mb2 mb2w" id="mCopy">Copier la liste</button>
-  </div>
-  <div data-npane="semaine" hidden>
-   <details class="mex mrow1 nbil"><summary><span>Bilan de la semaine<small id="nFatV"></small></span></summary><div id="nFat"></div><div id="nWeek"></div></details>
-   <button type="button" class="mb1" id="mFill">Choisir mes envies</button>
-   <div class="hw" id="mPlan"><h2 id="mWk"></h2><div class="wnav"><button type="button" id="mPrev" aria-label="Semaine précédente">‹</button><button type="button" id="mNext" aria-label="Semaine suivante">›</button></div></div>
-   <div id="mDays"></div>
-   <button type="button" class="mlk" id="mClear">Vider la semaine</button>
-   <details class="mex mrow1 mtop"><summary>Mon poids</summary><div id="nWeight"></div></details>
-   <details class="mex mrow1"><summary>D'où viennent ces chiffres</summary><p class="note">Gras perdu : ce que tu as dépensé moins ce que tu as mangé, à 7 700 kcal par kilo de gras. La balance bouge aussi avec l'eau et le muscle, les deux chiffres ne sont donc pas toujours pareils.</p><p class="note">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p></details>
   </div></div>
  </section>
  <section id="v-profil" hidden>

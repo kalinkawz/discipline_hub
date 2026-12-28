@@ -1,5 +1,5 @@
 /* Style « Brume » (choix de Nico, 28/12/2026) : règles dans docs/GUIDE-DESIGN.md.
-   Pour l'instant : Aujourd'hui, Programme, Suivi et la barre d'onglets. Les autres écrans gardent mur.css.
+   Pour l'instant : tous les écrans sauf Profil. Profil garde mur.css.
    Toujours sombre, quel que soit le thème choisi. */
 @font-face{font-family:"Figtree";font-weight:300 900;font-display:swap;src:url(../fonts/figtree-latin.woff2) format("woff2")}
 :root{--peche:#ffb99a;--nuit:#1b282d;--verre:rgba(22,33,38,.66);--verre2:rgba(20,31,36,.86);--bord:rgba(255,255,255,.12);--fig:"Figtree",-apple-system,system-ui,sans-serif}
@@ -23,40 +23,40 @@ nav button:focus-visible{outline-color:#fff}
 }
 
 /* ---------- écrans « Brume » ---------- */
-html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#24363e}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) body{background:none}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) body::before{content:"";position:fixed;z-index:-1;inset:0;height:100lvh;background:#3a4f57 url(../img/paysage-telephone.webp) center/cover no-repeat}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) :is(.nb,main){color-scheme:dark;color:#fff;font-family:var(--fig);
+html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]){background:#24363e}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) body{background:none}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) body::before{content:"";position:fixed;z-index:-1;inset:0;height:100lvh;background:#3a4f57 url(../img/paysage-telephone.webp) center/cover no-repeat}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) :is(.nb,main){color-scheme:dark;color:#fff;font-family:var(--fig);
  --texte:var(--fig);--titre:var(--fig);--font:var(--fig);--round:var(--fig);
  --encre:#fff;--encre2:rgba(255,255,255,.8);--sur:#fff;--sur2:rgba(255,255,255,.8);--sol2:rgba(255,255,255,.12);
  --jaune:var(--peche);--noir:var(--nuit);--trait:rgba(255,255,255,.14);--ink:#fff;--mute:rgba(255,255,255,.8);--card:transparent}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) main.wrap{padding-left:14px;padding-right:14px}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb{position:relative}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb.sc{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb .wrap{align-items:flex-start;padding:14px 20px 0 22px;min-height:0}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb .ttl small{font:300 clamp(2.2rem,11.8vw,2.75rem)/1.04 var(--fig);letter-spacing:-.02em;color:#fff}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb .me{background:var(--verre);border:1px solid rgba(255,255,255,.2);font-weight:600}
-:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .warn{background:var(--verre);color:#fff;border:1px solid var(--bord);border-radius:20px;margin:10px 0 0}
-:is(#v-semaine,#v-programme,#v-progres) .mur{padding:10px 8px 16px}
-:is(#v-semaine,#v-programme,#v-progres) .mur-h{font:400 1rem/1.35 var(--fig);margin:0}
-:is(#v-semaine,#v-programme,#v-progres) .mur-p{margin:4px 0 0;font-size:.9412rem;color:var(--sur2)}
-:is(#v-semaine,#v-programme,#v-progres) .sol{padding:0 0 calc(104px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start}
-:is(#v-semaine,#v-programme,#v-progres) .sol::before{display:none}
-:is(#v-semaine,#v-programme,#v-progres) button:focus-visible,:is(#v-semaine,#v-programme,#v-progres) summary:focus-visible{outline-color:#fff}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) main.wrap{padding-left:14px;padding-right:14px}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb{position:relative}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb.sc{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .wrap{align-items:flex-start;padding:14px 20px 0 22px;min-height:0}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .ttl small{font:300 clamp(2.2rem,11.8vw,2.75rem)/1.04 var(--fig);letter-spacing:-.02em;color:#fff}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .me{background:var(--verre);border:1px solid rgba(255,255,255,.2);font-weight:600}
+:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .warn{background:var(--verre);color:#fff;border:1px solid var(--bord);border-radius:20px;margin:10px 0 0}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mur{padding:10px 8px 16px}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mur-h{font:400 1rem/1.35 var(--fig);margin:0}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mur-p{margin:4px 0 0;font-size:.9412rem;color:var(--sur2)}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .sol{padding:0 0 calc(104px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .sol::before{display:none}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) button:focus-visible,:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) summary:focus-visible{outline-color:#fff}
 .carte{background:var(--verre);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid var(--bord);border-radius:30px;padding:18px}
 .carte:empty{display:none}
 /* séance du jour */
 .mh-t{display:flex;align-items:center;gap:16px}
 .mh-t .tic{flex:none;width:54px;height:72px;border-radius:999px;background:var(--peche);color:var(--nuit)}.mh-t .tic svg{width:26px;height:26px}
-:is(#v-semaine,#v-programme,#v-progres) .mh h2{font:500 1.4118rem/1.15 var(--fig)}
-:is(#v-semaine,#v-programme,#v-progres) .mh p{margin:5px 0 0;font-size:.8824rem;line-height:1.35}
-:is(#v-semaine,#v-programme,#v-progres) .mb1{min-height:54px;margin-top:14px;border-radius:18px;font-weight:600;font-size:1rem}
-:is(#v-semaine,#v-programme,#v-progres) .mb2{border-radius:18px;font-weight:500}
-:is(#v-semaine,#v-programme,#v-progres) .mlk,:is(#v-semaine,#v-programme,#v-progres) .mex summary{font-size:.8824rem;font-weight:500}
-:is(#v-semaine,#v-programme,#v-progres) .mh-x{margin:8px 0 -8px}:is(#v-semaine,#v-programme,#v-progres) .mex{margin:0}
-:is(#v-semaine,#v-programme,#v-progres) .mex summary::after{display:none}
-:is(#v-semaine,#v-programme,#v-progres) .mex li{font-size:.8824rem}:is(#v-semaine,#v-programme,#v-progres) .mex li b{font-weight:400}
-:is(#v-semaine,#v-programme,#v-progres) .rpick{font-weight:500}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mh h2{font:500 1.4118rem/1.15 var(--fig)}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mh p{margin:5px 0 0;font-size:.8824rem;line-height:1.35}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mb1{min-height:54px;margin-top:14px;border-radius:18px;font-weight:600;font-size:1rem}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mb2{border-radius:18px;font-weight:500}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mlk,:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mex summary{font-size:.8824rem;font-weight:500}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mh-x{margin:8px 0 -8px}:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mex{margin:0}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mex summary::after{display:none}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mex li{font-size:.8824rem}:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mex li b{font-weight:400}
+:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .rpick{font-weight:500}
 /* semaine */
 #hWeek{padding:8px 12px 14px}
 #v-semaine .hw{margin:0;padding-left:6px}#v-semaine .hw h2{font:500 .8824rem var(--fig)}
@@ -89,12 +89,12 @@ html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#
 .carte .bt{display:none}
 #v-semaine .itip{margin:0;background:var(--verre);border-radius:28px;padding:16px}#v-semaine .itip button{background:rgba(255,255,255,.12);border-radius:16px;font-weight:500}
 @media(max-width:350px){#v-semaine .mfo{grid-template-columns:1fr}#v-semaine .mfd,.eau{min-height:0}}
-@media(min-width:700px){:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) body::before{background-image:url(../img/paysage-ordinateur.webp)}}
+@media(min-width:700px){:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) body::before{background-image:url(../img/paysage-ordinateur.webp)}}
 @media(min-width:900px){
- :is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) :is(main,.nb .wrap).wrap,:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb .wrap{max-width:1288px;padding-left:24px;padding-right:24px}
- :is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb .wrap{padding-top:26px}
- :is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb .ttl small{font-size:clamp(3.4rem,6vw,4.94rem);line-height:1.02;letter-spacing:-.025em}
- :is([data-vue=semaine],[data-vue=programme],[data-vue=progres]) .nb .me{position:absolute;top:-69px;left:calc(50% + 306px);width:50px;height:50px}
+ :is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) :is(main,.nb .wrap).wrap,:is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .wrap{max-width:1288px;padding-left:24px;padding-right:24px}
+ :is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .wrap{padding-top:26px}
+ :is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .ttl small{font-size:clamp(3.4rem,6vw,4.94rem);line-height:1.02;letter-spacing:-.025em}
+ :is([data-vue=semaine],[data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .me{position:absolute;top:-69px;left:calc(50% + 306px);width:50px;height:50px}
  #v-semaine{position:relative}
  [data-vue=semaine] #localWarn{order:1;margin:0 0 40px}
  #v-semaine .mur{position:absolute;right:0;bottom:calc(100% + 8px);max-width:min(420px,42%);padding:0;text-align:right}
@@ -103,7 +103,7 @@ html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#
  #todayProg{padding:32px;border-radius:34px}
  #hWeek{grid-column:2;grid-row:1/3;padding:20px 32px 24px;border-radius:34px;display:flex;flex-direction:column}
  .mh-t{gap:24px}.mh-t .tic{width:84px;height:116px}.mh-t .tic svg{width:36px;height:36px}
- :is(#v-semaine,#v-programme,#v-progres) .mh h2{font-size:2rem}:is(#v-semaine,#v-programme,#v-progres) .mh p{font-size:1rem;margin-top:8px}:is(#v-semaine,#v-programme,#v-progres) .mb1{min-height:58px;margin-top:22px}#v-semaine .mh-x{margin-top:14px}
+ :is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mh h2{font-size:2rem}:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mh p{font-size:1rem;margin-top:8px}:is(#v-semaine,#v-programme,#v-progres,#v-nutrition) .mb1{min-height:58px;margin-top:22px}#v-semaine .mh-x{margin-top:14px}
  #v-semaine .mex li{font-size:.9412rem}
  #v-semaine .hw{padding:0;margin:0 -12px 8px 0}#v-semaine .hw h2{font-size:1.0588rem}
  #v-semaine .strip{display:flex;flex-direction:column;gap:0;flex:1}
@@ -128,25 +128,25 @@ html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#
 /* en-tête : le grand titre laisse la place aux boutons sur sa première ligne */
 #pgToday:empty{display:none}
 /* le mode local est déjà rappelé sur les autres écrans ; ici il passerait sous le bouton « Retour » */
-:is([data-vue=programme],[data-vue=progres]) #localWarn{display:none}
-:is([data-vue=programme],[data-vue=progres]) .nb{pointer-events:none}:is([data-vue=programme],[data-vue=progres]) .nb :is(button,#hDate){pointer-events:auto}
-:is([data-vue=programme],[data-vue=progres]) .nb .wrap{position:relative;display:block;min-height:58px}
-:is([data-vue=programme],[data-vue=progres]) .nb #hDate{display:block}:is([data-vue=programme],[data-vue=progres]) .nb #hDate::before{content:"";float:right;width:156px;height:28px}
-:is([data-vue=programme],[data-vue=progres]) .nb #hDate:empty{display:none}
-:is([data-vue=programme],[data-vue=progres]) .nb .lg{font-size:clamp(1.6rem,8vw,2rem);line-height:1.15}
-:is([data-vue=programme],[data-vue=progres]) .nb .me{position:absolute;top:14px;right:20px}
+:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) #localWarn{display:none}
+:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb{pointer-events:none}:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb :is(button,#hDate){pointer-events:auto}
+:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .wrap{position:relative;display:block;min-height:58px}
+:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb #hDate{display:block}:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb #hDate::before{content:"";float:right;width:156px;height:28px}
+:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb #hDate:empty{display:none}
+:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .lg{font-size:clamp(1.6rem,8vw,2rem);line-height:1.15}
+:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .me{position:absolute;top:14px;right:20px}
 .mod{position:absolute;top:14px;right:72px;border-radius:99px;padding:0 18px}
 :is(#pgMod,[data-pgmod]){background:rgba(22,33,38,.55);border:1px solid rgba(255,255,255,.2);color:#fff;font:500 .8824rem var(--fig)}
-:is(#v-programme,#v-progres) .mur{padding-bottom:12px}:is(#v-programme,#v-progres):not([data-page=page]) .mur-h{max-width:none;text-wrap:pretty}:is(#v-programme,#v-progres) .mur-h span{color:var(--sur2)}
+:is(#v-programme,#v-progres,#v-nutrition) .mur{padding-bottom:12px}:is(#v-programme,#v-progres,#v-nutrition):not([data-page=page]) .mur-h{max-width:none;text-wrap:pretty}:is(#v-programme,#v-progres,#v-nutrition) .mur-h span{color:var(--sur2)}
 .jauges{display:flex;gap:6px;margin-top:14px}.jauges i{flex:1;height:16px;padding:3px;border-radius:99px;border:1px solid transparent;background:rgba(22,33,38,.6)}.jauges i.on{border-color:rgba(255,255,255,.75)}.jauges b{display:block;height:100%;border-radius:99px;background:var(--peche)}
 /* pages (choix, réglages) : retour à la hauteur du profil, grand titre, une carte */
-:is(#v-programme,#v-progres)[data-page=page] .mur{margin-top:-58px;padding-bottom:18px}
-:is(#v-programme,#v-progres)[data-page=page] .mur-h{font:300 clamp(2rem,10vw,2.5rem)/1.06 var(--fig);letter-spacing:-.02em;margin:12px 0 0;text-wrap:balance}
-:is(#v-programme,#v-progres)[data-page=page] .mur>.mur-h:first-child{margin-top:0;padding-right:60px}
-:is(#v-programme,#v-progres)[data-page=page] .mur-p{margin-top:10px;font-size:1rem}
-:is(#v-programme,#v-progres) .mbk{min-height:44px;padding:0 18px 0 14px;border-radius:99px;background:rgba(22,33,38,.55);border:1px solid rgba(255,255,255,.2);color:#fff;font:500 .8824rem var(--fig)}
+:is(#v-programme,#v-progres,#v-nutrition)[data-page=page] .mur{margin-top:-58px;padding-bottom:18px}
+:is(#v-programme,#v-progres,#v-nutrition)[data-page=page] .mur-h{font:300 clamp(2rem,10vw,2.5rem)/1.06 var(--fig);letter-spacing:-.02em;margin:12px 0 0;text-wrap:balance}
+:is(#v-programme,#v-progres,#v-nutrition)[data-page=page] .mur>.mur-h:first-child{margin-top:0;padding-right:60px}
+:is(#v-programme,#v-progres,#v-nutrition)[data-page=page] .mur-p{margin-top:10px;font-size:1rem}
+:is(#v-programme,#v-progres,#v-nutrition) .mbk{min-height:44px;padding:0 18px 0 14px;border-radius:99px;background:rgba(22,33,38,.55);border:1px solid rgba(255,255,255,.2);color:#fff;font:500 .8824rem var(--fig)}
 #v-programme #pgBody>:first-child{margin-top:0}
-:is(#v-programme,#v-progres) .sol{--fill:rgba(255,255,255,.12)}
+:is(#v-programme,#v-progres,#v-nutrition) .sol{--fill:rgba(255,255,255,.12)}
 #v-programme[data-page=page] #pgBody,#v-programme[data-page=fini] #pgBody{background:var(--verre);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid var(--bord);border-radius:30px;padding:18px}
 #v-programme[data-page=page] #pgBody:has(>.mli:first-child,>.pg-tiles:first-child){padding-top:4px;padding-bottom:4px}
 #v-programme :is(.mli,.rpick,.sit):last-child,#v-programme .pg-tiles{border-bottom:0;margin-bottom:0}
@@ -154,8 +154,8 @@ html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#
 .pgl{padding:6px 16px}
 #v-programme .dsq{width:46px;height:46px;border-radius:50%;border:1px solid transparent;background:rgba(255,255,255,.08);color:#fff;font:500 .8235rem/1 var(--fig)}
 #v-programme .dsq.td{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.6)}#v-programme .dsq.ok{background:var(--peche);color:var(--nuit)}#v-programme .dsq.rt{border:1.5px dashed rgba(255,255,255,.6)}
-:is(#v-programme,#v-progres) :is(.pg-n,.mli,.sit,.gq-k li>span:first-child) b,:is(#v-programme,#v-progres) :is(.mli b,.pg-n b,.sit b){font-weight:500;font-size:1rem}
-:is(#v-programme,#v-progres) :is(.pg-n,.mli,.sit) small{font-size:.8235rem;margin-top:2px}
+:is(#v-programme,#v-progres,#v-nutrition) :is(.pg-n,.mli,.sit,.gq-k li>span:first-child) b,:is(#v-programme,#v-progres,#v-nutrition) :is(.mli b,.pg-n b,.sit b){font-weight:500;font-size:1rem}
+:is(#v-programme,#v-progres,#v-nutrition) :is(.pg-n,.mli,.sit) small{font-size:.8235rem;margin-top:2px}
 #v-programme .pgl :is(.mli,.pg-row),#v-programme .pgl .pg-blk>summary{min-height:62px;padding:7px 0;border:0;gap:13px;justify-content:flex-start}
 #v-programme .pgl .pg-blk{border:0}#v-programme .pgl .pg-blk[open]{padding-bottom:6px}
 .ck1{flex:none;width:22px;height:22px;fill:none;stroke:var(--peche);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -165,24 +165,24 @@ html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#
 /* formulaires */
 #v-programme :is(.pg-q,.pc-l,.gq-l,.gq-t,.mtp summary){font-weight:500}#v-programme .nsec{font:500 1.1765rem/1.2 var(--fig)}
 #v-programme .rpick{font-size:1rem}#v-programme .rpick small{margin-top:3px;font-size:.8235rem}
-:is(#v-programme,#v-progres) :is(.seg button,.gchip,.pg-acts button){border-radius:16px;font-weight:500;background:rgba(255,255,255,.1);color:#fff;border:1px solid transparent}
-:is(#v-programme,#v-progres) :is(.seg button,.gchip)[aria-pressed=true]{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.7);color:#fff;font-weight:600}
+:is(#v-programme,#v-progres,#v-nutrition) :is(.seg button,.gchip,.pg-acts button){border-radius:16px;font-weight:500;background:rgba(255,255,255,.1);color:#fff;border:1px solid transparent}
+:is(#v-programme,#v-progres,#v-nutrition) :is(.seg button,.gchip)[aria-pressed=true]{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.7);color:#fff;font-weight:600}
 #v-programme .pg-acts .go{background:var(--peche);color:var(--nuit);border-radius:18px;min-height:54px;font-weight:600;font-size:1rem}
-:is(#v-programme,#v-progres) :is(input,select){border-radius:14px;border:0;font-weight:400;background-color:rgba(255,255,255,.12)}:is(#v-programme,#v-progres) select :is(option,optgroup){background:#26373d;color:#fff}
+:is(#v-programme,#v-progres,#v-nutrition) :is(input,select){border-radius:14px;border:0;font-weight:400;background-color:rgba(255,255,255,.12)}:is(#v-programme,#v-progres,#v-nutrition) select :is(option,optgroup){background:#26373d;color:#fff}
 #v-programme .pc-b button{border-radius:14px;background:rgba(255,255,255,.12);color:#fff}#v-programme .pc-en{font-weight:500}
-:is(#v-programme,#v-progres) .mb2w{min-height:50px}#pgTipsD{padding:0 18px}#v-programme #pgTipsD summary::after{display:block;margin-left:auto}#v-programme #pgTipsD summary{min-height:62px;font-size:1rem}#pgTipsD h4{font-weight:500}
-@media(max-width:359px){:is([data-vue=programme],[data-vue=progres]) .nb .lg{font-size:1.35rem}#v-programme .mex+.mh-l{position:static}}
+:is(#v-programme,#v-progres,#v-nutrition) .mb2w{min-height:50px}#pgTipsD{padding:0 18px}#v-programme #pgTipsD summary::after{display:block;margin-left:auto}#v-programme #pgTipsD summary{min-height:62px;font-size:1rem}#pgTipsD h4{font-weight:500}
+@media(max-width:359px){:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .lg{font-size:1.35rem}#v-programme .mex+.mh-l{position:static}}
 @media(min-width:900px){
- :is([data-vue=programme],[data-vue=progres]) .nb .wrap{min-height:26px}
- :is([data-vue=programme],[data-vue=progres]) .nb .me{top:-69px;right:auto}:is([data-vue=programme],[data-vue=progres]) .nb #hDate::before{display:none}
- :is([data-vue=programme],[data-vue=progres]) .nb .lg{font-size:clamp(2.6rem,4.6vw,3.8rem);line-height:1.08}
+ :is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .wrap{min-height:26px}
+ :is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .me{top:-69px;right:auto}:is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb #hDate::before{display:none}
+ :is([data-vue=programme],[data-vue=progres],[data-vue=nutrition]) .nb .lg{font-size:clamp(2.6rem,4.6vw,3.8rem);line-height:1.08}
  #pgMod{top:auto;bottom:0;right:24px;min-height:48px}
- :is(#v-programme,#v-progres){position:relative}:is(#v-programme,#v-progres) .sol{margin-top:32px;padding-bottom:40px;gap:22px}
- :is(#v-programme,#v-progres):not([data-page=page]) .mur{position:absolute;right:0;bottom:calc(100% + 8px);width:min(460px,46%);padding:0}:is(#v-programme,#v-progres):not([data-page=page]) .mur-h{font-size:1.1765rem}
+ :is(#v-programme,#v-progres,#v-nutrition){position:relative}:is(#v-programme,#v-progres,#v-nutrition) .sol{margin-top:32px;padding-bottom:40px;gap:22px}
+ :is(#v-programme,#v-progres,#v-nutrition):not([data-page=page]) .mur{position:absolute;right:0;bottom:calc(100% + 8px);width:min(460px,46%);padding:0}:is(#v-programme,#v-progres,#v-nutrition):not([data-page=page]) .mur-h{font-size:1.1765rem}
  #v-programme[data-page=fini] .mur{right:130px}
  .jauges{gap:8px;margin-top:16px}.jauges i{height:18px}
  #v-programme[data-page=semaine] #pgBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px;align-items:start}
- :is(#v-programme,#v-progres)[data-page=page] .mur{margin-top:0;padding:10px 0 0}:is(#v-programme,#v-progres)[data-page=page] .mur-h{font-size:clamp(2.6rem,5vw,4rem);max-width:900px;margin-top:20px;padding:0!important}
+ :is(#v-programme,#v-progres,#v-nutrition)[data-page=page] .mur{margin-top:0;padding:10px 0 0}:is(#v-programme,#v-progres,#v-nutrition)[data-page=page] .mur-h{font-size:clamp(2.6rem,5vw,4rem);max-width:900px;margin-top:20px;padding:0!important}
  #v-programme:not([data-page=semaine]) :is(#pgBody,#pgTipsD){width:100%;max-width:720px;border-radius:34px;padding-left:32px;padding-right:32px}
  #v-programme:not([data-page=semaine]) #pgBody{padding-top:24px;padding-bottom:24px}
  .pgl{padding:18px 16px 16px;border-radius:34px}.pgl .hw{margin:0 8px 8px 16px}.pgl .mod{position:static}#v-programme .hw h2{font:500 1.0588rem var(--fig)}
@@ -192,7 +192,7 @@ html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#
  .pgd{padding:32px;border-radius:34px}.pgd .mb2w{margin-top:22px}.pgd .mh-l{justify-content:space-between;margin:10px 0 0}#v-programme .pgd .pg-ex{margin-top:8px}#v-programme .pgd .pg-ex li{font-size:.9412rem;border-top:1px solid var(--trait)}
 }
 /* ---------- Suivi ---------- */
-[data-vue=progres] .nb #hDate::before{width:50px}#v-progres .mur-p{color:#fff}#v-progres .mur-p span{color:var(--sur2)}
+:is([data-vue=progres],[data-vue=nutrition]) .nb #hDate::before{width:50px}#v-progres .mur-p{color:#fff}#v-progres .mur-p span{color:var(--sur2)}
 #v-progres .carte{color:#fff;margin:0}#v-progres #svBody,#v-progres [data-svp]:not(.carte):not([hidden]){display:grid;gap:10px}#v-progres .carte[hidden],#svBody[hidden]{display:none}
 #v-progres .carte>h2{margin:0 0 14px;font:500 1rem/1.25 var(--fig)}
 #v-progres .lst{padding:3px 18px;overflow:hidden}#v-progres .lst>:last-child,#v-progres .svt li:last-child{border-bottom:0}
@@ -250,4 +250,103 @@ html:is([data-vue=semaine],[data-vue=programme],[data-vue=progres]){background:#
  #v-progres .an-g{grid-template-columns:repeat(6,minmax(0,1fr));gap:32px 30px}#v-progres .an-g>*,#v-progres .an-g em,#v-progres .an-l{font-size:.9412rem}
 }
 @media(min-width:900px) and (max-width:1100px){.svn{grid-template-columns:repeat(3,minmax(0,1fr))}#v-progres .an-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* ---------- Nutrition ---------- */
+#v-nutrition [data-npane]:not([hidden]){display:grid;gap:10px;align-content:start}#v-nutrition [hidden]{display:none}
+#v-nutrition .carte{color:#fff;margin:0}#v-nutrition .lst{padding:2px 18px;overflow:hidden}
+#v-nutrition .mb1{margin:0}#v-nutrition .mb2w{margin:0;background:var(--verre);border:1px solid rgba(255,255,255,.2)}
+#v-nutrition .mur{padding-bottom:10px}
+.nsg{display:flex;gap:8px;margin:14px -8px 0}
+.nsg button{flex:1;min-height:44px;padding:0 4px;border-radius:16px;border:1px solid transparent;background:rgba(255,255,255,.08);color:#fff;font:500 .8824rem var(--fig)}.nsg button[aria-pressed=true]{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.7)}
+/* sur ordinateur, le titre passe devant les sous-onglets : il ne doit pas prendre les clics */
+[data-vue=nutrition] .nb #hDate{pointer-events:none}
+/* deux jauges par personne, le trait blanc marque le besoin */
+.jg-h,.jg-r{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center}.jg.un :is(.jg-h,.jg-r){grid-template-columns:repeat(2,minmax(0,1fr))}.jg.un :is(.jg-n,.jg-h span:first-child){display:none}
+.jg-h{font-size:.8235rem;color:var(--sur2)}.jg-r{margin-top:12px}.jg-n{font-weight:500;font-size:.9412rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg b{display:block;font:500 1.2353rem/1.15 var(--fig);white-space:nowrap}.mg small{font-weight:400;font-size:.7647rem;color:var(--sur2)}
+.mg-t{position:relative;height:6px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.16)}.mg-t i{display:block;height:100%;border-radius:9px;background:var(--peche)}.mg-t em{position:absolute;left:80%;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:#fff}
+#nJ{order:1;padding:16px 18px 20px}#nToday{order:2;display:grid;gap:10px}#mCal{order:3;display:grid;gap:10px}#mCal:empty{display:none}#nEau{order:4}#nMenu{order:5}.nd{display:contents}
+/* repas du jour */
+.nm{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--trait)}.nm:last-child{border:0}
+.nm-n{flex:1;min-width:0;min-height:44px;padding:0;border-radius:0;background:none;color:#fff;text-align:left;font-family:var(--fig)}.nm.fait .nm-n>b{color:rgba(255,255,255,.72)}
+.nm-n small{display:block;font-weight:400;font-size:.8235rem;color:var(--sur2)}.nm-n .nm-x{margin-top:3px;color:#fff}.nm-n b{display:block;margin-top:3px;font-weight:500;font-size:1rem;line-height:1.25}
+.nm-n .pp{display:none;gap:4px;margin-top:8px;font-weight:400;font-size:.8235rem;line-height:1.35;color:var(--sur2)}.nm.nx .pp{display:grid}.pp>span{display:flex;gap:10px}.nm-n .pp b{flex:none;width:44px;margin:0;font-size:inherit;line-height:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm-c{flex:none;width:44px;height:44px;min-height:44px;margin:4px -6px 0 0;padding:0;background:none;display:grid;place-items:center}
+.nm-c::before,#v-nutrition .shop .ck{content:"";grid-area:1/1;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);background:none}
+.nm-c[aria-pressed=true]::before,#v-nutrition .shop[aria-pressed=true] .ck{background:var(--peche);box-shadow:none}
+.nm-c[aria-pressed=true]::after,#v-nutrition .shop[aria-pressed=true] .ck::after{content:"";grid-area:1/1;width:7px;height:13px;border:solid var(--nuit);border-width:0 2.6px 2.6px 0;transform:translateY(-2px) rotate(45deg)}
+.nm-c.ec::before{background:rgba(255,255,255,.16)}.nm-c.ec::after{content:"";grid-area:1/1;width:12px;height:2.5px;border-radius:2px;background:#fff}
+/* eau */
+.nea{display:flex;align-items:center;gap:12px}#v-nutrition .nea{padding:12px 16px 12px 18px}.nea>div{flex:1;min-width:0}.nea small{font-weight:400;font-size:.8235rem;color:var(--sur2)}.nea b{margin-left:4px;font-weight:500;font-size:1.1176rem}.nea .eau-j{display:block;margin-top:9px}
+.nea button{flex:none;width:44px;height:44px;padding:0;background:none;color:#fff;font:400 1.4rem/1 var(--fig)}.nea .eau-p{border:1px solid rgba(255,255,255,.42);border-radius:50%}
+/* lignes à déplier */
+#v-nutrition .mrow1{border-bottom:1px solid var(--trait)}#v-nutrition .nplis .mrow1:last-child,#v-nutrition #nNoteB .mli{border:0}
+#v-nutrition .mrow1 summary{min-height:58px;gap:12px;font-size:.9412rem}#v-nutrition .mrow1 summary small{margin-left:auto;font-weight:400;font-size:.8235rem;color:var(--sur2);text-align:right}
+#v-nutrition .mrow1 summary::after{display:block;margin-left:auto;margin-right:5px;border-width:0 1.8px 1.8px 0;flex:none}#v-nutrition .mrow1 summary small~*,#v-nutrition .mrow1 summary:has(small)::after{margin-left:0}
+#v-nutrition .mrow1[open]{padding-bottom:18px}#v-nutrition #nNoteB .mli{min-height:58px;padding:8px 0}#v-nutrition #nNoteB b{font-size:.9412rem}#nNoteB .mli::after{width:8px;height:8px;border-width:0 1.8px 1.8px 0}#nNoteB small:empty{display:none}
+#v-nutrition .ntip{margin:0 0 8px;font-size:.8824rem;line-height:1.45;color:var(--sur2)}#v-nutrition .svh{margin:14px 0 4px;font:500 .9412rem var(--fig)}#v-nutrition .mrow1>div>.svh:first-child{margin-top:0}
+#v-nutrition .fat strong,#v-nutrition .fat b{font:500 1rem var(--fig);color:#fff;white-space:nowrap}#v-nutrition .fat span{font-size:.8824rem}#v-nutrition .mac{font-weight:400;font-size:.8824rem}#v-nutrition .mac b{font-weight:500}#v-nutrition .mac small{font-weight:400}
+#v-nutrition .mac-w{margin:0;padding:12px 16px;border-radius:20px;background:var(--verre);border:1px solid var(--bord);color:#ffd3c0;font-weight:400;font-size:.8824rem;line-height:1.4}
+#v-nutrition .nweek{margin-top:12px}#v-nutrition .nweek .tr{height:72px;border-radius:99px;background:rgba(255,255,255,.12)}#v-nutrition .nweek .tr i{border-radius:99px;background:rgba(255,255,255,.5)}#v-nutrition .nweek .ok .tr i{background:var(--peche)}#v-nutrition .nweek button{font:400 .7647rem var(--fig);color:var(--sur2)}#v-nutrition .nweek .today{color:#fff;font-weight:500}
+#nWeight .big{font:500 1.5rem/1.1 var(--fig);letter-spacing:0}#nWeight .delta{font-weight:400;color:var(--sur2)}#v-nutrition #nWeight .mb2w{margin-top:14px;background:none;border-color:rgba(255,255,255,.38)}
+#v-nutrition .cal{margin:0;padding:18px;border:1px solid var(--bord);border-radius:30px;background:var(--verre);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:none}#v-nutrition .cal b{font-weight:500}#v-nutrition .cal .ntip{margin:6px 0 0}
+#v-nutrition .acts2 button{min-height:48px;border-radius:16px;border:1px solid rgba(255,255,255,.38);background:none;color:#fff;font-weight:500}#v-nutrition .acts2 .pri{background:rgba(255,255,255,.16);border-color:transparent}
+/* semaine : un point par repas, pêche = mangé, plein = prévu, vide = à choisir */
+#v-nutrition .nsw{padding:8px 16px}#v-nutrition .nsw .hw{margin:0 -8px 2px 2px}#v-nutrition .nsw h2{font:500 .9412rem var(--fig)}#v-nutrition .wnav{gap:0}#v-nutrition .wnav button{font-size:1.3rem;font-weight:400}
+.mday>summary{display:flex;align-items:center;gap:13px;min-height:60px;list-style:none;cursor:pointer}.mday>summary::-webkit-details-marker{display:none}
+#v-nutrition .dsq{width:46px;height:46px;border-radius:50%;border:1px solid transparent;background:rgba(255,255,255,.08);color:#fff;font:500 .8235rem/1 var(--fig)}#v-nutrition .dsq.td{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.6)}
+#v-nutrition .pg-n small{font-size:.7941rem}
+.pts{flex:none;display:flex;gap:6px}.pts i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.45)}.pts .pl{background:rgba(255,255,255,.75);border-color:transparent}.pts .ok{background:var(--peche);border-color:var(--peche)}.pts .ec{border:2px solid var(--peche)}
+.mdb{padding:6px 0 14px}.mdb .sls{margin-top:14px}#v-nutrition :is(.mdb,#mDet) .mac{margin-top:16px}#v-nutrition :is(.mdb,#mDet) .mac-w{margin-top:10px;background:rgba(255,255,255,.08);border:0}
+.slot{position:relative;display:block;width:100%;min-height:58px;padding:9px 34px 9px 0;border-radius:0;border-top:1px solid var(--trait);background:none;color:#fff;text-align:left;font-family:var(--fig)}
+.slot::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-50%) rotate(-45deg);opacity:.8}
+.slot small{display:block;font-weight:400;font-size:.7941rem;color:var(--sur2)}.slot b{display:block;margin-top:2px;font-weight:500;font-size:.9412rem;line-height:1.25}
+#mClear{justify-self:center;min-height:44px;padding:0 14px}
+/* courses : une seule liste, par rayon */
+#v-nutrition .nra{padding:2px 18px 6px}.nra>div{padding:12px 0 8px}.nra>div+div{border-top:1px solid var(--trait)}#v-nutrition .nra h2{margin:0 0 2px;font:400 .8235rem var(--fig);color:var(--sur2)}
+#v-nutrition .shop{gap:14px;min-height:50px;padding:0;background:none;color:#fff;border-radius:0;box-shadow:none;font:400 1rem/1.25 var(--fig)}#v-nutrition .shop .ck{width:26px;height:26px}#v-nutrition .shop[aria-pressed=true] .ck::after{width:6px;height:11px}
+#v-nutrition .shop span:not(.ck){font-weight:400}#v-nutrition .shop .q{padding-left:10px;font-size:.8824rem;color:var(--sur2)}#v-nutrition .shop[aria-pressed=true]{opacity:.62}#v-nutrition .shop[aria-pressed=true] span:not(.ck){color:#fff}#v-nutrition .shop[aria-pressed=true] .q{text-decoration:none}
+@media(max-width:359px){.jg-h,.jg-r{gap:9px;grid-template-columns:38px minmax(0,1fr) minmax(0,1fr)}.mg b{font-size:1.0588rem}.mg small{font-size:.7059rem}.nsg{gap:5px}.nsg button{font-size:.8235rem}.mday>summary{gap:10px}.pts{gap:4px}}
+@media(min-width:900px){
+ .nsg{margin:16px 0 0}.nsg button{min-height:50px;font-size:.9412rem}
+ #v-nutrition [data-npane]:not([hidden]){gap:22px}#v-nutrition .carte{border-radius:34px;padding:30px 32px}#v-nutrition .lst{padding:6px 32px}
+ #v-nutrition [data-npane=jour]:not([hidden]){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.nd{display:grid;gap:22px}#v-nutrition #nToday{order:0}#nToday .lst{padding:12px 32px}
+ .jg-h,.jg-r{grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:26px}.jg.un :is(.jg-h,.jg-r){gap:32px}.jg-h{font-size:.8824rem}.jg-r{margin-top:18px}.jg-n{font-size:1.0588rem}.mg b{font-size:1.5294rem}.mg small{font-size:.8824rem}
+ .nm{padding:18px 0}.nm-n small{font-size:.8824rem}.nm-n b{font-size:1.1765rem}.nm-n .pp{display:grid;margin-top:10px;font-size:.8824rem}.nm-c::before{width:34px;height:34px}
+ #v-nutrition .nea{padding:20px 26px 20px 32px}.nea small{font-size:.9412rem}.nea b{font-size:1.4118rem}
+ #v-nutrition .mrow1 summary,#v-nutrition #nNoteB .mli{min-height:66px}#v-nutrition .mrow1 summary,#v-nutrition #nNoteB b{font-size:1.0588rem}#v-nutrition .mrow1 summary small{font-size:.9412rem}#v-nutrition .mrow1>:not(summary){max-width:720px}
+ #v-nutrition [data-npane=semaine]:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto 1fr}
+ #v-nutrition .nsw{grid-column:1;grid-row:1/3;padding:18px 16px 16px}#mDet{grid-column:2;grid-row:1}#mFill{grid-column:2;grid-row:2;align-self:start}#mDet[hidden]+*{grid-row:auto}.nplis,#mClear{grid-column:1/-1}
+ #v-nutrition .nsw .hw{margin:0 4px 8px 16px}#v-nutrition .nsw h2{font-size:1.0588rem}
+ #v-nutrition #mDays .mli{min-height:72px;padding:0 18px 0 14px;gap:18px;border:0;border-radius:24px}#v-nutrition #mDays .mli::after{display:none}#v-nutrition #mDays .mli[aria-pressed=true]{background:rgba(255,255,255,.1)}#v-nutrition #mDays .mli:hover:not([aria-pressed=true]){background:rgba(255,255,255,.05)}
+ #v-nutrition .dsq{width:54px;height:54px;flex:none;font-size:.8824rem}#v-nutrition .pg-n{flex:1}#v-nutrition .pg-n b{font-size:1.0588rem}#v-nutrition .pg-n small{font-size:.8824rem}
+ #v-nutrition #mDet{padding:32px 32px 14px}.mdt{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:24px}#v-nutrition .mdt h2{font:500 2rem/1.15 var(--fig)}.mdt span{color:var(--sur2)}#mDet .sls{margin-top:22px}
+ .slot{min-height:78px}.slot small{font-size:.8824rem}.slot b{font-size:1.1176rem}
+ #v-nutrition .nra{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:34px 48px;padding:30px 32px}.nra>div{padding:0}#v-nutrition .nra>div+div{border:0}#v-nutrition .nra h2{margin-bottom:10px;font-size:.9412rem}#v-nutrition .shop{min-height:56px;font-size:1.0588rem}
+ #mCopy{max-width:260px}
+}
+/* fenêtres ouvertes depuis Nutrition : verre plein, pêche pour ce qui est choisi */
+[data-vue=nutrition] dialog:not(#gsdlg,#tdlg){color-scheme:dark;--bg:#22323a;--bar:#22323a;--card:transparent;--seg:rgba(255,255,255,.24);--fill:rgba(255,255,255,.1);--ink:#fff;--mute:rgba(255,255,255,.8);--line:rgba(255,255,255,.14);--tx:#fff;--blue:#fff;--bluet:rgba(255,255,255,.24);--ok:var(--peche);--orange:var(--peche);--red:#ffb4a8;--jaune:var(--peche);--noir:var(--nuit);--titre:var(--fig);--texte:var(--fig);--font:var(--fig);--round:var(--fig);
+ font-family:var(--fig);font-weight:400;border:1px solid rgba(255,255,255,.16);border-radius:34px}
+[data-vue=nutrition] dialog::backdrop{background:rgba(12,19,23,.6)}
+[data-vue=nutrition] dialog :is(.pcard,.card){border:0;border-radius:0;padding:0;margin:0}
+[data-vue=nutrition] dialog .sh{box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}[data-vue=nutrition] dialog .sh h2{font:500 .9412rem var(--fig)}[data-vue=nutrition] dialog .sh button{font:500 .8824rem var(--fig)}[data-vue=nutrition] dialog .sh button[type=submit]{color:var(--peche);font-weight:600}
+[data-vue=nutrition] :is(#sdlg,#vdlg) .sh{grid-template-columns:1fr auto;padding-left:16px;padding-right:6px}[data-vue=nutrition] :is(#sdlg,#vdlg) .sh h2{text-align:left}[data-vue=nutrition] :is(#sdlg,#vdlg) .sh button{order:1}[data-vue=nutrition] :is(#sdlg,#vdlg) .sh>span{display:none}
+[data-vue=nutrition] dialog :is(label>input,label>select,label>textarea,.acts button,.seg button,.rpick,.rpick small,.ptab,.qd button,.note,.ntip,.s3 button,.xq button,.ingr .sg,.ingr .sg small,#iPre,.ityp button,#nHabs select){font-family:var(--fig);font-weight:400}
+[data-vue=nutrition] dialog :is(input,select,textarea){border-radius:14px;border:0;background-color:rgba(255,255,255,.1);color:#fff}[data-vue=nutrition] dialog select :is(option,optgroup){background:#26373d;color:#fff}
+[data-vue=nutrition] dialog :is(label,legend,.ilb,.pg-q){font-family:var(--fig);font-weight:500;text-transform:none;letter-spacing:0}[data-vue=nutrition] dialog legend{font-size:.9412rem;color:#fff}[data-vue=nutrition] #nHabs *{font-weight:400}
+[data-vue=nutrition] dialog :is(.ityp button,#iPre,.xq button,.s3 button,#rAddI){min-height:50px;border-radius:16px;font-weight:500;color:#fff;background:rgba(255,255,255,.1)}[data-vue=nutrition] dialog .xq button{padding:4px 2px}
+[data-vue=nutrition] dialog .ityp button[aria-pressed=true]{background:var(--peche);color:var(--nuit)}
+[data-vue=nutrition] :is(#sCur .hd h3,.ein){font:300 1.5882rem/1.12 var(--fig);letter-spacing:-.01em;text-wrap:balance}
+[data-vue=nutrition] .ein{margin:0 0 4px}[data-vue=nutrition] #eList h3{margin:18px 0 9px;font:400 .8824rem var(--fig);color:var(--mute)}
+[data-vue=nutrition] :is(#eList,.qm) button{flex:none;min-height:46px;padding:0 18px;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;box-shadow:none;font:500 .9412rem var(--fig);text-decoration:none}[data-vue=nutrition] :is(#eList,.qm) button[aria-pressed=true]{background:var(--peche);color:var(--nuit)}
+[data-vue=nutrition] .qm{margin:16px 0 0}[data-vue=nutrition] .qm>b{margin-bottom:8px;font-weight:400;font-size:.8824rem;color:var(--mute)}[data-vue=nutrition] .qm button[aria-pressed=false]{text-decoration:line-through;color:var(--mute)}[data-vue=nutrition] .qm .qm-a{background:none;padding:0 8px}[data-vue=nutrition] .qm-i{flex:none;font-weight:500}[data-vue=nutrition] .qm .qm-i button{padding:0;width:46px;font-size:1.2rem}
+[data-vue=nutrition] #sCur .ptab{margin-top:12px;border-radius:0}[data-vue=nutrition] .ptab :is(th,td){padding:10px 0 10px 12px}[data-vue=nutrition] .ptab :is(th,td):first-child{padding-left:0}[data-vue=nutrition] .ptab th{font-weight:400;font-size:.8235rem}[data-vue=nutrition] .ptab td{box-shadow:none;border-top:1px solid var(--line);font-size:.9412rem}[data-vue=nutrition] .ptab td b{font-weight:500}
+[data-vue=nutrition] dialog .seg{background:none;padding:0;gap:8px}[data-vue=nutrition] dialog .seg button{min-height:52px;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;font-weight:500;font-size:.9412rem;box-shadow:none}[data-vue=nutrition] #sCur .seg button:first-child{flex:1.8}[data-vue=nutrition] dialog .seg button[aria-pressed=true]{background:var(--peche);color:var(--nuit);font-weight:600}
+[data-vue=nutrition] #sCur .qd{justify-content:space-between;margin-top:4px}[data-vue=nutrition] #sCur .qd button{min-height:44px;padding:0;background:none;font-weight:500}
+[data-vue=nutrition] .s3{grid-template-columns:1fr 1fr;margin:12px 0 6px}[data-vue=nutrition] dialog .s3 button{padding:4px 6px;font-size:.8824rem}[data-vue=nutrition] .s3 button[aria-pressed=true]{background:rgba(255,255,255,.24);color:#fff}
+[data-vue=nutrition] dialog .ray{margin:18px 0 6px;font:400 .8824rem var(--fig);color:var(--mute);text-transform:none;letter-spacing:0}
+[data-vue=nutrition] #sList .rpick{position:relative;min-height:56px;padding:10px 34px 10px 0;border-radius:0;border-top:1px solid var(--line);background:none;color:#fff;font-weight:500}[data-vue=nutrition] #sList .rpick small{margin-top:2px}[data-vue=nutrition] #sList .rpick:not([aria-pressed=true])::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-50%) rotate(-45deg);opacity:.8}
+[data-vue=nutrition] #sList .rpick[aria-pressed=true]::after{color:var(--peche)}[data-vue=nutrition] .ego .mb1{min-height:54px;border-radius:18px;background:var(--peche);color:var(--nuit);font:600 1rem var(--fig)}[data-vue=nutrition] .ego{background:#22323a}
+@media(max-width:600px){[data-vue=nutrition] dialog:not(#gsdlg,#tdlg){border-width:1px 0 0;border-radius:34px 34px 0 0}}
+@media(min-width:601px){[data-vue=nutrition] dialog:not(#gsdlg,#tdlg){width:min(620px,94vw)}[data-vue=nutrition] dialog:not(#gsdlg,#tdlg) form{padding-left:32px;padding-right:32px}[data-vue=nutrition] dialog .sh{margin-left:-32px;margin-right:-32px;padding:16px 22px 8px}[data-vue=nutrition] :is(#sdlg,#vdlg) .sh{padding-left:32px;padding-right:22px}[data-vue=nutrition] .ego{margin-left:-32px;margin-right:-32px;padding-left:32px;padding-right:32px}[data-vue=nutrition] :is(#sCur .hd h3,.ein){font-size:2rem}}
 @media(prefers-reduced-transparency:reduce){:root{--verre:#26373d;--verre2:#1a282e}.carte,nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}

@@ -1,10 +1,10 @@
 # Guide graphique et d'utilisation
 
-Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par Nico le 28/12/2026) pour Aujourd'hui, Programme, Suivi, Nutrition et la barre d'onglets, **« Le mur »** pour Profil. Un nouvel écran refait passe à « Brume ». Les principes, les éléments et le ton de « Le mur » restent valables dans les deux ; seule l'apparence change.
+Toute l'appli suit le style **« Brume »**, choisi par Nico le 28/12/2026. Il n'existe qu'en sombre : le réglage du thème a été retiré avec son accord. **« Le mur »** (22/12/2026) est l'ancien style : ses principes, ses éléments et son ton restent valables, mais plus ses couleurs, ses polices ni ses formes.
 
 # « Brume »
 
-- **Fond :** un paysage de montagnes dans la brume au crépuscule, fixe derrière le contenu (`img/paysage-*.webp`, dessiné pour l'appli). Toujours sombre, quel que soit le thème.
+- **Fond :** un paysage de montagnes dans la brume au crépuscule, fixe derrière le contenu (`img/paysage-*.webp`, dessiné pour l'appli). Toujours sombre.
 - **Cartes** (`.carte`) : verre sombre `rgba(22,33,38,.66)` avec flou, bord blanc à 12 %, arrondi 28 à 34. Une carte = un sujet.
 - **Pêche `#ffb99a`**, seule couleur vive : agir, ou c'est fait. Texte dessus : `#1b282d`. Le reste est blanc, ou blanc à 80 % pour le détail.
 - **Police : Figtree.** Date en 300 et très grande (45 sur téléphone, 84 sur ordinateur), titres en 500, texte en 400. Pas de majuscules.
@@ -13,14 +13,17 @@ Deux styles cohabitent le temps de la transition : **« Brume »** (choisi par N
 - **Programme :** le titre dit le programme et la semaine ; une jauge par semaine (remplie = part faite, contour blanc = en cours) remplace les bâtons. Pastille du jour : pêche = faite, contour blanc = aujourd'hui, pointillés = à rattraper. Téléphone : la séance s'ouvre dans la liste, exercices repliés. Ordinateur : liste à gauche, séance choisie à droite avec ses exercices.
 - **Suivi :** le titre donne la réponse (« Tu es plus fort »). Téléphone : la courbe du meilleur progrès, deux autres exercices, « Tous mes exercices ». Ordinateur : liste à gauche, exercice choisi à droite. En bas, six tuiles d'un seul chiffre (année, forme, face-à-face, séances, poids, records). Semaines en gélules et meilleure valeur du face-à-face : pêche = objectif tenu ou gagné.
 - **Nutrition :** le titre dit ce qu'il reste à manger (« Il te reste le dîner »). Deux jauges par personne, calories et protéines, jamais combinées ; le trait blanc marque le besoin. Téléphone : portions de chacun seulement sous le prochain repas ; ordinateur : sous tous. Semaine : un point par repas (pêche = mangé, cerclé pêche = écart, plein = prévu, vide = à choisir) ; la journée s'ouvre dans la liste, ou à droite sur ordinateur. Courses : une seule liste, par rayon.
-- **Fenêtres** ouvertes depuis Nutrition : fond `#22323a` plein, choix en pilules, pêche = choisi. Ouvertes depuis Profil, elles gardent « Le mur » pour l'instant.
+- **Profil :** la prochaine échéance en haut (jours restants et frise : pêche = affûtage, trait blanc = aujourd'hui), puis une ligne par rubrique. Téléphone : chaque ligne ouvre sa page, et le haut garde la même hauteur partout. Ordinateur : rubriques à gauche, page choisie à droite.
+- **Minuteur et séance guidée :** plein écran sur le paysage, un grand cercle ; pêche = travail, blanc = repos.
+- **Connexion :** nom de l'appli en grand, une seule carte.
+- **Fenêtres :** fond `#22323a` plein, choix en pilules, pêche = choisi.
 - **Courbe d'exercice :** trait pêche de 4, voile à 10 % dessous, dernier point blanc, valeurs de départ et d'arrivée dessous.
 - **Pages de réglage et de détail :** « Retour » en pilule en haut à gauche, grand titre, une seule carte (720 px maximum).
 - L'accueil n'affiche plus les bâtons ni la phrase sur les charges (elle reste dans Suivi).
 
 # « Le mur »
 
-Choisi par Nico le 22/12/2026. À suivre pour toute évolution de Discipline Hub.
+Choisi par Nico le 22/12/2026, remplacé par « Brume » le 28/12/2026.
 Maquettes : `docs/design/` (chiffres d'exemple).
 
 ## L'idée

@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1b2c38" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b2c38" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1b2c38">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +13,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script>try{var t=localStorage.getItem('carnet-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/cloud.css">
 <link rel="stylesheet" href="css/mur.css">
@@ -104,62 +102,62 @@
  <section id="v-profil" hidden>
   <div class="mur" id="pfHead"></div>
   <div class="sol">
-  <div data-pfp="" id="pfHome"></div>
-  <div data-pfp="objectifs" hidden>
+  <div id="pfHome"></div>
+  <div data-pfp="objectifs" hidden><div class="carte">
    <h2 class="svh">Séances par semaine</h2>
-   <div class="seg" id="goalSeg"><button data-g="3">3 séances</button><button data-g="4">4 séances</button></div>
-   <p class="note">Une semaine est « tenue » quand l'objectif est atteint. La semaine en cours ne casse pas la série tant qu'elle n'est pas finie.</p>
+   <div class="seg" id="goalSeg"><button type="button" data-g="3">3 séances</button><button type="button" data-g="4">4 séances</button></div>
+   <p class="note">La semaine est tenue quand tu atteins ce nombre. Celle en cours ne casse pas ta série tant qu'elle n'est pas finie.</p>
    <h2 class="svh">Eau par jour</h2>
    <div class="seg" id="wgSeg"><button type="button" data-wg="2">2 L</button><button type="button" data-wg="2.5">2,5 L</button><button type="button" data-wg="3">3 L</button></div>
-  </div>
+  </div></div>
   <div data-pfp="echeances" id="evBlock" hidden>
    <div id="evNext"></div>
-   <button type="button" class="mb1" id="addEv">Ajouter une échéance</button>
    <div id="evList"></div>
-   <h2 class="svh">Adapter mes séances aux échéances</h2><div class="seg" id="phSeg"><button type="button" data-ph="1">Oui</button><button type="button" data-ph="0">Non</button></div><p class="note" id="phNote"></p>
+   <button type="button" class="mb1" id="addEv">Ajouter une échéance</button>
+   <div id="evPast"></div>
+   <div class="carte"><h2 class="svh">Adapter mes séances aux échéances</h2><div class="seg" id="phSeg"><button type="button" data-ph="1">Oui</button><button type="button" data-ph="0">Non</button></div><p class="note" id="phNote"></p></div>
   </div>
-  <div data-pfp="foyer" hidden><div id="mProf"></div><button type="button" class="mb2 mb2w" id="mAddP">Ajouter une personne</button></div>
+  <div data-pfp="foyer" hidden><div class="carte lst" id="mProf"></div><button type="button" class="mb2 mb2w" id="mAddP">Ajouter une personne</button></div>
   <div data-pfp="recettes" hidden>
-   <h2 class="nsec">Mes recettes</h2><div id="mRec"></div><button type="button" class="mb2 mb2w" id="mAddR">Ajouter une recette</button>
-   <h2 class="nsec">Mes ingrédients</h2><div id="mIng"></div><button type="button" class="mb2 mb2w" id="mAddI">Ajouter un ingrédient</button><div id="mTag"></div>
+   <div class="carte lst"><div class="pfh"><h2>Mes recettes</h2><button type="button" class="mlk" id="mAddR" aria-label="Ajouter une recette">Ajouter</button></div><div id="mRec"></div></div>
+   <div class="carte lst"><div class="pfh"><h2>Mes ingrédients</h2><button type="button" class="mlk" id="mAddI" aria-label="Ajouter un ingrédient">Ajouter</button></div><div id="mIng"></div></div>
+   <div class="carte lst" id="mTag"></div>
   </div>
   <div data-pfp="reglages" hidden>
-   <h2 class="svh">Thème</h2>
-   <div class="seg" id="thSeg"><button type="button" data-th="">Automatique</button><button type="button" data-th="light">Clair</button><button type="button" data-th="dark">Sombre</button></div>
-   <p class="note">Automatique suit le réglage clair ou sombre de ton téléphone ou de ton ordinateur.</p>
-   <h2 class="svh">Mes données</h2>
-   <p class="note" id="acctWho"></p>
-   <button type="button" class="mb2 mb2w" id="dExport">Exporter mes données</button>
-   <p class="note">L'export crée un fichier avec toutes tes données, pour en garder une sauvegarde.</p>
+   <div class="carte">
+    <h2 class="svh">Mes données</h2>
+    <p class="note" id="acctWho"></p>
+    <button type="button" class="mb2 mb2w" id="dExport">Exporter mes données</button>
+    <p class="note">Crée un fichier de sauvegarde avec toutes tes données.</p>
+   </div>
    <button type="button" class="mb2 mb2w" id="aOut" hidden>Se déconnecter</button>
+  </div>
+  <div data-pfp="minuteur" hidden>
+   <div class="carte"><div class="qd" id="tPre" role="group" aria-label="Préréglages"></div></div>
+   <div class="carte lst tro">
+    <div class="tl1"><label for="tR">Rounds</label><span class="stp"><button type="button" id="tRm" aria-label="Un round de moins">−</button><input type="number" id="tR" inputmode="numeric" min="1" max="60"><button type="button" id="tRp" aria-label="Un round de plus">+</button></span></div>
+    <label class="tl1">Durée d'un round<input type="text" id="tW" inputmode="numeric" placeholder="2:00" aria-label="Durée d'un round, minutes et secondes"></label>
+    <label class="tl1">Repos<input type="text" id="tP" inputmode="numeric" placeholder="1:00" aria-label="Repos, minutes et secondes"></label>
+    <label class="tl1">Séance<select id="tType"><option value="savate">Savate technique</option><option value="sparring">Sparring, assauts</option><option value="cardio">Cardio, corde, circuit</option><option value="course">Course, fractionné</option></select></label>
+    <label class="tl1">Bip 10 secondes avant la fin<input type="checkbox" class="rond" id="tWarn"></label>
+   </div>
+   <p class="note" id="tTot"></p>
+   <button type="button" class="mb1" id="tGo">Démarrer</button>
+   <p class="note tson">10 secondes pour te mettre en garde avant le premier round. Monte le son et coupe le mode silencieux pour entendre les bips.</p>
   </div>
   </div>
  </section>
 </main>
 <dialog id="gsdlg" class="gs" aria-label="Séance guidée"></dialog>
 <dialog id="tdlg" aria-label="Minuteur de rounds"><div class="tm">
- <div class="tset" id="tSet">
-  <div class="thd"><h2>Minuteur de rounds</h2><button type="button" id="tClose" aria-label="Fermer le minuteur">✕</button></div>
-  <div class="qd" id="tPre" role="group" aria-label="Préréglages"></div>
-  <div class="f">
-   <label>Rounds<span class="stp"><button type="button" id="tRm" aria-label="Un round de moins">−</button><input type="number" id="tR" inputmode="numeric" min="1" max="60"><button type="button" id="tRp" aria-label="Un round de plus">+</button></span></label>
-   <label>Séance<select id="tType"><option value="savate">Savate technique</option><option value="sparring">Sparring / assauts</option><option value="cardio">Cardio / corde / circuit</option><option value="course">Course (fractionné)</option></select></label>
-   <label>Durée d'un round (mm:ss)<input type="text" id="tW" inputmode="numeric" placeholder="2:00"></label>
-   <label>Repos (mm:ss)<input type="text" id="tP" inputmode="numeric" placeholder="1:00"></label>
-   <label class="full chk"><input type="checkbox" id="tWarn"> Signal 10 secondes avant la fin du round</label>
-  </div>
-  <p class="note" id="tTot"></p>
-  <button type="button" class="bigb" id="tGo">Démarrer</button>
-  <p class="note">10 secondes pour te mettre en garde avant le premier round. Monte le son du téléphone et coupe le mode silencieux pour entendre les bips.</p>
- </div>
  <div class="trun" id="tRun" hidden>
-  <div id="tPh">Prépare-toi</div><div id="tClk" aria-live="off">0:10</div><div id="tInfo"></div>
-  <div class="tbar"><i id="tProg"></i></div>
-  <div class="tact"><button type="button" id="tPause">Pause</button><button type="button" id="tSkip">Passer</button><button type="button" id="tStop">Arrêter</button></div>
+  <div class="tring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" class="bg"/><circle cx="50" cy="50" r="47" class="fg" id="tProg" pathLength="100"/></svg>
+   <div><span id="tPh">Prépare-toi</span><b id="tClk" aria-live="off">0:10</b><span id="tInfo"></span></div></div>
+  <div class="tact"><button type="button" class="mb1" id="tPause">Pause</button><button type="button" class="mb2" id="tSkip">Passer</button><button type="button" class="mb2" id="tStop">Arrêter</button></div>
  </div>
  <div class="tend" id="tEnd" hidden>
   <h2>Bien joué !</h2><p id="tSum"></p>
-  <button type="button" class="bigb" id="tSave">Enregistrer la séance</button><button type="button" id="tAgain">Recommencer</button><button type="button" id="tQuit">Fermer sans enregistrer</button>
+  <button type="button" class="mb1" id="tSave">Enregistrer la séance</button><button type="button" class="mb2" id="tAgain">Recommencer</button><button type="button" class="mlk" id="tQuit">Fermer sans enregistrer</button>
  </div>
 </div></dialog>
 
@@ -328,16 +326,16 @@
 
 <div class="auth" id="auth" hidden>
  <form class="auth-box" id="authForm" novalidate>
-  <div class="auth-logo" aria-hidden="true"><img src="icons/icon.svg" alt="" width="72" height="72"></div>
-  <h1>Discipline Hub</h1>
-  <p class="note auth-sub" id="authSub">Connecte-toi pour retrouver tes séances sur l'iPhone et l'ordinateur.</p>
-  <label>Email<input type="email" id="aEmail" autocomplete="username" inputmode="email" autocapitalize="off" required></label>
-  <label>Mot de passe<input type="password" id="aPass" autocomplete="current-password" minlength="6" required></label>
-  <p class="auth-err" id="aErr" role="alert" hidden></p>
-  <button type="submit" class="auth-pri" id="aGo">Se connecter</button>
-  <button type="button" class="auth-sec" id="aMode">Créer un compte</button>
-  <button type="button" class="auth-sec" id="aReset">Mot de passe oublié</button>
-  <button type="button" class="auth-sec" id="aLocal">Continuer sans compte (sur cet appareil)</button>
+  <h1>Discipline<br>Hub</h1>
+  <p class="auth-sub" id="authSub">Connecte-toi pour retrouver tes séances sur l'iPhone et l'ordinateur.</p>
+  <div class="carte">
+   <label>Email<input type="email" id="aEmail" autocomplete="username" inputmode="email" autocapitalize="off" required></label>
+   <label>Mot de passe<input type="password" id="aPass" autocomplete="current-password" minlength="6" required></label>
+   <p class="auth-err" id="aErr" role="alert" hidden></p>
+   <button type="submit" class="auth-pri" id="aGo">Se connecter</button>
+   <div class="auth-l"><button type="button" class="auth-sec" id="aMode">Créer un compte</button><button type="button" class="auth-sec" id="aReset">Mot de passe oublié</button></div>
+  </div>
+  <button type="button" class="auth-sec" id="aLocal">Continuer sans compte sur cet appareil</button>
  </form>
 </div>
 

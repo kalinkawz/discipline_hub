@@ -1,14 +1,10 @@
-/* Style « Le mur » : règles dans docs/GUIDE-DESIGN.md.
-   En haut le mur (l'appli parle), une ligne jaune, en bas le sol vert (ce qu'on fait).
-   Tous les onglets et le profil suivent ce style ; les fenêtres gardent app.css, avec ces couleurs et ces polices. */
-@font-face{font-family:"Big Shoulders";font-weight:100 900;font-display:swap;src:url(../fonts/big-shoulders-latin.woff2) format("woff2")}
-@font-face{font-family:"Instrument Sans";font-weight:400 700;font-stretch:75% 100%;font-display:swap;src:url(../fonts/instrument-sans-latin.woff2) format("woff2")}
+/* Mise en page de base des écrans (ancien style « Le mur ») ; css/brume.css, chargé après, donne l'apparence. */
 :root{
 --wall:light-dark(#e6ebe7,#101a17);--encre:light-dark(#1d3b33,#e6ebe7);--encre2:light-dark(#456359,#a3b8b0);
 --sol:light-dark(#1d5c4a,#153f34);--sol2:light-dark(#184c3d,#0f3028);--sur:light-dark(#fff,#f3f7f5);--sur2:light-dark(#d3e4dc,#b5cdc3);
 --font:var(--texte);--round:var(--texte);
 --jaune:light-dark(#efb72e,#e8b02a);--noir:#1d3b33;--trait:rgba(255,255,255,.16);
---titre:"Big Shoulders","Arial Narrow",system-ui,sans-serif;--texte:"Instrument Sans",-apple-system,system-ui,sans-serif;
+--titre:-apple-system,system-ui,sans-serif;--texte:-apple-system,system-ui,sans-serif;
 /* couleurs communes, reprises par les écrans pas encore refaits */
 --bg:var(--wall);--card:light-dark(#fff,#1b2a25);--seg:light-dark(#fff,#365046);--ink:var(--encre);--mute:var(--encre2);
 --line:light-dark(#d5ddd8,#2a3b35);--fill:light-dark(#dae2dd,#22332d);
@@ -148,23 +144,8 @@ nav button[aria-selected=true]{color:light-dark(#1d5c4a,#f3f7f5);background:ligh
 .xq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.xq button{min-height:52px;padding:4px 2px;border-radius:8px;background:var(--fill);color:var(--ink);font-weight:600;font-size:.8824rem}.xq small{display:block;font-weight:400;font-size:.8rem}
 #sCur .seg{margin:14px 0 10px}
 
-/* ---------- Profil ---------- */
-[data-vue=profil] .nb{display:none}[data-vue=profil] #pfHead{padding-top:calc(10px + env(safe-area-inset-top))}
-#v-profil .note{margin:8px 0 0}#v-profil .svh{margin-top:26px}[data-pfp]>.svh:first-child{margin-top:10px}#v-profil [data-pfp=recettes]>.nsec:first-child{margin-top:8px}
-#v-profil .prow{background:none;border-radius:0;border-bottom:1px solid var(--trait);color:var(--sur);margin:0;padding:10px 0;min-height:68px}
-#v-profil .prow .av{width:46px;height:46px;border-radius:5px;background:var(--sol2);font:700 1.18rem/1 var(--titre)}
-#v-profil .prow b{font-weight:650}#v-profil .prow small{font-size:.8529rem;font-weight:400;color:var(--sur2)}#v-profil .prow>span:nth-child(2){flex:1;min-width:0}#v-profil .prow .kc{flex:none;font-weight:600}#v-profil .prow .kc small{white-space:nowrap}#v-profil #wgSeg{max-width:none}
-#v-profil .tl .now{background:#fff;box-shadow:0 0 0 2px var(--sol)}
-#v-profil .evc{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;padding:6px 0 18px;margin:0;color:var(--sur)}
-#v-profil .evc h3{font:750 1.47rem/1.1 var(--titre);margin:4px 0 0}#v-profil .evc .ph{background:var(--sol2);color:var(--sur);border-radius:5px}
-#v-profil .evc .m,#v-profil .card .m,#v-profil .evc .note{color:var(--sur2);font-size:.8824rem;font-weight:400}
-#v-profil .card{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;box-shadow:none;margin:0;padding:12px 0;color:var(--sur)}#v-profil .card::before{display:none}#v-profil .card .t{font-weight:650}
-#v-profil .month{font:750 1.47rem/1 var(--titre);text-transform:none;letter-spacing:0;color:var(--sur);margin:24px 0 4px}
-#mIng+.mb2w{margin-top:16px}
-
 /* ---------- Première ouverture et connexion ---------- */
 .first>.sol>:not(#todayProg){display:none}.first .mlk{display:block;text-align:left}html.first[data-vue=semaine] #localWarn{display:none}
-.auth-box h1{font:800 2.7rem/1 var(--titre);color:var(--encre)}.auth-sub{font-size:.97rem;color:var(--encre)}
 .auth-pri{min-height:60px;border-radius:8px;background:var(--jaune);color:var(--noir);font-weight:700;font-size:1.1rem}.auth-sec{min-height:44px;color:var(--encre);font-weight:600}#aLocal{color:var(--encre2);font-size:.9412rem}
 @media(min-width:900px){.sol{padding-bottom:48px}.sol::before{width:calc(100vw - 240px)}}
 /* « Mon matériel change » */

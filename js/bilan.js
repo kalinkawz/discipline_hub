@@ -95,17 +95,17 @@
     return pts.length > 1 ? pts : [];
   }
 
-  // Courbe du mur : un trait épais, le dernier point en jaune
+  // Courbe d'un exercice : un trait, un voile dessous, le dernier point marqué. Elle s'étire à la largeur de sa carte.
   function courbe(vals) {
     if (vals.length < 2) return '';
     // 8 points au plus : on montre la tendance, pas chaque séance
     if (vals.length > 8) vals = Array.from({ length: 8 }, (_, i) => vals[Math.round(i * (vals.length - 1) / 7)]);
-    const lo = Math.min(...vals), hi = Math.max(...vals), X = i => 6 + i / (vals.length - 1) * 316, Y = v => (hi === lo ? 45 : 78 - (v - lo) / (hi - lo) * 64);
-    const P = vals.map((v, i) => [X(i), Y(v)]);
-    let d = `M${P[0].map(v => v.toFixed(1)).join(' ')}`;
-    for (let i = 1; i < P.length; i++) { const m = ((P[i - 1][0] + P[i][0]) / 2).toFixed(1); d += `C${m} ${P[i - 1][1].toFixed(1)} ${m} ${P[i][1].toFixed(1)} ${P[i].map(v => v.toFixed(1)).join(' ')}`; }
+    const lo = Math.min(...vals), hi = Math.max(...vals), X = i => 6 + i / (vals.length - 1) * 324, Y = v => (hi === lo ? 55 : 100 - (v - lo) / (hi - lo) * 90);
+    const P = vals.map((v, i) => [X(i), Y(v)]), f = v => v.toFixed(1);
+    let d = `M${f(P[0][0])} ${f(P[0][1])}`;
+    for (let i = 1; i < P.length; i++) { const m = f((P[i - 1][0] + P[i][0]) / 2); d += `C${m} ${f(P[i - 1][1])} ${m} ${f(P[i][1])} ${f(P[i][0])} ${f(P[i][1])}`; }
     const [x, y] = P[P.length - 1];
-    return `<svg class="courbe" viewBox="0 0 340 92" aria-hidden="true"><path d="${d}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"/></svg>`;
+    return `<svg class="courbe" viewBox="0 0 340 110" preserveAspectRatio="none" aria-hidden="true"><path class="c-v" d="${d}L${f(x)} 110L6 110Z"/><path class="c-t" d="${d}"/><path class="c-p" d="M${f(x)} ${f(y)}h.01"/></svg>`;
   }
 
   // « en octobre », ou « il y a 3 semaines » si c'est le mois en cours
@@ -124,21 +124,6 @@
     return (n === 1 ? 'Une séance de faite.' : `Déjà ${n} séances.`) + (todo ? ` La ${n + 1}e t'attend.` : ' Aujourd\'hui, repos.');
   }
 
-  // Bâtons comptés par cinq, tracés comme à la main (toujours les mêmes d'un affichage à l'autre)
-  function batons(count, next) {
-    const n = Math.min(30, count), tot = n + (next && n < 30 ? 1 : 0), g = Math.max(1, Math.ceil(tot / 5));
-    const j = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
-    let h = '';
-    for (let i = 0; i < tot; i++) {
-      const x = 12 + Math.floor(i / 5) * 86, k = i % 5, f = v => v.toFixed(1), nx = i >= n;
-      const d = k < 4
-        ? (nx ? `M${x + k * 15} 7V61` : `M${f(x + k * 15 + j(i, 1) * 3 - 1.5)} ${f(4 + j(i, 2) * 3)}Q${f(x + k * 15 + j(i, 3) * 4 - 2)} 32 ${f(x + k * 15 + j(i, 4) * 3 - 1.5)} ${f(60 + j(i, 5) * 3)}`)
-        : `M${x - 9} 50Q${x + 22} 32 ${x + 54} 15`;
-      h += nx ? `<path class="nx" d="${d}"/>` : `<path class="b${i === n - 1 ? ' last' : ''}" pathLength="1" d="${d}" stroke-width="${f(5.5 + j(i, 6) * 1.3)}"/>`;
-    }
-    return `<svg class="tally" viewBox="0 0 ${g * 86} 68" style="--g:${g}" aria-hidden="true">${h}</svg>`;
-  }
-
   // Une petite jauge par semaine de programme (12 au plus). La dernière de parts est la semaine en cours.
   // total : 0 pour un programme sans fin (blocs de 4).
   function jauges(parts, total) {
@@ -147,21 +132,6 @@
     for (let i = from; i < from + n; i++) h += `<i${i === parts.length - 1 ? ' class="on"' : ''}><b style="width:${Math.round(Math.min(1, parts[i] || 0) * 100)}%"></b></i>`;
     const full = parts.filter(v => v >= 1).length;
     return `<div class="jauges" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</div>`;
-  }
-
-  // Un bâton par semaine de programme : plein si tout est fait, partiel sinon, pointillés pour la suite.
-  // parts : part faite de chaque semaine commencée (0 à 1). total : 0 pour un programme sans fin (blocs de 4).
-  function semaines(parts, total) {
-    const tot = total || Math.max(4, Math.ceil(parts.length / 4) * 4), from = Math.max(0, tot - 12);
-    const n = tot - from, W = 340, gap = n > 1 ? Math.min(46, (W - 12) / (n - 1)) : 0;
-    let h = '';
-    for (let i = 0; i < n; i++) {
-      const x = (6 + i * gap).toFixed(1), v = Math.min(1, parts[from + i] || 0);
-      if (v < 1) h += `<path class="nx" d="M${x} 5V${(v ? 61 - 56 * v - 10 : 61).toFixed(1)}"/>`;
-      if (v > 0) h += `<path class="b" d="M${x} ${(61 - 56 * v).toFixed(1)}V61" stroke-width="9"/>`;
-    }
-    const full = parts.filter(v => v >= 1).length;
-    return `<svg class="tally wk" viewBox="0 0 ${W} 66" role="img" aria-label="${full} semaine${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}${total ? ' sur ' + total : ''}">${h}</svg>`;
   }
 
   // Page « Mon année » : ce qu'on a fait, en quatre familles (dans l'ordre de dessin, la plus grande forme d'abord)
@@ -208,13 +178,7 @@
     return `<svg class="an-m" viewBox="0 0 84 73" aria-hidden="true">${h}</svg>`;
   }
 
-  // Un bâton par mois, plus ou moins haut selon le nombre de séances ; pointillés pour les mois vides ou à venir
-  function moisBatons(vals) {
-    const max = Math.max(1, ...vals);
-    return `<svg class="tally wk" viewBox="0 0 340 66" aria-hidden="true">${vals.map((v, i) => { const x = (8 + i * 29.4).toFixed(1); return v ? `<path class="b" d="M${x} ${(61 - 50 * v / max).toFixed(1)}V61" stroke-width="9"/>` : `<path class="nx" d="M${x} 11V61"/>`; }).join('')}</svg>`;
-  }
-
-  const api = { FAMILLES, annee, forme, moisCases, moisBatons, perfs, compare, duel, gras, poidsGras, courbe, gains, quand, phrase, batons, jauges, semaines };
+  const api = { FAMILLES, annee, forme, moisCases, perfs, compare, duel, gras, poidsGras, courbe, gains, quand, phrase, jauges };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetBilan = api;
 })();

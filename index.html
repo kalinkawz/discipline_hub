@@ -56,17 +56,15 @@
  <section id="v-progres" hidden>
   <div class="mur" id="svHead"></div>
   <div class="sol"><div id="svBody"></div>
-  <div data-svp="seances" hidden><div class="fchips" id="fChips" role="group" aria-label="Filtrer par type"></div><select id="fType" aria-label="Filtrer par type" hidden></select>
+  <div class="carte" data-svp="seances" hidden><div class="fchips" id="fChips" role="group" aria-label="Filtrer par type"></div><select id="fType" aria-label="Filtrer par type" hidden></select>
    <div id="log"></div></div>
   <div data-svp="chaud" hidden>
    <div class="kpis" hidden><b id="kStreak"></b><b id="kBest"></b><b id="kMonth"></b></div>
-   <h2 class="svh">Séances par semaine</h2>
-   <div class="weeks" id="weeks"></div><div class="wl" id="weeksL"></div>
-   <h2 class="svh">Répartition sur 4 semaines</h2>
-   <div id="mix"></div></div>
+   <div class="carte"><h2>Séances par semaine</h2><div class="gel" id="weeks"></div></div>
+   <div class="carte"><h2>Répartition sur 4 semaines</h2><div id="mix"></div></div></div>
   <div data-svp="poids" id="cPoids" hidden><button type="button" class="mb1" data-addm="poids">Ajouter une pesée</button>
-   <div class="seg" id="perSeg" role="group" aria-label="Période"><button data-p="91">3 mois</button><button data-p="182">6 mois</button><button data-p="365">1 an</button><button data-p="0">Tout</button></div>
-   <div id="pPoids"></div></div>
+   <div class="carte"><div class="seg" id="perSeg" role="group" aria-label="Période"><button data-p="91">3 mois</button><button data-p="182">6 mois</button><button data-p="365">1 an</button><button data-p="0">Tout</button></div>
+   <div id="pPoids"></div></div></div>
   <div hidden><!-- en réserve : tests, charges max, perfs (masqués pour l'instant, choix de Nico 21/12) -->
   <div class="pcard" id="cTest"><div class="hd"><h3>Chrono test</h3><select id="selTest" aria-label="Choisir le test"></select><button type="button" data-addm="test">+ Test</button></div><div id="pTest"></div></div>
   <div class="pcard" id="cMax"><div class="hd"><h3>Charges max</h3><select id="selEx" aria-label="Choisir l'exercice"></select><button type="button" data-addm="max">+ Record</button></div><div id="pMax"></div></div>

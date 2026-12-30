@@ -27,7 +27,8 @@
   // Une séance déjà enregistrée (faite ou déplacée) compte à la date de son enregistrement, pas deux fois.
   function restantes(plan, docs, pid) {
     const pris = new Set(), prendre = f => { const d = docs.find(x => !pris.has(x) && f(x)); if (d) pris.add(d); return !!d; };
-    let l = plan.filter(s => !prendre(x => x.prog === pid && x.blk === s.key));
+    let l = plan.filter(s => !prendre(x => x.prog === pid && x.blk === s.key && x.de === s.date)); // déplacée depuis ce jour
+    l = l.filter(s => !prendre(x => x.prog === pid && x.blk === s.key));
     l = l.filter(s => !prendre(x => !x.prog && x.date === s.date && x.type === s.type)); // notée à la main ce jour-là
     return l.filter(s => s.club || !prendre(x => x.prog === pid && x.status === 'done' && x.blk !== 'club' && x.blk !== 'match'));
   }

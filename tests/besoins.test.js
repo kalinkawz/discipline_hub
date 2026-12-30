@@ -37,3 +37,9 @@ test('une séance enregistrée n\'est jamais comptée deux fois', () => {
   assert.deepEqual(dates([{ status: 'done', date: '2027-01-06', type: 'savate' }]), ['2027-01-04', '2027-01-05']);
   assert.deepEqual(dates([{ status: 'done', date: '2027-01-05', type: 'course' }]).length, 3);
 });
+
+test('restantes : une séance déplacée libère son jour d\'origine, pas l\'autre du même nom', () => {
+  const l = [{ key: 'a', type: 'muscu', date: '2026-12-28' }, { key: 'a', type: 'muscu', date: '2026-12-30' }];
+  const d = [{ id: 'y', prog: 'p', blk: 'a', type: 'muscu', status: 'planned', date: '2027-01-01', de: '2026-12-30' }];
+  assert.deepEqual(B.restantes(l, d, 'p').map(s => s.date), ['2026-12-28']);
+});

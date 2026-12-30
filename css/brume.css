@@ -329,15 +329,15 @@ html[data-vue]{background:#24363e}
 [data-vue] dialog::backdrop{background:rgba(12,19,23,.6)}
 [data-vue] dialog :is(.pcard,.card){border:0;border-radius:0;padding:0;margin:0}
 [data-vue] dialog .sh{box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}[data-vue] dialog .sh h2{font:500 .9412rem var(--fig)}[data-vue] dialog .sh button{font:500 .8824rem var(--fig)}[data-vue] dialog .sh button[type=submit]{color:var(--peche);font-weight:600}
-[data-vue] :is(#sdlg,#vdlg) .sh{grid-template-columns:1fr auto;padding-left:16px;padding-right:6px}[data-vue] :is(#sdlg,#vdlg) .sh h2{text-align:left}[data-vue] :is(#sdlg,#vdlg) .sh button{order:1}[data-vue] :is(#sdlg,#vdlg) .sh>span{display:none}
+[data-vue] :is(#sdlg,#vdlg,#bdlg) .sh{grid-template-columns:1fr auto;padding-left:16px;padding-right:6px}[data-vue] :is(#sdlg,#vdlg,#bdlg) .sh h2{text-align:left}[data-vue] :is(#sdlg,#vdlg,#bdlg) .sh button{order:1}[data-vue] :is(#sdlg,#vdlg,#bdlg) .sh>span{display:none}
 [data-vue] dialog :is(label>input,label>select,label>textarea,.acts button,.seg button,.rpick,.rpick small,.ptab,.qd button,.note,.ntip,.s3 button,.xq button,.ingr .sg,.ingr .sg small,#iPre,.ityp button,#nHabs select){font-family:var(--fig);font-weight:400}
 [data-vue] dialog :is(input,select,textarea){border-radius:14px;border:0;background-color:rgba(255,255,255,.1);color:#fff}[data-vue] dialog select :is(option,optgroup){background:#26373d;color:#fff}
 [data-vue] dialog :is(label,legend,.ilb,.pg-q){font-family:var(--fig);font-weight:500;text-transform:none;letter-spacing:0}[data-vue] dialog legend{font-size:.9412rem;color:#fff}[data-vue] #nHabs *{font-weight:400}
 [data-vue] dialog :is(.ityp button,#iPre,.xq button,.s3 button,#rAddI){min-height:50px;border-radius:16px;font-weight:500;color:#fff;background:rgba(255,255,255,.1)}[data-vue] dialog .xq button{padding:4px 2px}
 [data-vue] dialog .ityp button[aria-pressed=true]{background:var(--peche);color:var(--nuit)}
 [data-vue] :is(#sCur .hd h3,.ein){font:300 1.5882rem/1.12 var(--fig);letter-spacing:-.01em;text-wrap:balance}
-[data-vue] .ein{margin:0 0 4px}[data-vue] #eList h3{margin:18px 0 9px;font:400 .8824rem var(--fig);color:var(--mute)}
-[data-vue] :is(#eList,.qm) button{flex:none;min-height:46px;padding:0 18px;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;box-shadow:none;font:500 .9412rem var(--fig);text-decoration:none}[data-vue] :is(#eList,.qm) button[aria-pressed=true]{background:var(--peche);color:var(--nuit)}
+[data-vue] .ein{margin:0 0 4px}[data-vue] :is(#eList,#bBody) h3:not(.ein){margin:18px 0 9px;font:400 .8824rem var(--fig);color:var(--mute)}[data-vue] #bBody .ein{font-size:1.75rem;line-height:1.15;font-weight:300}[data-vue] #bBody .chips{gap:8px}
+[data-vue] :is(#eList,#bBody,.qm) button{flex:none;min-height:46px;padding:0 18px;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;box-shadow:none;font:500 .9412rem var(--fig);text-decoration:none}[data-vue] :is(#eList,#bBody,.qm) button[aria-pressed=true]{background:var(--peche);color:var(--nuit)}
 [data-vue] .qm{margin:16px 0 0}[data-vue] .qm>b{margin-bottom:8px;font-weight:400;font-size:.8824rem;color:var(--mute)}[data-vue] .qm button[aria-pressed=false]{text-decoration:line-through;color:var(--mute)}[data-vue] .qm .qm-a{background:none;padding:0 8px}[data-vue] .qm-i{flex:none;font-weight:500}[data-vue] .qm .qm-i button{padding:0;width:46px;font-size:1.2rem}
 [data-vue] #sCur .ptab{margin-top:12px;border-radius:0}[data-vue] .ptab :is(th,td){padding:10px 0 10px 12px}[data-vue] .ptab :is(th,td):first-child{padding-left:0}[data-vue] .ptab th{font-weight:400;font-size:.8235rem}[data-vue] .ptab td{box-shadow:none;border-top:1px solid var(--line);font-size:.9412rem}[data-vue] .ptab td b{font-weight:500}
 [data-vue] dialog .seg{background:none;padding:0;gap:8px}[data-vue] dialog .seg button{min-height:52px;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;font-weight:500;font-size:.9412rem;box-shadow:none}[data-vue] #sCur .seg button:first-child{flex:1.8}[data-vue] dialog .seg button[aria-pressed=true]{background:var(--peche);color:var(--nuit);font-weight:600}
@@ -347,7 +347,7 @@ html[data-vue]{background:#24363e}
 [data-vue] #sList .rpick{position:relative;min-height:56px;padding:10px 34px 10px 0;border-radius:0;border-top:1px solid var(--line);background:none;color:#fff;font-weight:500}[data-vue] #sList .rpick small{margin-top:2px}[data-vue] #sList .rpick:not([aria-pressed=true])::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-50%) rotate(-45deg);opacity:.8}
 [data-vue] #sList .rpick[aria-pressed=true]::after{color:var(--peche)}[data-vue] .ego .mb1{min-height:54px;border-radius:18px;background:var(--peche);color:var(--nuit);font:600 1rem var(--fig)}[data-vue] .ego{background:#22323a}
 @media(max-width:600px){[data-vue] dialog:not(#gsdlg,#tdlg){border-width:1px 0 0;border-radius:34px 34px 0 0}}
-@media(min-width:601px){[data-vue] dialog:not(#gsdlg,#tdlg){width:min(620px,94vw)}[data-vue] dialog:not(#gsdlg,#tdlg) form{padding-left:32px;padding-right:32px}[data-vue] dialog .sh{margin-left:-32px;margin-right:-32px;padding:16px 22px 8px}[data-vue] :is(#sdlg,#vdlg) .sh{padding-left:32px;padding-right:22px}[data-vue] .ego{margin-left:-32px;margin-right:-32px;padding-left:32px;padding-right:32px}[data-vue] :is(#sCur .hd h3,.ein){font-size:2rem}}
+@media(min-width:601px){[data-vue] dialog:not(#gsdlg,#tdlg){width:min(620px,94vw)}[data-vue] dialog:not(#gsdlg,#tdlg) form{padding-left:32px;padding-right:32px}[data-vue] dialog .sh{margin-left:-32px;margin-right:-32px;padding:16px 22px 8px}[data-vue] :is(#sdlg,#vdlg,#bdlg) .sh{padding-left:32px;padding-right:22px}[data-vue] .ego{margin-left:-32px;margin-right:-32px;padding-left:32px;padding-right:32px}[data-vue] :is(#sCur .hd h3,.ein){font-size:2rem}}
 /* ---------- Profil ---------- */
 [data-vue=profil] .nb{display:none}
 #v-profil .mur{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:16px}#v-profil .mbk{margin-left:-2px}
@@ -451,3 +451,28 @@ dialog#scdlg{inset:0!important;width:100vw!important;height:100dvh;max-width:100
 .sc-f dl{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0;padding:18px;border-radius:24px;background:rgba(255,255,255,.08)}
 .sc-f dl div{display:flex;flex-direction:column-reverse}.sc-f dt{font-size:.875rem;color:rgba(255,255,255,.8)}.sc-f dd{margin:0}.sc-f dd b{font-size:1.5rem;font-weight:500}
 .sc-f .sc-l{font-size:.875rem;color:rgba(255,255,255,.8);margin-top:14px}.sc-f a{color:inherit}
+
+/* carte du jour (mangé sur besoins) et « Mes besoins » */
+#v-nutrition .bj{display:block;width:100%;padding:0;border-radius:0;background:none;color:#fff;text-align:left;font:400 .8824rem var(--fig)}
+.bj-k{display:flex;align-items:center;justify-content:space-between}.bj-k b{font-size:1.5882rem;font-weight:500}.bj-k::after{content:"";width:9px;height:9px;margin-right:4px;border:solid #fff;border-width:1.8px 1.8px 0 0;transform:rotate(45deg)}
+.bj-b{display:block;height:6px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.16)}.bj-b i{display:block;height:100%;border-radius:9px;background:var(--peche)}
+.bj-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px;font-size:.7647rem}.bj-m>span>span{display:block;white-space:nowrap}.bj-m small{display:block;font-weight:400;font-size:.8824rem;color:var(--sur2)}.bj-m b{font-size:1.2353rem;font-weight:500}
+.bj-o{margin-top:18px;padding-top:14px;border-top:1px solid var(--trait)}#nJ .note{margin:12px 0 0}
+/* une seule autre personne : son nom reste affiché sous mes jauges */
+.bj-o .jg.un :is(.jg-h,.jg-r){grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}.bj-o .jg.un :is(.jg-n,.jg-h span:first-child){display:block}
+.nm-n small span{float:right;color:#fff}.nm-n b+small{margin-top:3px}
+.btab{width:100%;margin-top:22px;border-collapse:collapse;font-variant-numeric:tabular-nums}.btab :is(th,td){padding:13px 0 13px 6px;text-align:right;font-weight:400;font-size:1rem;border:0}.btab th[scope=row]{padding-left:0;text-align:left;font-size:.9412rem}
+.btab thead th{padding-bottom:6px;font-size:.8235rem;color:var(--sur2)}.btab tbody tr{border-top:1px solid var(--trait)}.btab tbody tr:last-child :is(th,td){font-weight:600}
+@media(min-width:900px){.bj-k b{font-size:2.1176rem}#v-nutrition .bj{font-size:1rem}.bj-m{gap:22px;margin-top:22px;font-size:.8235rem}.bj-m small{font-size:.9412rem}.bj-m b{font-size:1.4118rem}.bj-o .jg.un :is(.jg-h,.jg-r){grid-template-columns:64px minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:359px){.bj-m{gap:8px}.bj-m b{font-size:1.0588rem}}
+
+/* ajout d'un aliment : fiche, saisie de l'étiquette, choix sans code-barres */
+#scdlg h3{margin:18px 0 9px;font:400 .8824rem var(--fig);color:var(--sur2)}#scdlg .chips{display:flex;flex-wrap:wrap;gap:8px}
+#scdlg .chips button{min-height:46px;padding:0 18px;border:0;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;font:500 .9412rem var(--fig);cursor:pointer}
+#scdlg .chips button[aria-pressed=true]{background:var(--peche);color:var(--nuit)}#scdlg .chips button:disabled{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:rgba(255,255,255,.8);cursor:default}#scdlg .chips small{font-weight:400;font-size:.7647rem}
+[data-vue] dialog#scdlg .sc-i{padding:0}.sc-i{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 4px}.sc-i .full{grid-column:1/-1}#scdlg label{display:block;font-size:.8824rem;color:var(--sur2)}
+#scdlg input:not([type=file]){display:block;box-sizing:border-box;width:100%;height:50px;margin-top:6px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(255,255,255,.06);color:#fff;font:400 1rem var(--fig)}#scdlg input::placeholder{color:rgba(255,255,255,.6)}
+.sc-a{min-height:46px;margin-top:8px;padding:0;border:0;background:none;color:#fff;font:500 1rem var(--fig);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.sc-f .sc-e{color:#ffd3c0}.sc-e:empty{display:none}.sc-b:disabled{opacity:.55;cursor:default}
+.nb .sbt{display:none}[data-vue=nutrition] .nb .sbt{display:grid;place-items:center;right:76px}.sbt .i{width:23px;height:23px}[data-vue=nutrition] .nb #hDate::before{width:106px}
+@media(min-width:900px){[data-vue=nutrition] .nb .sbt{left:calc(50% + 366px);right:auto}}

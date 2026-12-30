@@ -27,7 +27,7 @@
   // Quantités d'un repas : lines = [{ type, kc, pr, gl, li, q }] (q : grammes de la recette).
   // 1) légumes, fruits et le reste selon le gabarit, 2) protéines pour la cible, 3) lipides pour leur part des calories,
   // 4) féculents pour finir les calories. Personne ne dépasse les limites de son type : il peut donc manquer des calories.
-  function portions(lines, { kcal, prot, w, sport }) {
+  function portions(lines, { kcal, prot, w, sport, lip: vise }) {
     const sz = clamp((w || 75) / 75, .8, 1.25), hasP = lines.some(x => limites(x).role === 'p');
     const L = lines.map(x => {
       const l = limites(x), q0 = Math.max(1, +x.q || 0), role = !hasP && x.type === 'legsec' ? 'p' : l.role;
@@ -44,7 +44,7 @@
       for (let n = 0; n < 32; n++) { const f = (a + b) / 2, v = G.reduce((s, y) => s + y.x[k] * clamp(y.q0 * f, y.lo, y.hi) / 100, 0); if (v < target - others) a = f; else b = f; }
       for (const y of G) y.q = clamp(y.q0 * b, y.lo, y.hi);
     };
-    const lip = kcal * (sport ? .27 : .32) / 9;
+    const lip = vise > 0 ? vise : kcal * (sport ? .27 : .32) / 9; // vise : lipides du repas, donnés par js/besoins.js
     for (let n = 0; n < 8; n++) { if (prot > 0) regle('p', 'pr', prot); regle('f', 'li', lip); regle('c', 'kc', kcal); }
     // il manque des calories : un peu plus de lipides (40 % au plus), puis de protéines
     if (sum('kc') < kcal * .97) {

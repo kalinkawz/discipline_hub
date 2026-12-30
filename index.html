@@ -22,6 +22,7 @@
 <header class="nb" id="nb"><div class="wrap">
  <div class="ttl"><small id="hDate"></small><h1 id="lt">Aujourd'hui</h1></div>
  <button type="button" class="mod" id="pgMod" hidden>Modifier</button>
+ <button type="button" class="me sbt" id="scBtn" data-scan aria-label="Ajouter un aliment"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.500a2.500 2.500 0 0 1 2.500 2.500V8M21 16v2.500a2.500 2.500 0 0 1-2.500 2.500H16M8 21H5.500A2.500 2.500 0 0 1 3 18.500V16M7.500 8v8M10.500 8v8M13.500 8v8M16.500 8v8"/></svg></button>
  <button type="button" class="me" id="meBtn" data-tab="profil" aria-label="Mon profil"><span id="meIni" aria-hidden="true"></span></button>
 </div></header>
 <nav><div class="wrap" role="tablist">
@@ -79,8 +80,7 @@
     <div class="carte" id="nJ"></div>
     <div id="mCal"></div>
     <div class="carte nea" id="nEau"></div>
-    <div class="carte lst" id="nMenu"><div id="nMore"></div>
-     <details class="mex mrow1"><summary>Conseil du moment</summary><div id="nTips"></div></details>
+    <div class="carte lst" id="nMenu"><details class="mex mrow1"><summary>Conseil du moment</summary><div id="nTips"></div></details>
      <div id="nNoteB"></div></div>
    </div>
   </div>
@@ -92,7 +92,7 @@
    <div class="carte lst nplis">
     <details class="mex mrow1"><summary>Bilan de la semaine<small id="nFatV"></small></summary><div id="nFat"></div><div id="nWeek"></div></details>
     <details class="mex mrow1"><summary>Mon poids<small id="nPdsV"></small></summary><div id="nWeight"></div></details>
-    <details class="mex mrow1"><summary>D'où viennent ces chiffres</summary><p class="note">Gras perdu : ce que tu as dépensé moins ce que tu as mangé, à 7 700 kcal par kilo de gras. La balance bouge aussi avec l'eau et le muscle, les deux chiffres ne sont donc pas toujours pareils.</p><p class="note">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances (prévues ou faites). Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p></details></div>
+    <details class="mex mrow1"><summary>D'où viennent ces chiffres</summary><p class="note">Gras perdu : ce que tu as dépensé moins ce que tu as mangé, à 7 700 kcal par kilo de gras. La balance bouge aussi avec l'eau et le muscle, les deux chiffres ne sont donc pas toujours pareils.</p><p class="note">Prototype. Besoins estimés avec la formule de Mifflin-St Jeor, l'activité du quotidien et tes séances : celles du programme, du club et celles que tu notes. Ce sont des repères généraux, ils ne remplacent pas l'avis d'un médecin ou d'un diététicien du sport.</p></details></div>
    <button type="button" class="mlk" id="mClear">Vider la semaine</button>
   </div>
   <div data-npane="courses" hidden>
@@ -120,7 +120,7 @@
   <div data-pfp="foyer" hidden><div class="carte lst" id="mProf"></div><button type="button" class="mb2 mb2w" id="mAddP">Ajouter une personne</button></div>
   <div data-pfp="recettes" hidden>
    <div class="carte lst"><div class="pfh"><h2>Mes recettes</h2><button type="button" class="mlk" id="mAddR" aria-label="Ajouter une recette">Ajouter</button></div><div id="mRec"></div></div>
-   <div class="carte lst"><div class="pfh"><h2>Mes ingrédients</h2><button type="button" class="mlk" id="mAddI" aria-label="Ajouter un ingrédient">Ajouter</button></div><div id="mIng"></div></div>
+   <div class="carte lst"><div class="pfh"><h2>Mes ingrédients</h2><button type="button" class="mlk" data-scan aria-label="Ajouter un aliment">Ajouter</button></div><div id="mIng"></div></div>
    <div class="carte lst" id="mTag"></div>
   </div>
   <div data-pfp="reglages" hidden>
@@ -129,11 +129,6 @@
     <p class="note" id="acctWho"></p>
     <button type="button" class="mb2 mb2w" id="dExport">Exporter mes données</button>
     <p class="note">Crée un fichier de sauvegarde avec toutes tes données.</p>
-   </div>
-   <div class="carte">
-    <h2 class="svh">Essai du scan</h2>
-    <p class="note">Scanne quelques produits pour voir si ton téléphone lit bien les codes-barres. Rien n'est enregistré.</p>
-    <button type="button" class="mb2 mb2w" id="scOpen">Scanner un code-barres</button>
    </div>
    <button type="button" class="mb2 mb2w" id="aOut" hidden>Se déconnecter</button>
   </div>
@@ -239,6 +234,13 @@
  </form>
 </dialog>
 
+<dialog id="bdlg">
+ <form method="dialog">
+  <div class="sh"><button type="button" id="bClose">Fermer</button><h2>Mes besoins</h2><span></span></div>
+  <div id="bBody"></div>
+ </form>
+</dialog>
+
 <dialog id="vdlg">
  <form id="vfrm" method="dialog">
   <div class="sh"><button type="button" id="vCancel">Annuler</button><h2>Mes envies</h2><span></span></div>
@@ -266,7 +268,7 @@
     <label class="rsrc">Chercher dans<select id="rSrc"></select></label>
     <div id="rIng"></div><button type="button" id="rAddI">+ Ingrédient</button>
     <p class="note" id="rTot"></p>
-    <p class="note">Choisis parmi tes ingrédients, ou crée celui qui manque.</p>
+    <p class="note">Choisis parmi tes ingrédients, ou ajoute celui qui manque.</p>
    </fieldset>
    <label class="full" id="rKcalL">Énergie d'une portion (kcal, facultatif)<input type="number" id="rKcal" inputmode="numeric" min="0" placeholder="Calculé automatiquement"></label>
   </div>
@@ -276,7 +278,7 @@
 
 <dialog id="idlg">
  <form id="ifrm" method="dialog">
-  <div class="sh"><button type="button" id="iCancel">Annuler</button><h2 id="iTitle">Mon ingrédient</h2><button type="submit" id="iOk">Ajouter</button></div>
+  <div class="sh"><button type="button" id="iCancel">Annuler</button><h2 id="iTitle">Mon ingrédient</h2><button type="submit" id="iOk">Enregistrer</button></div>
   <div class="f">
    <label class="full">Nom<input type="text" id="iName" required placeholder="Ex. Pain protéiné de la boulangerie"></label>
    <div class="full"><p class="ilb" id="iTypeL">Type d'aliment</p><div id="iType" class="ityp" role="group" aria-labelledby="iTypeL"></div><p class="ierr" id="iTypeE" role="alert" hidden>Choisis un type pour ranger cet aliment.</p></div>
@@ -345,19 +347,33 @@
 </div>
 
 <dialog id="scdlg" aria-labelledby="scT">
- <div class="sc-h"><h2 id="scT">Essai du scan</h2><button type="button" id="scBack">Fermer</button></div>
+ <div class="sc-h"><h2 id="scT">Ajouter un aliment</h2><button type="button" id="scBack">Fermer</button></div>
  <div data-sc="cam" class="sc-c">
   <div class="sc-v"><video id="scVid" playsinline muted></video><i aria-hidden="true"></i></div>
   <p id="scMsg" role="status"></p>
+  <button type="button" class="sc-b sc-p" id="scFr">Fruits, légumes, viande, pain : sans code</button>
   <button type="button" class="sc-b" id="scPh">Prendre le code en photo</button>
   <input type="file" id="scFile" accept="image/*" capture="environment" hidden>
  </div>
  <div data-sc="fiche" class="sc-c" hidden>
-  <div class="sc-f"><p class="sc-n" id="scNom" role="status"></p><p id="scSous"></p>
+  <div class="sc-f"><p class="sc-n" id="scNom" role="status"></p><p id="scSous"></p><p id="scNote"></p>
    <dl id="scVal"><div><dt>Calories</dt><dd><b id="sc_kc"></b> kcal</dd></div><div><dt>Protéines</dt><dd><b id="sc_pr"></b> g</dd></div><div><dt>Glucides</dt><dd><b id="sc_gl"></b> g</dd></div><div><dt>Lipides</dt><dd><b id="sc_li"></b> g</dd></div></dl>
-   <p id="scNote"></p><p class="sc-l" id="scLu"></p><p class="sc-l">Valeurs pour 100 g, <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licence ODbL</p></div>
-  <button type="button" class="sc-b" id="scRe" hidden>Réessayer</button>
-  <button type="button" class="sc-b sc-p" id="scNext">Scanner un autre produit</button>
+   <form id="scForm" class="sc-i" novalidate><label class="full">Nom<input type="text" id="sciNom" autocomplete="off"></label><label>Calories (kcal)<input type="number" id="sci_kc" inputmode="decimal" min="0" step="any"></label><label>Protéines (g)<input type="number" id="sci_pr" inputmode="decimal" min="0" step="any"></label><label>Glucides (g)<input type="number" id="sci_gl" inputmode="decimal" min="0" step="any"></label><label>Lipides (g)<input type="number" id="sci_li" inputmode="decimal" min="0" step="any"></label><button type="submit" hidden></button></form>
+   <p class="sc-l" id="scSrc">Pour 100 g, d'après <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (licence ODbL)</p>
+   <button type="button" class="sc-a" id="scEd"></button>
+   <p class="sc-e" id="scErr" role="alert"></p>
+   <div id="scRange"><h3>Rangé dans</h3><div class="chips" id="scTy" role="group" aria-label="Rangé dans"></div></div></div>
+  <button type="button" class="sc-b sc-p" id="scRe" hidden>Réessayer</button>
+  <button type="button" class="sc-b sc-p" id="scFr2" hidden>Chercher sans code</button>
+  <button type="button" class="sc-b sc-p" id="scAdd">Ajouter et scanner le suivant</button>
+  <button type="button" class="sc-b" id="scEnd">Ajouter et fermer</button>
+  <button type="button" class="sc-b" id="scNext">Scanner un autre produit</button>
+ </div>
+ <div data-sc="frais" class="sc-c" hidden>
+  <label class="sc-q">Chercher<input type="search" id="scQ" placeholder="Ex. poireau" autocomplete="off"></label>
+  <div class="sc-f" id="scL"></div>
+  <button type="button" class="sc-b sc-p" id="scOk" disabled></button>
+  <button type="button" class="sc-b" id="scCam">Scanner un code-barres</button>
  </div>
 </dialog>
 
@@ -367,6 +383,8 @@
 <script defer src="js/bilan.js"></script>
 <script defer src="js/aliments.js"></script>
 <script defer src="js/assiette.js"></script>
+<script defer src="js/besoins.js"></script>
+<script defer src="js/frais.js"></script>
 <script defer src="js/scan.js"></script>
 <script defer src="js/records.js"></script>
 <script defer src="js/app.js"></script>

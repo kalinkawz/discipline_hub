@@ -48,3 +48,6 @@ test('pas de quoi faire un repas : null, et on dit ce qui manque', () => {
   assert.deepEqual(A.manque([poulet, huile]), ['un féculent', 'un légume']);
   assert.deepEqual(A.manque([lentilles, brocoli]), []);
 });
+test('les lipides demandés pour le repas sont respectés, les féculents font le reste', () => {
+  const r = calc([poulet, riz, brocoli, huile], { kcal: 700, prot: 50, w: 85, lip: 20 }); near(r.li, 20, .1, 'lipides'); near(r.kc, 700, .05, 'kcal');
+});

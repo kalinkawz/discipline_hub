@@ -130,6 +130,11 @@
     <button type="button" class="mb2 mb2w" id="dExport">Exporter mes données</button>
     <p class="note">Crée un fichier de sauvegarde avec toutes tes données.</p>
    </div>
+   <div class="carte">
+    <h2 class="svh">Essai du scan</h2>
+    <p class="note">Scanne quelques produits pour voir si ton téléphone lit bien les codes-barres. Rien n'est enregistré.</p>
+    <button type="button" class="mb2 mb2w" id="scOpen">Scanner un code-barres</button>
+   </div>
    <button type="button" class="mb2 mb2w" id="aOut" hidden>Se déconnecter</button>
   </div>
   <div data-pfp="minuteur" hidden>
@@ -339,12 +344,30 @@
  </form>
 </div>
 
+<dialog id="scdlg" aria-labelledby="scT">
+ <div class="sc-h"><h2 id="scT">Essai du scan</h2><button type="button" id="scBack">Fermer</button></div>
+ <div data-sc="cam" class="sc-c">
+  <div class="sc-v"><video id="scVid" playsinline muted></video><i aria-hidden="true"></i></div>
+  <p id="scMsg" role="status"></p>
+  <button type="button" class="sc-b" id="scPh">Prendre le code en photo</button>
+  <input type="file" id="scFile" accept="image/*" capture="environment" hidden>
+ </div>
+ <div data-sc="fiche" class="sc-c" hidden>
+  <div class="sc-f"><p class="sc-n" id="scNom" role="status"></p><p id="scSous"></p>
+   <dl id="scVal"><div><dt>Calories</dt><dd><b id="sc_kc"></b> kcal</dd></div><div><dt>Protéines</dt><dd><b id="sc_pr"></b> g</dd></div><div><dt>Glucides</dt><dd><b id="sc_gl"></b> g</dd></div><div><dt>Lipides</dt><dd><b id="sc_li"></b> g</dd></div></dl>
+   <p id="scNote"></p><p class="sc-l" id="scLu"></p><p class="sc-l">Valeurs pour 100 g, <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licence ODbL</p></div>
+  <button type="button" class="sc-b" id="scRe" hidden>Réessayer</button>
+  <button type="button" class="sc-b sc-p" id="scNext">Scanner un autre produit</button>
+ </div>
+</dialog>
+
 <script type="module" src="js/cloud.js"></script>
 <script defer src="js/programmes-data.js"></script>
 <script defer src="js/programmes.js"></script>
 <script defer src="js/bilan.js"></script>
 <script defer src="js/aliments.js"></script>
 <script defer src="js/assiette.js"></script>
+<script defer src="js/scan.js"></script>
 <script defer src="js/records.js"></script>
 <script defer src="js/app.js"></script>
 </body>

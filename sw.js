@@ -2,13 +2,13 @@
 // Stratégie « réseau d'abord » : avec du réseau, on a toujours la dernière version ;
 // sans réseau (ou s'il met plus de 3 s à répondre), on sert la copie en cache.
 // Changer VERSION renouvelle le cache.
-const VERSION='hub-2026-12-30-essai-scan';
+const VERSION='hub-2026-12-30-besoins';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/cloud.css', 'css/mur.css', 'css/brume.css',
   'fonts/figtree-latin.woff2',
   'img/paysage-telephone.webp', 'img/paysage-ordinateur.webp',
-  'js/app.js', 'js/bilan.js', 'js/aliments.js', 'js/assiette.js', 'js/scan.js', 'js/records.js', 'js/cloud.js', 'js/firebase-config.js', 'js/programmes.js', 'js/programmes-data.js',
+  'js/app.js', 'js/bilan.js', 'js/aliments.js', 'js/assiette.js', 'js/besoins.js', 'js/scan.js', 'js/records.js', 'js/cloud.js', 'js/firebase-config.js', 'js/programmes.js', 'js/programmes-data.js',
   'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js',
   'vendor/zxing/zxing-reader.js', 'vendor/zxing/zxing_reader.wasm',
   'data/ciqual.json',

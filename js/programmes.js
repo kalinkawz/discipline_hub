@@ -329,6 +329,18 @@
     return { ...ci, phase, sessions: out, annules, repos: off.length };
   }
 
+  // Séances déplacées : une séance prévue enregistrée (docs, avec blk = séance, de = jour d'origine) donne son nouveau jour.
+  // sessions : [{ key, date }] d'une semaine. Renvoie des copies { …, date, date0: jour d'origine, planId },
+  // dans l'ordre des jours, une séance déplacée passant après celles déjà prévues ce jour-là.
+  function deplacer(sessions, docs) {
+    const l = sessions.map(s => ({ ...s, date: s.date0 || s.date, date0: s.date0 || s.date, planId: null })), pris = new Set();
+    for (const ok of [(x, s) => x.de === s.date0, () => true]) for (const s of l) {
+      const x = s.club || s.planId ? null : docs.find(x => !pris.has(x.id) && x.blk === s.key && ok(x, s));
+      if (x) { pris.add(x.id); s.planId = x.id; s.date = x.date; }
+    }
+    return l.sort((a, b) => a.date.localeCompare(b.date) || (a.date !== a.date0) - (b.date !== b.date0));
+  }
+
   // Indicateurs de progrès du sport / poste, selon le matériel.
   function indicators(sport, poste, equip, data) {
     const sp = data.SPORTS.find(s => s.id === sport);
@@ -339,7 +351,7 @@
       .filter(i => i.m && (i.eqMin == null || equip >= i.eqMin) && (i.eqMax == null || equip <= i.eqMax));
   }
 
-  const api = { canDo, cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, indicators, restFor, adjust, suite, withCustom, at, periode, clubDays, complet, changeGear, gearDiff };
+  const api = { canDo, cycleInfo, dose, estimate, placeWeek, fillSlot, alternatives, buildWeek, deplacer, indicators, restFor, adjust, suite, withCustom, at, periode, clubDays, complet, changeGear, gearDiff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.carnetProg = api;
 })();

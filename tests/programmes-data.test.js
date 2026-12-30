@@ -364,3 +364,17 @@ test('changement de matériel pendant une coupure ou un repos : toutes les séan
   assert.ok(d.list.some(s => s.n === 'Bras, épaules et cou') && d.list.some(s => s.n === 'Haut du corps lourd'));
   assert.deepEqual(P.at(n, '2027-01-06').periodes, o.periodes);
 });
+
+// ---- Changer de jour ----
+test('deplacer : la séance change de jour, celle déjà prévue reste, avant elle', () => {
+  const l = P.buildWeek(ath({ clubDays: [], start: '2026-12-28' }), D, '2026-12-30').sessions.map(s => ({ ...s, date: new Date(Date.UTC(2026, 11, 28 + s.day)).toISOString().slice(0, 10) }));
+  const k = w => w.map(s => `${s.date.slice(8)}:${s.key}`), doc = { id: 'x', blk: 'at-endu', date: '2026-12-31', de: '2026-12-30' };
+  const w = P.deplacer(l, [doc]);
+  assert.deepEqual(k(w), ['28:at-lourd', '29:at-jambes', '31:at-volume', '31:at-endu', '01:at-fract', '02:at-bras']);
+  assert.equal(w[3].date0, '2026-12-30'); assert.equal(w[3].planId, 'x'); assert.equal(w[2].planId, null);
+  assert.deepEqual(k(P.deplacer(w, [])), k(l)); // annulé : tout revient
+  assert.deepEqual(k(P.deplacer(l, [{ ...doc, de: undefined }])), k(w)); // prévue avant cette version
+  // même séance deux fois dans la semaine : c'est la bonne qui bouge
+  const deux = [{ key: 'a', date: '2026-12-28' }, { key: 'a', date: '2026-12-30' }];
+  assert.deepEqual(P.deplacer(deux, [{ id: 'y', blk: 'a', date: '2027-01-01', de: '2026-12-30' }]).map(s => s.date), ['2026-12-28', '2027-01-01']);
+});

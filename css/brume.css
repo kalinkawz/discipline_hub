@@ -465,3 +465,14 @@ dialog#scdlg{inset:0!important;width:100vw!important;height:100dvh;max-width:100
 .btab thead th{padding-bottom:6px;font-size:.8235rem;color:var(--sur2)}.btab tbody tr{border-top:1px solid var(--trait)}.btab tbody tr:last-child :is(th,td){font-weight:600}
 @media(min-width:900px){.bj-k b{font-size:2.1176rem}#v-nutrition .bj{font-size:1rem}.bj-m{gap:22px;margin-top:22px;font-size:.8235rem}.bj-m small{font-size:.9412rem}.bj-m b{font-size:1.4118rem}.bj-o .jg.un :is(.jg-h,.jg-r){grid-template-columns:64px minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:359px){.bj-m{gap:8px}.bj-m b{font-size:1.0588rem}}
+
+/* ajout d'un aliment : fiche, saisie de l'étiquette, choix sans code-barres */
+#scdlg h3{margin:18px 0 9px;font:400 .8824rem var(--fig);color:var(--sur2)}#scdlg .chips{display:flex;flex-wrap:wrap;gap:8px}
+#scdlg .chips button{min-height:46px;padding:0 18px;border:0;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;font:500 .9412rem var(--fig);cursor:pointer}
+#scdlg .chips button[aria-pressed=true]{background:var(--peche);color:var(--nuit)}#scdlg .chips button:disabled{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:rgba(255,255,255,.8);cursor:default}#scdlg .chips small{font-weight:400;font-size:.7647rem}
+[data-vue] dialog#scdlg .sc-i{padding:0}.sc-i{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 4px}.sc-i .full{grid-column:1/-1}#scdlg label{display:block;font-size:.8824rem;color:var(--sur2)}
+#scdlg input:not([type=file]){display:block;box-sizing:border-box;width:100%;height:50px;margin-top:6px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:16px;background:rgba(255,255,255,.06);color:#fff;font:400 1rem var(--fig)}#scdlg input::placeholder{color:rgba(255,255,255,.6)}
+.sc-a{min-height:46px;margin-top:8px;padding:0;border:0;background:none;color:#fff;font:500 1rem var(--fig);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.sc-f .sc-e{color:#ffd3c0}.sc-e:empty{display:none}.sc-b:disabled{opacity:.55;cursor:default}
+.nb .sbt{display:none}[data-vue=nutrition] .nb .sbt{display:grid;place-items:center;right:76px}.sbt .i{width:23px;height:23px}[data-vue=nutrition] .nb #hDate::before{width:106px}
+@media(min-width:900px){[data-vue=nutrition] .nb .sbt{left:calc(50% + 366px);right:auto}}

@@ -32,3 +32,8 @@ test('sans catégorie connue, le type vient du nom', () => {
   assert.equal(S.typeDe('Skyr nature', [], A.byName), 'laitier');
   assert.equal(S.typeDe('Inconnu', ['en:frozen-vegetables']), 'legume');
 });
+test('étiquette recopiée : on refuse ce qui est vide ou impossible', () => {
+  const f = { name: 'Pâtes', kc: 350, pr: 12, gl: 70, li: 2, type: 'feculent' };
+  assert.equal(S.verifier(f), ''); assert.equal(S.verifier({ ...f, li: 0 }), '');
+  for (const x of [{ name: '' }, { li: null }, { pr: NaN }, { gl: -1 }, { kc: 1450 }, { gl: 95 }, { type: '' }]) assert.notEqual(S.verifier({ ...f, ...x }), '', JSON.stringify(x));
+});

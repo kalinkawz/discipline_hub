@@ -1161,7 +1161,7 @@ function renderMeals(){
  // semaine
  const pl=planOf(mWeek),cw=ymd(mWeek)===ymd(monday(new Date()));
  $('mWk').textContent=cw?'Cette semaine':'Semaine du '+fmtDay(mWeek);
- {const[n]=casesOf(mWeek);$('mFill').hidden=ymd(addD(mWeek,6))<k;$('mFill').textContent=!myIngs().length?'Créer mes aliments':envOf(pl).length?'Changer mes envies':'Choisir mes envies';$('mClear').hidden=!n}
+ {const[n]=casesOf(mWeek);$('mFill').hidden=ymd(addD(mWeek,6))<k;$('mFill').textContent=!myIngs().length?'Ajouter mes aliments':envOf(pl).length?'Changer mes envies':'Choisir mes envies';$('mClear').hidden=!n}
  const me=ps.find(p=>p.me),jr=Array.from({length:7},(_,i)=>{const d=ymd(addD(mWeek,i)),dd=parse(d),col=hasCol(d),fo=foodOf(d);
   const sl=ordreRepas().map(x=>SLOTS.find(s=>s.k===x)).filter(s=>s.k!=='col'||col).map(s=>{const key=i+'-'+s.k;return{s,key,r:recipe(pl.slots?.[key]),v:fo?.m?.[s.k]||''}}),n=sl.filter(x=>x.r).length,ok=sl.filter(x=>x.r&&x.v==='ok').length;
   const dp=me&&pWeight(me)?dayPlan(me,d):null,date=dd.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}).replace(/^1 /,'1er ')+(col?', séance':'');
@@ -1187,7 +1187,7 @@ function renderMeals(){
  const off=ingOff(),here=AL.TYPES.filter(t=>mi.some(i=>AL.typeOf(i)===t.k));if(icType&&!here.some(t=>t.k===icType))icType='';
  const L=mi.map(i=>({i,t:AL.typeOf(i)})).filter(x=>!icType||x.t===icType),ord=k=>AL.TYPES.findIndex(t=>t.k===k);if(!icType)L.sort((a,b)=>ord(a.t)-ord(b.t));
  const old=$('mIng').querySelector('.tyf')?.scrollLeft||0;
- $('mIng').innerHTML=(mi.length?'':`<p class="note">Crée ici les aliments que tu manges vraiment, avec leurs valeurs pour 100 g (sur l'étiquette).</p>`)
+ $('mIng').innerHTML=(mi.length?'':`<p class="note">Scanne ce que tu manges vraiment : chaque produit n'est à scanner qu'une fois.</p>`)
   +(here.length>1?`<div class="tyf" role="group" aria-label="Type d'aliment">${[{k:'',n:'Tout'},...here].map(t=>`<button type="button" data-ict="${t.k}" aria-pressed="${icType===t.k}">${esc(t.n)}</button>`).join('')}</div>`:'')
   +L.map(({i,t})=>`<button type="button" class="rpick${off.includes(i.cat||'')?' ioff':''}" data-ie="${esc(i.id)}">${esc(i.name)}<small>${icType?'':esc(AL.byK[t].n)+', '}${esc(per100(uLine(i)).replace(' · ',', '))}${i.cat?', '+esc(i.cat):''}</small></button>`).join('');
  // étiquettes : mise en pause (ses ingrédients ne sont plus proposés) et suppression (les ingrédients restent)
@@ -1311,16 +1311,16 @@ $('rSrc').onchange=()=>{for(const row of $('rIng').querySelectorAll('.ingr')){co
 $('rIng').addEventListener('focusin',e=>{if(!e.target.matches('[data-in]'))return;const row=e.target.closest('.ingr');for(const b of $('rIng').querySelectorAll('.sugg'))if(!row.contains(b))b.hidden=true;if(!rowFood(row))suggest(row)});
 function suggest(row){const q=row.querySelector('[data-in]').value,box=row.querySelector('.sugg'),src=$('rSrc').value,res=findFoods(q,src);
  row._res=res;box.hidden=false;
- box.innerHTML=(res.length?'':`<p class="note">${q.trim()?'Tu n\'as pas encore cet aliment.':'Tu n\'as pas encore créé d\'aliment ici.'}</p>`)
+ box.innerHTML=(res.length?'':`<p class="note">${q.trim()?'Tu n\'as pas encore cet aliment.':'Tu n\'as pas encore d\'aliment ici.'}</p>`)
   +res.map((f,i)=>`<button type="button" class="sg" data-sg="${i}">${esc(f.n)}<small>${esc(per100(f))}</small></button>`).join('')
-  +`<button type="button" class="sg" data-sgnew>+ Créer ${q.trim()?`« ${esc(q.trim())} »`:'un ingrédient'}</button>`}
+  +`<button type="button" class="sg" data-sgnew>+ Ajouter ${q.trim()?`« ${esc(q.trim())} »`:'un aliment'}</button>`}
 function pickFood(row,f){row.dataset.f=JSON.stringify(foodOfLine({...f,kc:f.kc}));row.querySelector('[data-in]').value=f.n;row.querySelector('.ii').textContent=per100(f);
  const box=row.querySelector('.sugg');box.hidden=true;box.innerHTML='';const q=row.querySelector('[data-iq]');if(!q.value)q.focus();rTot()}
 $('rIng').addEventListener('input',e=>{const row=e.target.closest('.ingr');if(!row)return;
  if(e.target.matches('[data-in]')){delete row.dataset.f;row.querySelector('.ii').textContent='';suggest(row)}rTot()});
 $('rIng').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('[data-in]'))return;e.preventDefault();const row=e.target.closest('.ingr');if(row._res?.length&&!row.querySelector('.sugg').hidden)pickFood(row,row._res[0])});
 $('rIng').onclick=e=>{const b=e.target.closest('[data-irm]');if(b){b.parentElement.remove();rTot();return}
- const nw=e.target.closest('[data-sgnew]');if(nw){const row=nw.closest('.ingr');openI(null,row,row.querySelector('[data-in]').value.trim(),$('rSrc').value);return}
+ const nw=e.target.closest('[data-sgnew]');if(nw){const row=nw.closest('.ingr');const q=row.querySelector('[data-in]').value.trim();SC.ouvrir({frais:!!q,q,fin:it=>{fillSrc();if(row.isConnected)pickFood(row,uLine(it))}});return}
  const s=e.target.closest('[data-sg]');if(s){const row=s.closest('.ingr');pickFood(row,row._res[+s.dataset.sg])}};
 $('rCancel').onclick=()=>$('rdlg').close();
 $('rfrm').addEventListener('submit',e=>{e.preventDefault();const o=redit?items[redit]:null;
@@ -1334,17 +1334,14 @@ $('rfrm').addEventListener('submit',e=>{e.preventDefault();const o=redit?items[r
  if(own){setSlot(own,r.id);openS(own);toast('Repas enregistré')}else toast(o?'Recette mise à jour':'Recette ajoutée')});
 $('rDel').onclick=()=>{const b=$('rDel');if(b.dataset.sure){const id=redit;$('rdlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};
 $('rdlg').addEventListener('close',()=>{const b=$('rDel');b.dataset.sure='';b.textContent='Supprimer la recette';redit=null;rOwn=null});
-// mes ingrédients : création depuis l'éditeur de recette (choisi aussitôt dans la ligne) ou depuis le profil
-let iedit=null,iRow=null,iType='',iTouched=false,iRef=[];
+// mes ingrédients : fiche pour modifier ou supprimer (l'ajout passe par js/scan.js)
+let iedit=null,iType='',iTouched=false,iRef=[];
 const IV=[['iKc','kc'],['iPr','pr'],['iGl','gl'],['iLi','li']];
 function renderIT(){$('iType').innerHTML=AL.TYPES.map(t=>`<button type="button" data-it="${t.k}" aria-pressed="${iType===t.k}">${esc(t.b)}</button>`).join('');if(iType)$('iTypeE').hidden=true}
-// src : ce qui était choisi dans « Chercher dans » (type ou étiquette), repris dans la fiche
-function openI(i,row,name,src=''){iedit=i?.id||null;iRow=row||null;$('iTitle').textContent=i?'Mon ingrédient':'Nouvel ingrédient';$('iOk').textContent=i?'Enregistrer':'Ajouter';
- $('iName').value=i?.name||name||'';const st=src.startsWith('t:')?src.slice(2):'';
- iTouched=!!(i||st);iType=i?AL.typeOf(i):st||AL.byName(name||'');renderIT();$('iTypeE').hidden=true;$('iRef').hidden=true;
+function openI(i){iedit=i.id;$('iName').value=i.name||'';iTouched=true;iType=AL.typeOf(i);renderIT();$('iTypeE').hidden=true;$('iRef').hidden=true;
  $('iCat').innerHTML=[['','Aucune'],...ingCats().map(c=>[c,c]),['__new','+ Nouvelle étiquette…']].map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
- $('iCat').value=i?.cat||(st?'':src);$('iNew').value='';$('iNewL').hidden=true;for(const[f,k]of IV)$(f).value=i?.[k]??'';
- $('iDelB').hidden=!i;$('idlg').showModal();$('idlg').scrollTop=0}
+ $('iCat').value=i.cat||'';$('iNew').value='';$('iNewL').hidden=true;for(const[f,k]of IV)$(f).value=i[k]??'';
+ $('idlg').showModal();$('idlg').scrollTop=0}
 $('iCancel').onclick=()=>$('idlg').close();
 $('iCat').onchange=()=>{const n=$('iCat').value==='__new';$('iNewL').hidden=!n;if(n)$('iNew').focus()};
 // le type suit le nom tant qu'il n'a pas été choisi à la main
@@ -1355,16 +1352,27 @@ $('iPre').onclick=async()=>{const q=$('iName').value.trim(),box=$('iRef');if(!q)
  const res=await refFoods(q);if($('iName').value.trim()!==q)return;iRef=res||[];box.hidden=false;
  box.innerHTML=iRef.length?iRef.map((f,i)=>`<button type="button" class="sg" data-ir="${i}">${esc(f.n)}<small>${Math.round(num(f.kc))} kcal, ${esc(String(Math.round(num(f.pr)*10)/10).replace('.',','))} g de protéines</small></button>`).join(''):`<p class="note">${res?'Rien trouvé avec ce nom. Essaie plus court, ou recopie l\'étiquette.':'Pas de réseau : recopie les valeurs de l\'étiquette.'}</p>`};
 $('iRef').onclick=e=>{const f=iRef[e.target.closest('[data-ir]')?.dataset.ir];if(!f)return;for(const[x,k]of IV)$(x).value=f[k]==null||f[k]===''?'':Math.round(num(f[k])*10)/10;$('iRef').hidden=true};
-$('mAddI').onclick=()=>openI(null);
+// ajout d'un aliment : js/scan.js (code-barres, ou liste sans code-barres) ; la fiche ci-dessus ne sert plus qu'à modifier.
+// ingredient.code : code-barres, ingredient.cq : code Ciqual d'un aliment sans code-barres, ingredient.marque : marque
+const SC=window.carnetScan,sing=t=>norm(t).trim().replace(/s\b/g,'');
+SC.brancher({
+ trouver:f=>myIngs().find(i=>f.code?i.code===f.code:f.cq&&(i.cq===f.cq||!i.code&&sing(i.name)===sing(f.name)))||null,
+ ajouter:l=>{const out=l.map(f=>{const o=f.id?items[f.id]:null;let name=f.name;
+   // même nom qu'un autre aliment : la marque les distingue dans les listes
+   if(!o&&f.marque&&myIngs().some(i=>norm(i.name)===norm(name)))name+=' '+f.marque;
+   const it={cat:'',...(o||{}),id:o?.id||'ing-'+uid(),kind:'ingredient',name,type:f.type,kc:f.kc,pr:f.pr,gl:f.gl,li:f.li,ts:o?.ts||Date.now()};
+   for(const k of ['code','cq','marque'])if(f[k])it[k]=f[k];put(it);return it});
+  if(!l[0].id)toast(l.length>1?`${l.length} aliments ajoutés`:`${out[0].name} ajouté`);return out}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-scan]'))SC.ouvrir()});
 $('ifrm').addEventListener('submit',e=>{e.preventDefault();const o=iedit?items[iedit]:null,name=$('iName').value.trim();if(!name)return;
  if(!iType){$('iTypeE').hidden=false;$('iType').scrollIntoView({block:'center'});return}
  const v=f=>{const x=$(f).value;return x===''?'':Math.max(0,num(x))};
  let cat=$('iCat').value;if(cat==='__new'){cat=$('iNew').value.trim();if(!cat){$('iNew').focus();return}
   const ex=ingCats().find(c=>norm(c)===norm(cat));if(ex)cat=ex;else putSet({ingCats:[...(items.settings?.ingCats||[]),cat]})}
  const it={...(o||{}),id:o?.id||'ing-'+uid(),kind:'ingredient',name,type:iType,cat,kc:v('iKc'),pr:v('iPr'),gl:v('iGl'),li:v('iLi'),ts:o?.ts||Date.now()};
- const row=iRow;$('idlg').close();put(it);if($('rdlg').open)fillSrc();if(row&&row.isConnected)pickFood(row,uLine(it));toast(o?'Ingrédient mis à jour':'Ingrédient ajouté')});
+ $('idlg').close();put(it);toast('Ingrédient mis à jour')});
 $('iDel').onclick=()=>{const b=$('iDel');if(b.dataset.sure){const id=iedit;$('idlg').close();drop(id)}else{b.dataset.sure=1;b.textContent='Confirmer'}};
-$('idlg').addEventListener('close',()=>{const b=$('iDel');b.dataset.sure='';b.textContent="Supprimer l'ingrédient";iedit=null;iRow=null});
+$('idlg').addEventListener('close',()=>{const b=$('iDel');b.dataset.sure='';b.textContent="Supprimer l'ingrédient";iedit=null});
 /* ---------- goûts et propositions de repas ---------- */
 const DIETS={tout:'Je mange de tout',sansporc:'Sans porc (ou halal)',pesco:'Pas de viande, poisson oui',vege:'Végétarien'};
 const ALLERG={gluten:'Gluten',lactose:'Lactose',oeuf:'Œufs',poisson:'Poisson',coque:'Fruits à coque',arachide:'Arachide'};
@@ -1462,7 +1470,7 @@ $('mAddP').onclick=()=>openP(null);$('mAddR').onclick=()=>openR(null);
 $('mPrev').onclick=()=>{mWeek=addD(mWeek,-7);renderMeals()};$('mNext').onclick=()=>{mWeek=addD(mWeek,7);renderMeals()};
 // « Mes envies » : choisir ses aliments de la semaine, puis faire les menus avec
 let envSel=new Set();
-$('mFill').onclick=()=>{if(!myIngs().length){openI(null);return}envSel=new Set(envOf(planOf(mWeek)));$('eWk').textContent=ymd(mWeek)===ymd(monday(new Date()))?'cette semaine':'la semaine du '+fmtDay(mWeek);renderE();$('vdlg').showModal();$('vdlg').scrollTop=0};
+$('mFill').onclick=()=>{if(!myIngs().length){SC.ouvrir();return}envSel=new Set(envOf(planOf(mWeek)));$('eWk').textContent=ymd(mWeek)===ymd(monday(new Date()))?'cette semaine':'la semaine du '+fmtDay(mWeek);renderE();$('vdlg').showModal();$('vdlg').scrollTop=0};
 function renderE(){const off=ingOff(),L=myIngs().filter(i=>envSel.has(i.id)||!off.includes(i.cat||'')),n=envSel.size;
  $('eList').innerHTML=AL.TYPES.map(t=>[t,L.filter(i=>AL.typeOf(i)===t.k)]).filter(x=>x[1].length).map(([t,l])=>`<h3>${esc(t.n)}</h3><div class="chips">${l.map(i=>`<button type="button" data-env="${esc(i.id)}" aria-pressed="${envSel.has(i.id)}">${esc(i.name)}</button>`).join('')}</div>`).join('');
  const m=AS.manque((n?L.filter(i=>envSel.has(i.id)):L).map(i=>({...i,type:AL.typeOf(i)})));
